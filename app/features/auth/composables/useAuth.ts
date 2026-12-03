@@ -1,0 +1,31 @@
+import type { AuthUser } from "../types";
+
+function currentPageUrl(): string {
+  const url = new URL(window.location.href);
+  url.hash = "";
+  return url.href;
+}
+
+export function useAuth() {
+  const auth = import.meta.client ? useNuxtApp().$auth : null;
+  const ready = computed(() => auth?.ready.value ?? false);
+  const user = computed<AuthUser | null>(() =>
+    ready.value ? (auth?.user.value ?? null) : null,
+  );
+  const canSignIn = computed(() => ready.value && !!auth?.keycloak.value);
+  const isAuthenticated = computed(() => user.value !== null);
+
+  async function login() {
+    await auth?.keycloak.value?.login({ redirectUri: currentPageUrl() });
+  }
+
+  async function logout() {
+    const keycloak = auth?.keycloak.value;
+    if (!keycloak) return;
+
+    await keycloak.logout({ redirectUri: currentPageUrl() });
+    keycloak.clearToken();
+  }
+
+  return { ready, canSignIn, isAuthenticated, user, login, logout };
+}
