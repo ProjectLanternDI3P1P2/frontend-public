@@ -84,10 +84,14 @@ export default defineNuxtConfig({
 
   // ADR-FE-011: the small number of public API calls goes through the Gateway.
   runtimeConfig: {
+    apiGatewayServerUrl: "",
     public: {
       apiGatewayUrl:
-        process.env.NUXT_PUBLIC_API_GATEWAY_URL || "http://localhost:8080",
+        process.env.NUXT_PUBLIC_API_GATEWAY_URL || "http://localhost:8088",
       apiVersion: process.env.NUXT_PUBLIC_API_VERSION || "v1",
+      keycloakUrl: "/auth",
+      keycloakRealm: "lantern",
+      keycloakClientId: "lantern-public",
       appName: "public-site",
       appVersion: process.env.NUXT_PUBLIC_APP_VERSION || "dev",
       commitSha: process.env.NUXT_PUBLIC_COMMIT_SHA || "local",
