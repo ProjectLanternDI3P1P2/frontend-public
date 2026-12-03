@@ -92,7 +92,9 @@ export function buildGatewayUrl(
   path: string,
   query?: GatewayRequest["query"],
 ): string {
-  const normalisedBase = baseUrl.replace(/\/+$/, "");
+  let baseEnd = baseUrl.length;
+  while (baseUrl[baseEnd - 1] === "/") baseEnd--;
+  const normalisedBase = baseUrl.slice(0, baseEnd);
   const normalisedPath = path.replace(/^\/+/, "");
   const isRelativeBase =
     normalisedBase === "" || normalisedBase.startsWith("/");
@@ -103,7 +105,7 @@ export function buildGatewayUrl(
       : `/api/${apiVersion}/${normalisedPath}`;
   const url = new URL(
     `${normalisedBase}${apiPath}`,
-    "http://local-gateway.invalid",
+    "https://local-gateway.invalid",
   );
 
   for (const [key, value] of Object.entries(query ?? {})) {
