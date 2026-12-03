@@ -38,6 +38,7 @@ async function changeSession() {
         <NuxtLink to="/" class="site-shell__brand">Project Lantern</NuxtLink>
 
         <nav class="site-shell__nav" aria-label="Main">
+          <NuxtLink to="/leaderboard">Leaderboard</NuxtLink>
           <NuxtLink to="/demo">UI kit</NuxtLink>
         </nav>
 

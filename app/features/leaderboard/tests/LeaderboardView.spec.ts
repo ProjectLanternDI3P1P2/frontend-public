@@ -1,0 +1,117 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { ref } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import LeaderboardView from "../components/LeaderboardView.vue";
+import { DEFAULT_RANKING_STATE } from "../leaderboardRules";
+import { LoadStatus, type RankingResponse } from "../types";
+import { apiStub, entry, ranking } from "./fixtures/leaderboardFixtures";
+import { heroDetail } from "./fixtures/rankingDetailFixtures";
+
+const { usePublicRanking, useLeaderboardApi } = vi.hoisted(() => ({
+  usePublicRanking: vi.fn(),
+  useLeaderboardApi: vi.fn(),
+}));
+
+vi.mock("../composables/usePublicRanking", () => ({ usePublicRanking }));
+vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
+
+function mountBoard() {
+  const anonymous = ranking({ entries: [entry(1)], totalCount: 1 });
+  usePublicRanking.mockReturnValue({
+    status: ref(LoadStatus.READY),
+    ranking: ref(anonymous),
+    errorMessage: "",
+    retry: vi.fn(),
+  });
+  return mount(LeaderboardView, {
+    props: { playerId: null, query: { ...DEFAULT_RANKING_STATE } },
+  });
+}
+
+afterEach(() => vi.resetAllMocks());
+
+describe("the unified leaderboard", () => {
+  it("keeps the public table and requests personal data only while signed in", async () => {
+    const api = apiStub();
+    const ownHero = entry(30, "me", { heroName: "My ranked hero" });
+    api.getRanking.mockResolvedValue(ranking({ me: [ownHero] }));
+    api.getRankingHeroDetail.mockResolvedValue(heroDetail());
+    api.listPlayerHeroes.mockResolvedValue([
+      { id: "first", name: "First hero", isSelected: false },
+      { id: "selected", name: "Selected hero", isSelected: true },
+    ]);
+    useLeaderboardApi.mockReturnValue(api);
+
+    const board = mountBoard();
+    expect(board.findAll("table")).toHaveLength(1);
+    expect(board.text()).toContain("Hero 1");
+    expect(board.find("summary").exists()).toBe(false);
+    expect(api.getRanking).not.toHaveBeenCalled();
+
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    expect(board.findAll("table")).toHaveLength(1);
+    expect(board.text()).toContain("My ranked hero");
+    expect(board.text()).toContain("Jump to my rank");
+    expect(api.getRanking).toHaveBeenCalledTimes(1);
+    expect(api.getRankingHeroDetail).not.toHaveBeenCalled();
+    expect(api.getRankingHeroFacts).not.toHaveBeenCalled();
+    expect(api.listPlayerHeroes).not.toHaveBeenCalled();
+
+    await board.get("button[data-hero-id='hero-1']").trigger("click");
+    await flushPromises();
+    expect(api.getRankingHeroDetail).toHaveBeenCalledWith(
+      "hero-1",
+      expect.anything(),
+    );
+    expect(board.text()).toContain("Win rate");
+    expect(api.getRankingHeroFacts).not.toHaveBeenCalled();
+
+    const statistics = board.get("details");
+    statistics.element.open = true;
+    await statistics.trigger("toggle");
+    await flushPromises();
+    expect(api.listPlayerHeroes).toHaveBeenCalledTimes(1);
+    expect(api.getHeroStatistics).toHaveBeenCalledWith(
+      "me",
+      "selected",
+      expect.anything(),
+    );
+    await board.get("select#statistics-hero").setValue("first");
+    await flushPromises();
+    expect(api.getHeroStatistics).toHaveBeenLastCalledWith(
+      "me",
+      "first",
+      expect.anything(),
+    );
+
+    await board.setProps({ playerId: null });
+    await flushPromises();
+    expect(board.find("summary").exists()).toBe(false);
+    expect(board.text()).not.toContain("My ranked hero");
+    expect(board.text()).toContain("Hero 1");
+    expect(api.getRanking).toHaveBeenCalledTimes(1);
+    board.unmount();
+  });
+
+  it("ignores an earlier session response that resolves after logout", async () => {
+    const api = apiStub();
+    let finish!: (response: RankingResponse) => void;
+    api.getRanking.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+
+    await board.setProps({ playerId: "player-1" });
+    await board.setProps({ playerId: null });
+    expect(api.getRanking.mock.calls[0]?.[1]?.aborted).toBe(true);
+    finish(ranking({ me: [entry(22, "me", { heroName: "Stale account" })] }));
+    await flushPromises();
+    expect(board.text()).not.toContain("Stale account");
+    expect(board.text()).toContain("Hero 1");
+    board.unmount();
+  });
+});
