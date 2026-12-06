@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * A rank, with a gold, silver or bronze medal for the podium (CA2). The medal
- * carries its name ("Gold medal") as an accessible name and a tooltip; the rank
- * number stays the cell's text.
- */
 import { computed } from "vue";
 import { podiumMedal } from "../leaderboardRules";
 import { medalLabel } from "../rankingViewRules";
@@ -15,44 +10,44 @@ const label = computed(() => medalLabel(props.rank));
 </script>
 
 <template>
-  <span class="ranking-rank"
-    ><span
-      v-if="medal"
-      class="ranking-rank__medal"
-      :class="'ranking-rank__medal--' + medal"
-      role="img"
-      :aria-label="label ?? undefined"
-      :title="label ?? undefined"
-    />{{ rank }}</span
+  <span
+    class="ranking-rank"
+    :class="
+      medal ? ['ranking-rank--medal', 'ranking-rank--' + medal] : undefined
+    "
+    :title="label ?? undefined"
   >
+    {{ rank }}
+    <span v-if="label" class="visually-hidden">{{ label }}</span>
+  </span>
 </template>
 
 <style scoped lang="scss">
 .ranking-rank {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.75rem;
+  block-size: 1.75rem;
   font-family: var(--font-family-mono);
   font-variant-numeric: tabular-nums;
 
-  &__medal {
-    display: inline-block;
-    inline-size: 1em;
-    block-size: 1em;
+  &--medal {
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-pill);
+    color: var(--color-text-inverse);
+    font-weight: var(--font-weight-bold);
+  }
 
-    &--gold {
-      background-color: var(--color-rarity-legendary);
-    }
+  &--gold {
+    background-color: var(--color-rarity-rare);
+  }
 
-    &--silver {
-      background-color: var(--color-rarity-common);
-    }
+  &--silver {
+    background-color: var(--color-rarity-common);
+  }
 
-    &--bronze {
-      background-color: var(--color-accent-strong);
-    }
+  &--bronze {
+    background-color: var(--color-rarity-legendary);
   }
 }
 </style>
