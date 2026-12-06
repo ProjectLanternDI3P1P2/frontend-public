@@ -16,6 +16,7 @@ describe("rankingDetailRules", () => {
     expect(xpPercent(1200, 3000)).toBe(40);
     expect(xpPercent(1, 3)).toBe(33);
     expect(xpPercent(0, 3000)).toBe(0);
+    expect(xpPercent(24_999, 25_000)).toBe(99);
     expect(xpPercent(3000, 3000)).toBe(100);
     expect(xpPercent(5000, 3000)).toBe(100);
     expect(xpPercent(-10, 3000)).toBe(0);

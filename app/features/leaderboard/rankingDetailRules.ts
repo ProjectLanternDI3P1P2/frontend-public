@@ -31,7 +31,7 @@ export function xpPercent(xpIntoLevel: number, xpForNextLevel: number): number {
     return 0;
   if (xpForNextLevel <= 0) return 0;
   const ratio = Math.min(1, Math.max(0, xpIntoLevel / xpForNextLevel));
-  return Math.round(ratio * 100);
+  return ratio === 1 ? 100 : Math.min(99, Math.round(ratio * 100));
 }
 
 /** "1,200 / 3,000 XP". */

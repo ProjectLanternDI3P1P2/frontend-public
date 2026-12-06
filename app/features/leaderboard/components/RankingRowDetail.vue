@@ -86,8 +86,8 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
 
       <div class="ranking-row-detail__progress">
         <UiProgressBar
-          :value="percent"
-          :max="100"
+          :value="detail.xpIntoLevel"
+          :max="detail.xpForNextLevel"
           :label="formatXpProgress(detail.xpIntoLevel, detail.xpForNextLevel)"
         />
         <p class="ranking-row-detail__percent">
@@ -178,6 +178,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
   }
 
   &__progress {
+    --progress-track-color: var(--color-border-strong);
     display: grid;
     gap: var(--space-1);
   }
