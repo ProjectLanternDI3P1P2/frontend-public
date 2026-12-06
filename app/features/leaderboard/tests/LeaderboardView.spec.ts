@@ -3,7 +3,14 @@ import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LeaderboardView from "../components/LeaderboardView.vue";
 import { DEFAULT_RANKING_STATE } from "../leaderboardRules";
-import { LoadStatus, type RankingResponse } from "../types";
+import {
+  HeroClass,
+  LoadStatus,
+  RankingPeriod,
+  RankingSort,
+  type RankingQuery,
+  type RankingResponse,
+} from "../types";
 import { apiStub, entry, ranking } from "./fixtures/leaderboardFixtures";
 import { heroDetail } from "./fixtures/rankingDetailFixtures";
 
@@ -15,22 +22,56 @@ const { usePublicRanking, useLeaderboardApi } = vi.hoisted(() => ({
 vi.mock("../composables/usePublicRanking", () => ({ usePublicRanking }));
 vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
 
-function mountBoard() {
+const refreshPublicRanking = vi.fn();
+
+function mountBoard(query: RankingQuery = { ...DEFAULT_RANKING_STATE }) {
   const anonymous = ranking({ entries: [entry(1)], totalCount: 1 });
   usePublicRanking.mockReturnValue({
     status: ref(LoadStatus.READY),
     ranking: ref(anonymous),
     errorMessage: "",
-    retry: vi.fn(),
+    retry: refreshPublicRanking,
   });
-  return mount(LeaderboardView, {
-    props: { playerId: null, query: { ...DEFAULT_RANKING_STATE } },
+  const board = mount(LeaderboardView, {
+    props: {
+      playerId: null,
+      query,
+      "onUpdate:query": (query: RankingQuery) => void board.setProps({ query }),
+    },
   });
+  return board;
 }
 
 afterEach(() => vi.resetAllMocks());
 
 describe("the unified leaderboard", () => {
+  it("applies filters, sort and refresh to the anonymous query", async () => {
+    const api = apiStub();
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard({ ...DEFAULT_RANKING_STATE, page: 2 });
+    const publicQuery = usePublicRanking.mock.calls[0]?.[0];
+    expect(publicQuery.value.page).toBe(2);
+
+    await board.get("select#ranking-class").setValue(HeroClass.MAGE);
+    await board.get("select#ranking-period").setValue(RankingPeriod.WEEK);
+    await board.get("select#ranking-sort").setValue(RankingSort.LEVEL);
+    await flushPromises();
+    expect(publicQuery.value).toMatchObject({
+      heroClass: HeroClass.MAGE,
+      period: RankingPeriod.WEEK,
+      sort: RankingSort.LEVEL,
+      page: 1,
+    });
+
+    const refresh = board.get(".leaderboard__actions button");
+    expect(refresh.text()).toBe("Refresh");
+    await refresh.trigger("click");
+    expect(refreshPublicRanking).toHaveBeenCalledOnce();
+    expect(api.getRanking).not.toHaveBeenCalled();
+    expect(api.listPlayerHeroes).not.toHaveBeenCalled();
+    board.unmount();
+  });
+
   it("keeps the public table and requests personal data only while signed in", async () => {
     const api = apiStub();
     const ownHero = entry(30, "me", { heroName: "My ranked hero" });

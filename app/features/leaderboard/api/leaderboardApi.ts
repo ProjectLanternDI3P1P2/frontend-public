@@ -13,7 +13,6 @@ import type {
   RankingQuery,
   RankingResponse,
 } from "../types";
-import { RANKING_PAGE_SIZE } from "../leaderboardRules";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
 
@@ -83,19 +82,19 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     },
 
     async getPublicRanking(
-      page: number,
+      query: RankingQuery,
       signal?: AbortSignal,
     ): Promise<PublicRankingResponse> {
       const { consolidatedAt, season, totalCount, entries } =
         await client.get<PublicRankingResponse>("leaderboard/public", {
-          query: { page, pageSize: RANKING_PAGE_SIZE },
+          query: toRankingRequestQuery(query),
           signal,
         });
       return {
         consolidatedAt,
         season,
         totalCount,
-        page,
+        page: query.page,
         // Keep only the public table fields in the rendered Nuxt payload.
         entries: entries.map(
           ({

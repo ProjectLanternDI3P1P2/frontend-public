@@ -187,7 +187,7 @@ export interface LeaderboardApi {
     signal?: AbortSignal,
   ): Promise<RankingFactsResponse>;
   getPublicRanking(
-    page: number,
+    query: RankingQuery,
     signal?: AbortSignal,
   ): Promise<PublicRankingResponse>;
 }

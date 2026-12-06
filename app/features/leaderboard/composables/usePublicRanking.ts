@@ -1,18 +1,26 @@
 import { computed, type Ref } from "vue";
-import { useLeaderboardApi } from "../api/leaderboardApi";
-import { LoadStatus, type PublicRankingResponse } from "../types";
+import {
+  toRankingRequestQuery,
+  useLeaderboardApi,
+} from "../api/leaderboardApi";
+import {
+  LoadStatus,
+  type PublicRankingResponse,
+  type RankingQuery,
+} from "../types";
 import { GENERIC_LOAD_ERROR } from "./loadError";
 
-export function usePublicRanking(page: Readonly<Ref<number>>) {
+export function usePublicRanking(query: Readonly<Ref<RankingQuery>>) {
   const api = useLeaderboardApi();
   const event = useRequestEvent();
 
   // Capture the data in the public HTML and reuse the payload on hydration.
   const { data, status, error, refresh } = useAsyncData(
-    () => `leaderboard-public-${page.value}`,
+    () =>
+      `leaderboard-public-${JSON.stringify(toRankingRequestQuery(query.value))}`,
     async (_app, { signal }): Promise<PublicRankingResponse> => {
       try {
-        return await api.getPublicRanking(page.value, signal);
+        return await api.getPublicRanking(query.value, signal);
       } catch {
         if (event) setResponseStatus(event, 503);
         throw createError({

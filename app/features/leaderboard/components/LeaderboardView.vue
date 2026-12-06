@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
 import { useLeaderboard } from "../composables/useLeaderboard";
 import { usePublicRanking } from "../composables/usePublicRanking";
@@ -23,12 +23,12 @@ import RankingStatusBanner from "./RankingStatusBanner.vue";
 const props = defineProps<{ playerId: string | null }>();
 const query = defineModel<RankingUrlState>("query", { required: true });
 const player = computed(() => props.playerId);
-const publicPage = ref(query.value.page);
-watch([player, () => query.value.page], ([id, page]) => {
-  if (!id) publicPage.value = page;
+const publicQuery = shallowRef(query.value);
+watch([player, query], ([id, next]) => {
+  if (!id) publicQuery.value = next;
 });
 
-const publicRanking = usePublicRanking(publicPage);
+const publicRanking = usePublicRanking(publicQuery);
 const personal = useLeaderboard(player, query);
 const ranking = computed(() =>
   player.value ? personal.ranking.value : publicRanking.ranking.value,
@@ -96,10 +96,7 @@ function toggleStatistics(event: Event): void {
 
 <template>
   <div class="leaderboard">
-    <header class="leaderboard__header">
-      <h1>Leaderboard</h1>
-      <p v-if="!player">All-time hero rankings by total XP.</p>
-    </header>
+    <h1 class="leaderboard__title">Leaderboard</h1>
 
     <details
       v-if="player"
@@ -112,14 +109,13 @@ function toggleStatistics(event: Event): void {
     </details>
 
     <RankingFilters
-      v-if="player"
       :state="query"
       :season-label="seasonLabel"
       @change="change"
     />
 
-    <div v-if="showTable" class="leaderboard__toolbar">
-      <p class="leaderboard__meta">
+    <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
+      <p v-if="showTable" class="leaderboard__meta">
         {{ rankedCountLabel(totalCount) }}
         <template v-if="ranking?.consolidatedAt">
           · Updated
@@ -128,9 +124,9 @@ function toggleStatistics(event: Event): void {
           }}</time>
         </template>
       </p>
-      <div v-if="player" class="leaderboard__actions">
+      <div class="leaderboard__actions">
         <UiButton
-          v-if="me.length"
+          v-if="player && showTable && me.length"
           :size="ButtonSize.SM"
           :variant="ButtonVariant.SECONDARY"
           :disabled="loading"
@@ -158,7 +154,7 @@ function toggleStatistics(event: Event): void {
       @retry="reload"
     />
     <div v-if="status === LoadStatus.EMPTY" class="leaderboard__empty">
-      <template v-if="player && hasNarrowingFilters(query)">
+      <template v-if="hasNarrowingFilters(query)">
         <p>No hero matches your filters.</p>
         <UiButton
           :size="ButtonSize.SM"
@@ -201,19 +197,12 @@ function toggleStatistics(event: Event): void {
   gap: var(--space-5);
   min-inline-size: 0;
 
-  &__header {
-    display: grid;
-    gap: var(--space-2);
-
-    h1,
-    p {
-      margin: 0;
-    }
+  &__title {
+    margin: 0;
   }
 
-  &__header p,
-  &__meta {
-    color: var(--color-text-muted);
+  &__actions {
+    margin-inline-start: auto;
   }
 
   &__statistics {
@@ -240,6 +229,7 @@ function toggleStatistics(event: Event): void {
   }
 
   &__meta {
+    color: var(--color-text-muted);
     margin: 0;
     font-size: var(--font-size-sm);
   }
