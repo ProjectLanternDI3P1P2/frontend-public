@@ -100,6 +100,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
           ({
             rank,
             rankDelta,
+            isNew,
             heroId,
             heroName,
             heroClass,
@@ -112,6 +113,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
           }) => ({
             rank,
             rankDelta,
+            ...(isNew ? { isNew } : {}),
             heroId,
             heroName,
             heroClass,

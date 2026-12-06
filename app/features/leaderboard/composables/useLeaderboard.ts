@@ -13,7 +13,6 @@ import {
   type LeaderboardApi,
   type RankingQuery,
   type RankingResponse,
-  type RankingSort,
 } from "../types";
 
 /** Personal ranking data stays in this component scope and is discarded on session changes. */
@@ -24,9 +23,9 @@ export function useLeaderboard(
     authenticated: true,
   }),
 ) {
-  const ranking = shallowRef<(RankingResponse & { sort: RankingSort }) | null>(
-    null,
-  );
+  const ranking = shallowRef<
+    (RankingResponse & Pick<RankingQuery, "period" | "sort">) | null
+  >(null);
   const status = ref(LoadStatus.LOADING);
   const errorMessage = ref("");
   let controller: AbortController | null = null;
@@ -49,7 +48,7 @@ export function useLeaderboard(
       const request = query.value;
       const response = await api.getRanking(request, current.signal);
       if (current.signal.aborted) return;
-      ranking.value = { ...response, sort: request.sort };
+      ranking.value = { ...response, period: request.period, sort: request.sort };
       status.value = response.totalCount ? LoadStatus.READY : LoadStatus.EMPTY;
     } catch (cause) {
       if (current.signal.aborted) return;

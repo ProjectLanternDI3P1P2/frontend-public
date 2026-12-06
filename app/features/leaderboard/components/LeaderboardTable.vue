@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { RANKING_SORT_LABELS } from "../leaderboardRules";
 import {
   RankingSort,
+  type RankingPeriod,
   type PublicRankingEntry,
   type RankingEntry,
 } from "../types";
@@ -13,6 +14,7 @@ const props = defineProps<{
   personalEntries: RankingEntry[];
   pinned: RankingEntry[];
   sort: RankingSort;
+  period: RankingPeriod;
 }>();
 
 const metricColumns = computed(() => {
@@ -89,6 +91,7 @@ defineExpose({ focusHero });
           :key="entry.heroId"
           :entry="entry"
           :sort="sort"
+          :period="period"
           :column-count="columnCount"
           :personal-entry="
             personalEntries.find(({ heroId }) => heroId === entry.heroId)
@@ -106,6 +109,7 @@ defineExpose({ focusHero });
           :key="entry.heroId"
           :entry="entry"
           :sort="sort"
+          :period="period"
           :column-count="columnCount"
           :personal-entry="entry"
           :expanded="expandedHeroId === entry.heroId"

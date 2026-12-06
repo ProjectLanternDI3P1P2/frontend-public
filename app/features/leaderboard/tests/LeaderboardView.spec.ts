@@ -24,8 +24,13 @@ vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
 
 const refreshPublicRanking = vi.fn();
 
-function mountBoard(query: RankingQuery = { ...DEFAULT_RANKING_STATE }) {
-  const anonymous = ranking({ entries: [entry(1)], totalCount: 1 });
+function mountBoard(
+  query: RankingQuery = { ...DEFAULT_RANKING_STATE },
+  anonymous: RankingResponse & { period?: RankingPeriod } = ranking({
+    entries: [entry(1)],
+    totalCount: 1,
+  }),
+) {
   usePublicRanking.mockReturnValue({
     status: ref(LoadStatus.READY),
     ranking: ref(anonymous),
@@ -45,6 +50,32 @@ function mountBoard(query: RankingQuery = { ...DEFAULT_RANKING_STATE }) {
 afterEach(() => vi.resetAllMocks());
 
 describe("the unified leaderboard", () => {
+  it("explains the displayed comparison and distinguishes new heroes from missing history", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard(
+      { ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK },
+      {
+        ...ranking({
+          entries: [
+            entry(1, "first", { rankDelta: 3 }),
+            entry(2, "second", { rankDelta: null, isNew: true }),
+            entry(3, "third", { rankDelta: null }),
+          ],
+          totalCount: 3,
+        }),
+        period: RankingPeriod.WEEK,
+      },
+    );
+    const trends = board.findAll(".ranking-trend");
+    expect(trends.map((trend) => trend.text())).toEqual(["▲ 3", "NEW", "—"]);
+    expect(trends[0]?.attributes("title")).toContain("the end of last week");
+    expect(trends[2]?.attributes("title")).toBe("No previous ranking available");
+
+    await board.get("select#ranking-period").setValue(RankingPeriod.SEASON);
+    expect(trends[0]?.attributes("title")).toContain("the end of last week");
+    board.unmount();
+  });
+
   it("explains the update delay when a visitor opens the information above the table", async () => {
     useLeaderboardApi.mockReturnValue(apiStub());
     const board = mountBoard();

@@ -209,6 +209,7 @@ function toggleStatistics(event: Event): void {
         ref="table"
         :aria-busy="loading"
         :sort="ranking?.sort ?? query.sort"
+        :period="ranking?.period ?? query.period"
         :entries="entries"
         :personal-entries="details?.entries ?? []"
         :pinned="pinned"

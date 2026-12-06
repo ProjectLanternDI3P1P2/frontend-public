@@ -74,11 +74,14 @@ const TREND_NAMES: Record<RankDeltaDirection, (places: number) => string> = {
     `Down ${places} ${places === 1 ? "place" : "places"}`,
   [RankDeltaDirection.STABLE]: () => "No change",
   [RankDeltaDirection.NEW]: () => "New in the ranking",
+  [RankDeltaDirection.UNAVAILABLE]: () => "No previous ranking available",
 };
 
-/** The accessible name of a trend: "Up 3 places", "No change", "New in the ranking". */
-export function trendAccessibleName(delta: number | null | undefined): string {
-  const { direction } = formatRankDelta(delta);
+export function trendAccessibleName(
+  delta: number | null | undefined,
+  isNew = false,
+): string {
+  const { direction } = formatRankDelta(delta, isNew);
   const places = typeof delta === "number" ? Math.abs(Math.trunc(delta)) : 0;
   return TREND_NAMES[direction](places);
 }

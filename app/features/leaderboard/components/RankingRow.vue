@@ -9,6 +9,7 @@ import {
 import { formatCount } from "../statisticsRules";
 import {
   RankingSort,
+  type RankingPeriod,
   type PublicRankingEntry,
   type RankingEntry,
 } from "../types";
@@ -22,6 +23,7 @@ defineProps<{
   personalEntry?: RankingEntry;
   expanded: boolean;
   sort: RankingSort;
+  period: RankingPeriod;
   columnCount: number;
 }>();
 defineEmits<{ toggle: [] }>();
@@ -37,7 +39,11 @@ const detailId = useId();
     <td>
       <span class="ranking-row__rank">
         <RankingRankBadge :rank="entry.rank" />
-        <RankingTrend :delta="entry.rankDelta" />
+        <RankingTrend
+          :delta="entry.rankDelta"
+          :is-new="entry.isNew"
+          :period="period"
+        />
       </span>
     </td>
     <th scope="row">

@@ -65,7 +65,8 @@ export interface RankingQuery {
 
 export interface PublicRankingEntry {
   rank: number;
-  rankDelta: number | null; // null = NEW ; >0 monte, <0 descend, 0 stable
+  rankDelta: number | null; // >0 monte, <0 descend, 0 stable
+  isNew?: boolean;
   heroId: string;
   heroName: string;
   heroClass: HeroClass;

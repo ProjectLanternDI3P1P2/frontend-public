@@ -1,13 +1,27 @@
 <script setup lang="ts">
-/** Rank trend "▲ 3", "▼ 2", "— 0" or "NEW", with an accessible name (CA2). */
 import { computed } from "vue";
-import { formatRankDelta } from "../leaderboardRules";
+import { formatRankDelta, RankDeltaDirection } from "../leaderboardRules";
 import { trendAccessibleName } from "../rankingViewRules";
+import { RankingPeriod } from "../types";
 
-const props = defineProps<{ delta: number | null }>();
+const props = defineProps<{
+  delta: number | null;
+  isNew?: boolean;
+  period: RankingPeriod;
+}>();
 
-const trend = computed(() => formatRankDelta(props.delta));
-const name = computed(() => trendAccessibleName(props.delta));
+const reference: Record<RankingPeriod, string> = {
+  [RankingPeriod.ALL_TIME]: "the previous global ranking",
+  [RankingPeriod.WEEK]: "the end of last week",
+  [RankingPeriod.SEASON]: "the end of last season",
+};
+const trend = computed(() => formatRankDelta(props.delta, props.isNew));
+const name = computed(() => {
+  const description = trendAccessibleName(props.delta, props.isNew);
+  return trend.value.direction === RankDeltaDirection.UNAVAILABLE
+    ? description
+    : `${description} compared with ${reference[props.period]}`;
+});
 </script>
 
 <template>
@@ -35,7 +49,8 @@ const name = computed(() => trendAccessibleName(props.delta));
     color: var(--color-danger);
   }
 
-  &--stable {
+  &--stable,
+  &--unavailable {
     color: var(--color-text-muted);
   }
 

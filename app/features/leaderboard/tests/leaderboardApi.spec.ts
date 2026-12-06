@@ -17,7 +17,7 @@ describe("leaderboard API", () => {
   ])(
     "requests %s and retains the matching public metrics",
     async (sort, metrics) => {
-      const row = entry(51, "player-identity");
+      const row = entry(51, "player-identity", { rankDelta: null, isNew: true });
       const { season, consolidatedAt } = ranking();
       const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
         Response.json({
@@ -65,6 +65,7 @@ describe("leaderboard API", () => {
           {
             rank: row.rank,
             rankDelta: row.rankDelta,
+            isNew: true,
             heroId: row.heroId,
             heroName: row.heroName,
             heroClass: row.heroClass,

@@ -52,6 +52,7 @@ export enum RankDeltaDirection {
   DOWN = "down",
   STABLE = "stable",
   NEW = "new",
+  UNAVAILABLE = "unavailable",
 }
 
 export interface FormattedRankDelta {
@@ -60,12 +61,14 @@ export interface FormattedRankDelta {
   direction: RankDeltaDirection;
 }
 
-/** `null` (or anything not a finite number) means the hero is new to the ranking. */
 export function formatRankDelta(
   delta: number | null | undefined,
+  isNew = false,
 ): FormattedRankDelta {
   if (typeof delta !== "number" || !Number.isFinite(delta)) {
-    return { label: "NEW", direction: RankDeltaDirection.NEW };
+    return isNew
+      ? { label: "NEW", direction: RankDeltaDirection.NEW }
+      : { label: "—", direction: RankDeltaDirection.UNAVAILABLE };
   }
   const places = Math.abs(Math.trunc(delta));
   if (places === 0)

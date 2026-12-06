@@ -18,7 +18,7 @@ export function usePublicRanking(query: Readonly<Ref<RankingQuery>>) {
       try {
         const request = query.value;
         const ranking = await api.getPublicRanking(request, signal);
-        return { ...ranking, sort: request.sort };
+        return { ...ranking, period: request.period, sort: request.sort };
       } catch {
         if (event) setResponseStatus(event, 503);
         throw createError({
