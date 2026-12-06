@@ -91,12 +91,18 @@ export function podiumMedal(rank: number): PodiumMedal | null {
 
 // ------------------------------------------------------------------ figures
 
-/** 0.43 → "43%"; clamped to 0..100 %, anything not a number → "0%". */
+const winRateFormat = new Intl.NumberFormat("en-GB", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** 0.5432 → "54.3%". */
 export function formatWinRate(winRate: number): string {
   const ratio = Number.isFinite(winRate)
     ? Math.min(1, Math.max(0, winRate))
     : 0;
-  return `${Math.round(ratio * 100)}%`;
+  return winRateFormat.format(ratio);
 }
 
 const SECOND = 1000;

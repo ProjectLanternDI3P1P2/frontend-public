@@ -212,10 +212,13 @@ describe("the unified leaderboard", () => {
 
     await board.get("select#ranking-sort").setValue(RankingSort.WIN_RATE);
     expect(headers()).toEqual(["Level", "Total XP"]);
-    winRateRanking.resolve(ranking());
+    winRateRanking.resolve(
+      ranking({ entries: [entry(1, "other", { winRate: 0.5432 }), entry(2)] }),
+    );
     await flushPromises();
     expect(headers()).toEqual(["Win rate", "Runs"]);
-    expect(board.get("tbody tr").text()).toContain("50%");
+    expect(board.get("tbody tr:first-child").text()).toContain("54.3%");
+    expect(board.get("tbody tr:last-child").text()).toContain("50.0%");
 
     api.getRanking.mockResolvedValue(ranking({ me: [entry(80, "me")] }));
     await board.get("select#ranking-sort").setValue(RankingSort.LAST_ACTIVITY);
