@@ -3,11 +3,7 @@ import {
   toRankingRequestQuery,
   useLeaderboardApi,
 } from "../api/leaderboardApi";
-import {
-  LoadStatus,
-  type PublicRankingResponse,
-  type RankingQuery,
-} from "../types";
+import { LoadStatus, type RankingQuery } from "../types";
 import { GENERIC_LOAD_ERROR } from "./loadError";
 
 export function usePublicRanking(query: Readonly<Ref<RankingQuery>>) {
@@ -18,9 +14,11 @@ export function usePublicRanking(query: Readonly<Ref<RankingQuery>>) {
   const { data, status, error, refresh } = useAsyncData(
     () =>
       `leaderboard-public-${JSON.stringify(toRankingRequestQuery(query.value))}`,
-    async (_app, { signal }): Promise<PublicRankingResponse> => {
+    async (_app, { signal }) => {
       try {
-        return await api.getPublicRanking(query.value, signal);
+        const request = query.value;
+        const ranking = await api.getPublicRanking(request, signal);
+        return { ...ranking, sort: request.sort };
       } catch {
         if (event) setResponseStatus(event, 503);
         throw createError({
@@ -39,7 +37,7 @@ export function usePublicRanking(query: Readonly<Ref<RankingQuery>>) {
   });
 
   // A new Nuxt data key can be empty until its request finishes.
-  const ranking = computed<PublicRankingResponse | undefined>(
+  const ranking = computed<typeof data.value>(
     (previous) => data.value ?? previous,
   );
 

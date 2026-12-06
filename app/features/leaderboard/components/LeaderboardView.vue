@@ -178,6 +178,7 @@ function toggleStatistics(event: Event): void {
       <LeaderboardTable
         ref="table"
         :aria-busy="loading"
+        :sort="ranking?.sort ?? query.sort"
         :entries="entries"
         :personal-entries="details?.entries ?? []"
         :pinned="pinned"

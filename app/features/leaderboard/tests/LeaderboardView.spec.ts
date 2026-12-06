@@ -193,6 +193,41 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("updates the metrics with the sorted results and keeps the table aligned", async () => {
+    const api = apiStub();
+    const winRateRanking = Promise.withResolvers<RankingResponse>();
+    api.getRanking
+      .mockResolvedValueOnce(ranking())
+      .mockReturnValueOnce(winRateRanking.promise);
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    const headers = () =>
+      board
+        .findAll("thead th")
+        .map((header) => header.text())
+        .slice(4);
+    expect(headers()).toEqual(["Level", "Total XP"]);
+
+    await board.get("select#ranking-sort").setValue(RankingSort.WIN_RATE);
+    expect(headers()).toEqual(["Level", "Total XP"]);
+    winRateRanking.resolve(ranking());
+    await flushPromises();
+    expect(headers()).toEqual(["Win rate", "Runs"]);
+    expect(board.get("tbody tr").text()).toContain("50%");
+
+    api.getRanking.mockResolvedValue(ranking({ me: [entry(80, "me")] }));
+    await board.get("select#ranking-sort").setValue(RankingSort.LAST_ACTIVITY);
+    await flushPromises();
+    expect(headers()).toEqual(["Last activity"]);
+    expect(board.get("tbody time").attributes("datetime")).toBe(
+      "2026-10-21T11:57:00Z",
+    );
+    expect(board.get("tfoot th").attributes("colspan")).toBe("5");
+    board.unmount();
+  });
+
   it("ignores an earlier session response that resolves after logout", async () => {
     const api = apiStub();
     let finish!: (response: RankingResponse) => void;

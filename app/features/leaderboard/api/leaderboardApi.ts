@@ -9,10 +9,12 @@ import type {
   PlayerHero,
   PublicRankingResponse,
   RankingFactsResponse,
+  RankingEntry,
   RankingHeroDetail,
   RankingQuery,
   RankingResponse,
 } from "../types";
+import { RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
 
@@ -85,11 +87,9 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       query: RankingQuery,
       signal?: AbortSignal,
     ): Promise<PublicRankingResponse> {
-      const { consolidatedAt, season, totalCount, entries } =
-        await client.get<PublicRankingResponse>("leaderboard/public", {
-          query: toRankingRequestQuery(query),
-          signal,
-        });
+      const { consolidatedAt, season, totalCount, entries } = await client.get<
+        Omit<PublicRankingResponse, "entries"> & { entries: RankingEntry[] }
+      >("leaderboard/public", { query: toRankingRequestQuery(query), signal });
       return {
         consolidatedAt,
         season,
@@ -106,6 +106,9 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             level,
             totalXp,
             playerName,
+            runs,
+            winRate,
+            lastActivityAt,
           }) => ({
             rank,
             rankDelta,
@@ -115,6 +118,10 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             level,
             totalXp,
             playerName,
+            ...(query.sort === RankingSort.WIN_RATE ? { runs, winRate } : {}),
+            ...(query.sort === RankingSort.LAST_ACTIVITY
+              ? { lastActivityAt }
+              : {}),
           }),
         ),
       };

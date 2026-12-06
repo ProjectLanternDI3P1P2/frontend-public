@@ -1,14 +1,31 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import type { PublicRankingEntry, RankingEntry } from "../types";
+import { computed, ref, watch } from "vue";
+import { RANKING_SORT_LABELS } from "../leaderboardRules";
+import {
+  RankingSort,
+  type PublicRankingEntry,
+  type RankingEntry,
+} from "../types";
 import RankingRow from "./RankingRow.vue";
 
 const props = defineProps<{
   entries: PublicRankingEntry[];
   personalEntries: RankingEntry[];
   pinned: RankingEntry[];
+  sort: RankingSort;
 }>();
 
+const metricColumns = computed(() => {
+  switch (props.sort) {
+    case RankingSort.WIN_RATE:
+      return ["Win rate", "Runs"];
+    case RankingSort.LAST_ACTIVITY:
+      return ["Last activity"];
+    default:
+      return ["Level", "Total XP"];
+  }
+});
+const columnCount = computed(() => 4 + metricColumns.value.length);
 const table = ref<HTMLElement | null>(null);
 const expandedHeroId = ref<string | null>(null);
 
@@ -53,8 +70,17 @@ defineExpose({ focusHero });
           <th scope="col">Hero</th>
           <th scope="col">Player</th>
           <th scope="col">Class</th>
-          <th scope="col" class="leaderboard-table__number">Level</th>
-          <th scope="col" class="leaderboard-table__number">Total XP</th>
+          <th
+            v-for="column in metricColumns"
+            :key="column"
+            scope="col"
+            :aria-sort="
+              column === RANKING_SORT_LABELS[sort] ? 'descending' : undefined
+            "
+            class="leaderboard-table__number"
+          >
+            {{ column }}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -62,6 +88,8 @@ defineExpose({ focusHero });
           v-for="entry in entries"
           :key="entry.heroId"
           :entry="entry"
+          :sort="sort"
+          :column-count="columnCount"
           :personal-entry="
             personalEntries.find(({ heroId }) => heroId === entry.heroId)
           "
@@ -71,12 +99,14 @@ defineExpose({ focusHero });
       </tbody>
       <tfoot v-if="pinned.length">
         <tr class="leaderboard-table__pinned">
-          <th colspan="6" scope="rowgroup">Your heroes</th>
+          <th :colspan="columnCount" scope="rowgroup">Your heroes</th>
         </tr>
         <RankingRow
           v-for="entry in pinned"
           :key="entry.heroId"
           :entry="entry"
+          :sort="sort"
+          :column-count="columnCount"
           :personal-entry="entry"
           :expanded="expandedHeroId === entry.heroId"
           @toggle="toggle(entry.heroId)"

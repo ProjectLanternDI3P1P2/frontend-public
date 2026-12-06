@@ -72,6 +72,9 @@ export interface PublicRankingEntry {
   level: number;
   totalXp: number;
   playerName: string | null;
+  runs?: number;
+  winRate?: number;
+  lastActivityAt?: string | null;
 }
 
 export interface RankingEntry extends PublicRankingEntry {

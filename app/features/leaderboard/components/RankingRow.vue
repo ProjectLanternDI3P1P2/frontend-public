@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
-import { displayPlayerName, HERO_CLASS_LABELS } from "../leaderboardRules";
+import {
+  displayPlayerName,
+  formatWinRate,
+  HERO_CLASS_LABELS,
+} from "../leaderboardRules";
+import { formatDateTime } from "../rankingViewRules";
 import { formatCount } from "../statisticsRules";
-import type { PublicRankingEntry, RankingEntry } from "../types";
+import {
+  RankingSort,
+  type PublicRankingEntry,
+  type RankingEntry,
+} from "../types";
 import RankingRankBadge from "./RankingRankBadge.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
 import RankingTrend from "./RankingTrend.vue";
@@ -12,6 +21,8 @@ defineProps<{
   entry: PublicRankingEntry;
   personalEntry?: RankingEntry;
   expanded: boolean;
+  sort: RankingSort;
+  columnCount: number;
 }>();
 defineEmits<{ toggle: [] }>();
 
@@ -52,24 +63,43 @@ const detailId = useId();
     </th>
     <td>{{ displayPlayerName(entry) }}</td>
     <td>{{ HERO_CLASS_LABELS[entry.heroClass] ?? entry.heroClass }}</td>
-    <td class="ranking-row__number">{{ entry.level }}</td>
-    <td class="ranking-row__number">
-      {{ formatCount(entry.totalXp) }}
-      <UiBadge
-        v-if="personalEntry?.isPending"
-        :tone="BadgeTone.ARCANE"
-        :size="BadgeSize.SM"
-      >
-        XP pending
-      </UiBadge>
+    <template v-if="sort === RankingSort.WIN_RATE">
+      <td class="ranking-row__number">
+        {{ entry.winRate == null ? "—" : formatWinRate(entry.winRate) }}
+      </td>
+      <td class="ranking-row__number">
+        {{ entry.runs == null ? "—" : formatCount(entry.runs) }}
+      </td>
+    </template>
+    <td
+      v-else-if="sort === RankingSort.LAST_ACTIVITY"
+      class="ranking-row__number"
+    >
+      <time v-if="entry.lastActivityAt" :datetime="entry.lastActivityAt">
+        {{ formatDateTime(entry.lastActivityAt) }}
+      </time>
+      <span v-else>No activity</span>
     </td>
+    <template v-else>
+      <td class="ranking-row__number">{{ entry.level }}</td>
+      <td class="ranking-row__number">
+        {{ formatCount(entry.totalXp) }}
+        <UiBadge
+          v-if="personalEntry?.isPending"
+          :tone="BadgeTone.ARCANE"
+          :size="BadgeSize.SM"
+        >
+          XP pending
+        </UiBadge>
+      </td>
+    </template>
   </tr>
   <tr
     v-if="expanded && personalEntry"
     :id="detailId"
     class="ranking-row__detail"
   >
-    <td colspan="6"><RankingRowDetail :entry="personalEntry" /></td>
+    <td :colspan="columnCount"><RankingRowDetail :entry="personalEntry" /></td>
   </tr>
 </template>
 
