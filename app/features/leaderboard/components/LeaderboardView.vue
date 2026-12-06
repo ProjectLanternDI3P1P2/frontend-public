@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, onMounted, ref, shallowRef, useId, watch } from "vue";
 import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
+import UiIconButton, { IconButtonSize } from "~/shared/ui/UiIconButton.vue";
 import { useLeaderboard } from "../composables/useLeaderboard";
 import { usePublicRanking } from "../composables/usePublicRanking";
 import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
@@ -54,6 +55,8 @@ const showRanking = computed(
 const showTable = computed(() => showRanking.value && totalCount.value > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
 const statisticsOpen = ref(false);
+const infoOpen = ref(false);
+const infoId = useId();
 
 watch(player, () => {
   statisticsOpen.value = false;
@@ -95,7 +98,23 @@ function toggleStatistics(event: Event): void {
 
 <template>
   <div class="leaderboard">
-    <h1 class="leaderboard__title">Leaderboard</h1>
+    <header>
+      <div class="leaderboard__heading">
+        <h1 class="leaderboard__title">Leaderboard</h1>
+        <UiIconButton
+          label="About leaderboard updates"
+          :size="IconButtonSize.SM"
+          :aria-expanded="infoOpen"
+          :aria-controls="infoId"
+          @click="infoOpen = !infoOpen"
+        >
+          <span aria-hidden="true">ⓘ</span>
+        </UiIconButton>
+      </div>
+      <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
+        The leaderboard may take a little time to update after a game.
+      </p>
+    </header>
 
     <details
       v-if="player"
@@ -202,6 +221,17 @@ function toggleStatistics(event: Event): void {
 
   &__title {
     margin: 0;
+  }
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__info {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
   }
 
   &__actions {

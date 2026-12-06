@@ -49,7 +49,7 @@ const progress = computed(() =>
             >, {{ detail.pendingCount }}
             {{ detail.pendingCount === 1 ? "result" : "results" }}
             pending</template
-          >. Lines marked "XP pending" may still move.
+          >.
           <template v-if="detail.reason">{{ detail.reason }}</template>
         </dd>
       </div>

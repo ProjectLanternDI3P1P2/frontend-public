@@ -31,7 +31,6 @@ export function entry(
     lastActivityAt: THREE_MINUTES_AGO,
     playerId,
     playerName: playerId === null ? null : `Player ${rank}`,
-    isPending: false,
     ...overrides,
   };
 }

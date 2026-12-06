@@ -81,13 +81,6 @@ const detailId = useId();
       <td class="ranking-row__number">{{ entry.level }}</td>
       <td class="ranking-row__number">
         {{ formatCount(entry.totalXp) }}
-        <UiBadge
-          v-if="personalEntry?.isPending"
-          :tone="BadgeTone.ARCANE"
-          :size="BadgeSize.SM"
-        >
-          XP pending
-        </UiBadge>
       </td>
     </template>
   </tr>

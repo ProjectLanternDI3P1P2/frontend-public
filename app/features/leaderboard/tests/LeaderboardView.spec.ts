@@ -45,6 +45,22 @@ function mountBoard(query: RankingQuery = { ...DEFAULT_RANKING_STATE }) {
 afterEach(() => vi.resetAllMocks());
 
 describe("the unified leaderboard", () => {
+  it("explains the update delay when a visitor opens the information above the table", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard();
+    const info = board.get(
+      'header button[aria-label="About leaderboard updates"]',
+    );
+    expect(info.attributes("aria-expanded")).toBe("false");
+    await info.trigger("click");
+    expect(info.attributes("aria-expanded")).toBe("true");
+    expect(board.get(".leaderboard__info").text()).toContain(
+      "may take a little time to update",
+    );
+    expect(board.get(".leaderboard__info").isVisible()).toBe(true);
+    board.unmount();
+  });
+
   it("applies filters, sort and refresh to the anonymous query", async () => {
     const api = apiStub();
     useLeaderboardApi.mockReturnValue(api);

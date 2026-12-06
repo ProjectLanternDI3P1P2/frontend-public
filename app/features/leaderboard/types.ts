@@ -82,7 +82,6 @@ export interface RankingEntry extends PublicRankingEntry {
   winRate: number; // 0..1
   lastActivityAt: string | null; // ISO 8601
   playerId: string | null; // null si joueur supprimé
-  isPending: boolean; // XP en attente de consolidation (badge « XP pending »)
 }
 
 export interface RankingStatusDetail {
