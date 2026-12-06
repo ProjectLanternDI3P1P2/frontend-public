@@ -135,6 +135,62 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("keeps the current rows and page visible while fetching the next page or refreshing", async () => {
+    const api = apiStub();
+    const nextPage = Promise.withResolvers<RankingResponse>();
+    const refresh = Promise.withResolvers<RankingResponse>();
+    api.getRanking
+      .mockResolvedValueOnce(ranking())
+      .mockReturnValueOnce(nextPage.promise)
+      .mockReturnValueOnce(refresh.promise);
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+
+    await board
+      .get(".ranking-pagination__buttons button:last-child")
+      .trigger("click");
+    await flushPromises();
+    expect(api.getRanking).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 }),
+      expect.anything(),
+    );
+    expect(board.get("tbody").text()).toContain("Hero 1");
+    expect(board.get(".ranking-pagination").text()).toContain("page 1 of");
+    expect(board.text()).not.toContain("Loading leaderboard");
+
+    nextPage.resolve(
+      ranking({
+        page: 2,
+        entries: [entry(11, null, { heroName: "Next hero" })],
+      }),
+    );
+    await flushPromises();
+    expect(board.get("tbody").text()).toContain("Next hero");
+    expect(board.get(".ranking-pagination").text()).toContain("page 2 of");
+
+    await board.get(".leaderboard__actions button").trigger("click");
+    expect(board.get("tbody").text()).toContain("Next hero");
+    expect(board.get(".leaderboard-table").attributes("aria-busy")).toBe(
+      "true",
+    );
+    expect(board.text()).not.toContain("Loading leaderboard");
+
+    refresh.resolve(
+      ranking({
+        page: 2,
+        entries: [entry(11, null, { heroName: "Updated hero" })],
+      }),
+    );
+    await flushPromises();
+    expect(board.get("tbody").text()).toContain("Updated hero");
+    expect(board.get(".leaderboard-table").attributes("aria-busy")).toBe(
+      "false",
+    );
+    board.unmount();
+  });
+
   it("ignores an earlier session response that resolves after logout", async () => {
     const api = apiStub();
     let finish!: (response: RankingResponse) => void;

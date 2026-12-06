@@ -48,11 +48,10 @@ const seasonLabel = computed(
 );
 const totalCount = computed(() => ranking.value?.totalCount ?? 0);
 const loading = computed(() => status.value === LoadStatus.LOADING);
-const showTable = computed(
-  () =>
-    status.value === LoadStatus.READY ||
-    (loading.value && entries.value.length > 0),
+const showRanking = computed(
+  () => !!ranking.value && status.value !== LoadStatus.ERROR,
 );
+const showTable = computed(() => showRanking.value && totalCount.value > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
 const statisticsOpen = ref(false);
 
@@ -146,14 +145,18 @@ function toggleStatistics(event: Event): void {
     </div>
 
     <LeaderboardLoadState
-      :loading="loading"
+      :loading="loading && !ranking"
       loading-label="Loading leaderboard…"
       :failed="status === LoadStatus.ERROR"
       :error="player ? personal.errorMessage.value : publicRanking.errorMessage"
       error-title="The leaderboard could not be loaded"
       @retry="reload"
     />
-    <div v-if="status === LoadStatus.EMPTY" class="leaderboard__empty">
+    <div
+      v-if="showRanking && !totalCount"
+      class="leaderboard__empty"
+      :aria-busy="loading"
+    >
       <template v-if="hasNarrowingFilters(query)">
         <p>No hero matches your filters.</p>
         <UiButton
@@ -174,6 +177,7 @@ function toggleStatistics(event: Event): void {
       />
       <LeaderboardTable
         ref="table"
+        :aria-busy="loading"
         :entries="entries"
         :personal-entries="details?.entries ?? []"
         :pinned="pinned"

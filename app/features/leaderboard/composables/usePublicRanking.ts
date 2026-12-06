@@ -38,8 +38,13 @@ export function usePublicRanking(query: Readonly<Ref<RankingQuery>>) {
     return data.value?.totalCount ? LoadStatus.READY : LoadStatus.EMPTY;
   });
 
+  // A new Nuxt data key can be empty until its request finishes.
+  const ranking = computed<PublicRankingResponse | undefined>(
+    (previous) => data.value ?? previous,
+  );
+
   return {
-    ranking: data,
+    ranking,
     status: loadStatus,
     errorMessage: GENERIC_LOAD_ERROR,
     retry: refresh,
