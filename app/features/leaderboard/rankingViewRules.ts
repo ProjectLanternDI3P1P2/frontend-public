@@ -100,20 +100,6 @@ export function pinnedHeroes(
   return me.filter((entry) => !onPage.has(entry.heroId));
 }
 
-/** "21 Oct 2026, 11:53 UTC"; a missing or invalid date reads "an unknown time". */
-export function formatDateTime(iso: string | null | undefined): string {
-  const date = iso ? new Date(iso) : null;
-  if (!date || Number.isNaN(date.getTime())) return "an unknown time";
-  return `${date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  })} UTC`;
-}
-
 /** "45 seconds", "7 min", "2 h 5 min"; a missing lag reads "an unknown time". */
 export function formatLag(seconds: number | null | undefined): string {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {

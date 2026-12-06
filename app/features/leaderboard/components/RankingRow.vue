@@ -6,7 +6,6 @@ import {
   formatWinRate,
   HERO_CLASS_LABELS,
 } from "../leaderboardRules";
-import { formatDateTime } from "../rankingViewRules";
 import { formatCount } from "../statisticsRules";
 import {
   RankingSort,
@@ -14,6 +13,7 @@ import {
   type RankingEntry,
 } from "../types";
 import RankingRankBadge from "./RankingRankBadge.vue";
+import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
 import RankingTrend from "./RankingTrend.vue";
 
@@ -75,10 +75,7 @@ const detailId = useId();
       v-else-if="sort === RankingSort.LAST_ACTIVITY"
       class="ranking-row__number"
     >
-      <time v-if="entry.lastActivityAt" :datetime="entry.lastActivityAt">
-        {{ formatDateTime(entry.lastActivityAt) }}
-      </time>
-      <span v-else>No activity</span>
+      <RankingDateTime :value="entry.lastActivityAt" fallback="No activity" />
     </td>
     <template v-else>
       <td class="ranking-row__number">{{ entry.level }}</td>

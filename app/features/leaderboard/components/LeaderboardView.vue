@@ -5,7 +5,6 @@ import { useLeaderboard } from "../composables/useLeaderboard";
 import { usePublicRanking } from "../composables/usePublicRanking";
 import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
 import {
-  formatDateTime,
   hasNarrowingFilters,
   pageCount,
   pinnedHeroes,
@@ -16,6 +15,7 @@ import { LoadStatus } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import LeaderboardTable from "./LeaderboardTable.vue";
 import PlayerStatistics from "./PlayerStatistics.vue";
+import RankingDateTime from "./RankingDateTime.vue";
 import RankingFilters from "./RankingFilters.vue";
 import RankingPagination from "./RankingPagination.vue";
 import RankingStatusBanner from "./RankingStatusBanner.vue";
@@ -118,9 +118,7 @@ function toggleStatistics(event: Event): void {
         {{ rankedCountLabel(totalCount) }}
         <template v-if="ranking?.consolidatedAt">
           · Updated
-          <time :datetime="ranking.consolidatedAt">{{
-            formatDateTime(ranking.consolidatedAt)
-          }}</time>
+          <RankingDateTime :value="ranking.consolidatedAt" />
         </template>
       </p>
       <div class="leaderboard__actions">

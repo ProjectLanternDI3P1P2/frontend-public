@@ -7,8 +7,9 @@
 import { computed } from "vue";
 import UiNotice, { NoticeTone } from "~/shared/ui/UiNotice.vue";
 import UiProgressBar, { ProgressTone } from "~/shared/ui/UiProgressBar.vue";
-import { formatDateTime, formatLag } from "../rankingViewRules";
+import { formatLag } from "../rankingViewRules";
 import { RankingStatus, type RankingStatusDetail } from "../types";
+import RankingDateTime from "./RankingDateTime.vue";
 
 const props = defineProps<{
   status: RankingStatus;
@@ -37,10 +38,7 @@ const progress = computed(() =>
         <dt class="ranking-status__term">Certain</dt>
         <dd class="ranking-status__value">
           Ranks are correct up to
-          <time :datetime="detail.correctUpTo ?? undefined">{{
-            formatDateTime(detail.correctUpTo)
-          }}</time
-          >.
+          <RankingDateTime :value="detail.correctUpTo" />.
         </dd>
       </div>
       <div class="ranking-status__column">
@@ -49,9 +47,7 @@ const progress = computed(() =>
           About {{ formatLag(detail.lagSeconds) }} behind<template
             v-if="typeof detail.pendingCount === 'number'"
             >, {{ detail.pendingCount }}
-            {{
-              detail.pendingCount === 1 ? "result" : "results"
-            }}
+            {{ detail.pendingCount === 1 ? "result" : "results" }}
             pending</template
           >. Lines marked "XP pending" may still move.
           <template v-if="detail.reason">{{ detail.reason }}</template>
@@ -83,10 +79,7 @@ const progress = computed(() =>
       />
       <p class="ranking-status__value">
         Showing the ranking as of
-        <time :datetime="detail.snapshotAt ?? undefined">{{
-          formatDateTime(detail.snapshotAt)
-        }}</time
-        >.
+        <RankingDateTime :value="detail.snapshotAt" />.
       </p>
     </div>
   </UiNotice>
@@ -100,10 +93,7 @@ const progress = computed(() =>
   >
     <p class="ranking-status__value">
       Frozen since
-      <time :datetime="detail.frozenAt ?? undefined">{{
-        formatDateTime(detail.frozenAt)
-      }}</time
-      >.
+      <RankingDateTime :value="detail.frozenAt" />.
       <template v-if="detail.reason">{{ detail.reason }}</template>
     </p>
   </UiNotice>
