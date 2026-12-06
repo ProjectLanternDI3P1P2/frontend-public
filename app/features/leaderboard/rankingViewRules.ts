@@ -56,7 +56,7 @@ export function pageCount(totalCount: number, pageSize: number): number {
   return Math.max(1, Math.ceil(totalCount / pageSize));
 }
 
-/** "10 of 220 · page 1 of 22". */
+/** "50 of 220 · page 1 of 5". */
 export function paginationSummary(
   shown: number,
   totalCount: number,

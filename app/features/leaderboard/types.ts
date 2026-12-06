@@ -60,7 +60,7 @@ export interface RankingQuery {
   search: string; // "" = pas de recherche (sur playerName ou heroName, insensible à la casse)
   sort: RankingSort; // défaut TOTAL_XP ; le rang affiché reste le rang par XP totale
   page: number; // à partir de 1
-  pageSize: number; // 10
+  pageSize: number;
 }
 
 export interface PublicRankingEntry {

@@ -11,8 +11,7 @@ import {
   type RankingQuery,
 } from "./types";
 
-/** The ranking is paginated by 10 (D8). */
-export const RANKING_PAGE_SIZE = 10;
+export const RANKING_PAGE_SIZE = 50;
 
 export const HERO_CLASS_LABELS: Record<HeroClass, string> = {
   [HeroClass.WARRIOR]: "Warrior",

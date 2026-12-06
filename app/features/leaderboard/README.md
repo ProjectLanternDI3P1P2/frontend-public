@@ -1,6 +1,6 @@
 # Hero leaderboard
 
-`/leaderboard` defaults to the all-time ranking by total XP. Class, period, search, sort and pagination live in the URL. The server calls `GET /api/leaderboard/v1/public` anonymously and puts the fields needed by the table in the Nuxt payload. Visitors can change these controls and refresh the results without signing in.
+`/leaderboard` defaults to the all-time ranking by total XP, with 50 heroes per page. Class, period, search, sort and pagination live in the URL. The server calls `GET /api/leaderboard/v1/public` anonymously and puts the fields needed by the table in the Nuxt payload. Visitors can change these controls and refresh the results without signing in.
 
 Once Keycloak establishes a session in the browser, the same table reads `GET /api/leaderboard/v1/heroes` with the access token and the same query. The response highlights the player's heroes and pins their off-page ranks. Hero details and their score facts each load when opened. Changing or ending the session discards the personal view.
 

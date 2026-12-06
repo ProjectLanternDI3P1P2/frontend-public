@@ -7,13 +7,13 @@ import { entry, ranking } from "./fixtures/leaderboardFixtures";
 
 describe("leaderboard API", () => {
   it("requests the filtered and sorted public page and retains only the table fields", async () => {
-    const row = entry(11, "player-identity");
+    const row = entry(51, "player-identity");
     const { season, consolidatedAt } = ranking();
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
         season,
         consolidatedAt,
-        totalCount: 42,
+        totalCount: 92,
         page: 2,
         entries: [row],
         top: [row],
@@ -38,7 +38,7 @@ describe("leaderboard API", () => {
     });
 
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://gateway.example.test/api/leaderboard/v1/public?class=warrior&period=week&search=A+%26+B&sort=level&page=2&pageSize=10",
+      "https://gateway.example.test/api/leaderboard/v1/public?class=warrior&period=week&search=A+%26+B&sort=level&page=2&pageSize=50",
       expect.objectContaining({
         method: "GET",
       }),
@@ -49,7 +49,7 @@ describe("leaderboard API", () => {
     expect(result).toEqual({
       season,
       consolidatedAt,
-      totalCount: 42,
+      totalCount: 92,
       page: 2,
       entries: [
         {

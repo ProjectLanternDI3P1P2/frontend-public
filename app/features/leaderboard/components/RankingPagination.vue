@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** "10 of 220 · page 1 of 22", Previous / Next page, disabled at the ends (CA5). */
+/** Previous / Next page, disabled at the ends (CA5). */
 import { computed } from "vue";
 import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
 import { pageCount, paginationSummary } from "../rankingViewRules";

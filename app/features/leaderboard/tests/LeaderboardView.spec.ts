@@ -74,7 +74,7 @@ describe("the unified leaderboard", () => {
 
   it("keeps the public table and requests personal data only while signed in", async () => {
     const api = apiStub();
-    const ownHero = entry(30, "me", { heroName: "My ranked hero" });
+    const ownHero = entry(80, "me", { heroName: "My ranked hero" });
     api.getRanking.mockResolvedValue(ranking({ me: [ownHero] }));
     api.getRankingHeroDetail.mockResolvedValue(heroDetail());
     api.listPlayerHeroes.mockResolvedValue([
@@ -153,17 +153,19 @@ describe("the unified leaderboard", () => {
       .trigger("click");
     await flushPromises();
     expect(api.getRanking).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 2 }),
+      expect.objectContaining({ page: 2, pageSize: 50 }),
       expect.anything(),
     );
     expect(board.get("tbody").text()).toContain("Hero 1");
-    expect(board.get(".ranking-pagination").text()).toContain("page 1 of");
+    expect(board.get(".ranking-pagination").text()).toContain(
+      "50 of 142 · page 1 of 3",
+    );
     expect(board.text()).not.toContain("Loading leaderboard");
 
     nextPage.resolve(
       ranking({
         page: 2,
-        entries: [entry(11, null, { heroName: "Next hero" })],
+        entries: [entry(51, null, { heroName: "Next hero" })],
       }),
     );
     await flushPromises();
@@ -180,7 +182,7 @@ describe("the unified leaderboard", () => {
     refresh.resolve(
       ranking({
         page: 2,
-        entries: [entry(11, null, { heroName: "Updated hero" })],
+        entries: [entry(51, null, { heroName: "Updated hero" })],
       }),
     );
     await flushPromises();
@@ -205,7 +207,7 @@ describe("the unified leaderboard", () => {
     await board.setProps({ playerId: "player-1" });
     await board.setProps({ playerId: null });
     expect(api.getRanking.mock.calls[0]?.[1]?.aborted).toBe(true);
-    finish(ranking({ me: [entry(22, "me", { heroName: "Stale account" })] }));
+    finish(ranking({ me: [entry(72, "me", { heroName: "Stale account" })] }));
     await flushPromises();
     expect(board.text()).not.toContain("Stale account");
     expect(board.text()).toContain("Hero 1");

@@ -1,4 +1,5 @@
 import { vi, type Mock } from "vitest";
+import { RANKING_PAGE_SIZE } from "../../leaderboardRules";
 import {
   HeroClass,
   RankingStatus,
@@ -57,9 +58,11 @@ export function ranking(
       previousSeasonId: "season-2",
     },
     page: 1,
-    pageSize: 10,
-    totalCount: 42,
-    entries: Array.from({ length: 10 }, (_, index) => entry(index + 1)),
+    pageSize: RANKING_PAGE_SIZE,
+    totalCount: 142,
+    entries: Array.from({ length: RANKING_PAGE_SIZE }, (_, index) =>
+      entry(index + 1),
+    ),
     me: [],
     ...overrides,
   };
