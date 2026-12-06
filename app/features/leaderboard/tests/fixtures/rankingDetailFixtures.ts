@@ -1,10 +1,4 @@
-import {
-  FactStatus,
-  HeroClass,
-  RunOutcome,
-  type RankingFactsResponse,
-  type RankingHeroDetail,
-} from "../../types";
+import { HeroClass, RunOutcome, type RankingHeroDetail } from "../../types";
 
 export function heroDetail(
   overrides: Partial<RankingHeroDetail> = {},
@@ -47,43 +41,6 @@ export function heroDetail(
     bossesDefeated: 9,
     deepestRoom: 12,
     playerId: "player-1",
-    ...overrides,
-  };
-}
-
-export function heroFacts(
-  overrides: Partial<RankingFactsResponse> = {},
-): RankingFactsResponse {
-  return {
-    heroId: "hero-1",
-    xpFromFacts: 15400,
-    idempotencyKey: "hero-1:v42",
-    facts: [
-      {
-        factId: "fact-1",
-        type: "RunCompleted",
-        ingestedAt: "2026-10-21T11:57:00Z",
-        status: FactStatus.APPLIED,
-        xp: 340,
-        reason: null,
-      },
-      {
-        factId: "fact-2",
-        type: "RunCompleted",
-        ingestedAt: "2026-10-21T11:58:00Z",
-        status: FactStatus.PENDING,
-        xp: 80,
-        reason: null,
-      },
-      {
-        factId: "fact-3",
-        type: "RunCompleted",
-        ingestedAt: "2026-10-21T11:59:00Z",
-        status: FactStatus.REJECTED,
-        xp: 0,
-        reason: "Duplicate fact",
-      },
-    ],
     ...overrides,
   };
 }

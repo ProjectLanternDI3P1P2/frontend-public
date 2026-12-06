@@ -1,21 +1,14 @@
 /**
- * Pure display rules of the expanded ranking row and its facts drawer (F03).
+ * Pure display rules of the expanded ranking row.
  */
 import { formatCount } from "./statisticsRules";
-import { FactStatus, RunOutcome } from "./types";
+import { RunOutcome } from "./types";
 
 /** Outcome as text, never only as a colour (RGAA). */
 export const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
   [RunOutcome.VICTORY]: "Victory",
   [RunOutcome.DEFEAT]: "Defeat",
   [RunOutcome.ABANDONED]: "Abandoned",
-};
-
-/** Fact status as text, never only as a colour (RGAA). */
-export const FACT_STATUS_LABELS: Record<FactStatus, string> = {
-  [FactStatus.APPLIED]: "Applied",
-  [FactStatus.PENDING]: "Pending",
-  [FactStatus.REJECTED]: "Rejected",
 };
 
 export const NO_RUN_YET = "No run yet";

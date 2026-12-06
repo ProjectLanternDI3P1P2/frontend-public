@@ -8,7 +8,6 @@ import type {
   LeaderboardApi,
   PlayerHero,
   PublicRankingResponse,
-  RankingFactsResponse,
   RankingEntry,
   RankingHeroDetail,
   RankingQuery,
@@ -19,10 +18,6 @@ import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
 
 const RANKING_HEROES = "leaderboard/heroes";
-
-function heroPath(heroId: string): string {
-  return `${RANKING_HEROES}/${encodeURIComponent(heroId)}`;
-}
 
 /** `class` is left out for "all classes" (`null`), `search` when blank. */
 export function toRankingRequestQuery(
@@ -71,16 +66,10 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       heroId: string,
       signal?: AbortSignal,
     ): Promise<RankingHeroDetail> {
-      return client.get<RankingHeroDetail>(heroPath(heroId), { signal });
-    },
-
-    getRankingHeroFacts(
-      heroId: string,
-      signal?: AbortSignal,
-    ): Promise<RankingFactsResponse> {
-      return client.get<RankingFactsResponse>(`${heroPath(heroId)}/facts`, {
-        signal,
-      });
+      return client.get<RankingHeroDetail>(
+        `${RANKING_HEROES}/${encodeURIComponent(heroId)}`,
+        { signal },
+      );
     },
 
     async getPublicRanking(

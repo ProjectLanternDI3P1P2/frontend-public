@@ -101,9 +101,6 @@ export function apiStub(
     getRankingHeroDetail: vi
       .fn<LeaderboardApi["getRankingHeroDetail"]>()
       .mockRejectedValue(new Error("not stubbed")),
-    getRankingHeroFacts: vi
-      .fn<LeaderboardApi["getRankingHeroFacts"]>()
-      .mockRejectedValue(new Error("not stubbed")),
     getPublicRanking: vi
       .fn<LeaderboardApi["getPublicRanking"]>()
       .mockRejectedValue(new Error("not stubbed")),

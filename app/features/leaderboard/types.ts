@@ -48,12 +48,6 @@ export enum RunOutcome {
   DEFEAT = "defeat",
   ABANDONED = "abandoned",
 }
-export enum FactStatus {
-  APPLIED = "applied",
-  PENDING = "pending",
-  REJECTED = "rejected",
-}
-
 export interface RankingQuery {
   heroClass: HeroClass | null; // null = toutes les classes
   period: RankingPeriod; // défaut ALL_TIME
@@ -139,22 +133,6 @@ export interface RankingHeroDetail {
   playerId: string | null;
 }
 
-export interface RankingFact {
-  factId: string;
-  type: string;
-  ingestedAt: string;
-  status: FactStatus;
-  xp: number;
-  reason: string | null;
-}
-// GET leaderboard/heroes/{heroId}/facts
-export interface RankingFactsResponse {
-  heroId: string;
-  xpFromFacts: number;
-  idempotencyKey: string;
-  facts: RankingFact[];
-}
-
 // GET leaderboard/public
 export interface PublicRankingResponse {
   consolidatedAt: string | null;
@@ -185,10 +163,6 @@ export interface LeaderboardApi {
     heroId: string,
     signal?: AbortSignal,
   ): Promise<RankingHeroDetail>;
-  getRankingHeroFacts(
-    heroId: string,
-    signal?: AbortSignal,
-  ): Promise<RankingFactsResponse>;
   getPublicRanking(
     query: RankingQuery,
     signal?: AbortSignal,

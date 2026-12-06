@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  FACT_STATUS_LABELS,
   formatDate,
   formatNumber,
   formatRoom,
@@ -9,7 +8,7 @@ import {
   RUN_OUTCOME_LABELS,
   xpPercent,
 } from "../rankingDetailRules";
-import { FactStatus, RunOutcome } from "../types";
+import { RunOutcome } from "../types";
 
 describe("rankingDetailRules", () => {
   it("xpPercent rounds and clamps to 0..100", () => {
@@ -39,12 +38,9 @@ describe("rankingDetailRules", () => {
     expect(formatDate("")).toBe("Unknown");
   });
 
-  it("labels every outcome and fact status in text", () => {
+  it("labels every run outcome in text", () => {
     expect(Object.values(RunOutcome).map((o) => RUN_OUTCOME_LABELS[o])).toEqual(
       ["Victory", "Defeat", "Abandoned"],
-    );
-    expect(Object.values(FactStatus).map((s) => FACT_STATUS_LABELS[s])).toEqual(
-      ["Applied", "Pending", "Rejected"],
     );
   });
 });

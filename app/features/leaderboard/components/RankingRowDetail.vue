@@ -14,7 +14,6 @@ import {
 } from "../rankingDetailRules";
 import { LoadStatus, RunOutcome, type RankingEntry } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
-import RankingFactsDrawer from "./RankingFactsDrawer.vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import UiProgressBar from "~/shared/ui/UiProgressBar.vue";
 import UiStat from "~/shared/ui/UiStat.vue";
@@ -138,8 +137,6 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           />
         </div>
       </div>
-
-      <RankingFactsDrawer :hero-id="entry.heroId" :now="now" />
     </template>
   </section>
 </template>

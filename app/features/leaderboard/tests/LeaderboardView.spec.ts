@@ -143,7 +143,6 @@ describe("the unified leaderboard", () => {
     expect(board.text()).toContain("Jump to my rank");
     expect(api.getRanking).toHaveBeenCalledTimes(1);
     expect(api.getRankingHeroDetail).not.toHaveBeenCalled();
-    expect(api.getRankingHeroFacts).not.toHaveBeenCalled();
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
 
     await board.get("button[data-hero-id='hero-1']").trigger("click");
@@ -153,7 +152,7 @@ describe("the unified leaderboard", () => {
       expect.anything(),
     );
     expect(board.text()).toContain("Win rate");
-    expect(api.getRankingHeroFacts).not.toHaveBeenCalled();
+    expect(board.text()).toContain("Last 4 runs");
 
     const statistics = board.get("details");
     statistics.element.open = true;
