@@ -30,6 +30,7 @@ export default defineNuxtConfig({
     "/demo": { prerender: true },
     "/demo/**": { prerender: true },
     "/leaderboard": { ssr: true, prerender: false, cache: false },
+    "/leaderboard/statistics": { prerender: true },
     "/rankings": { redirect: { to: "/leaderboard", statusCode: 301 } },
 
     // A route that genuinely needs a request-time render is declared here, one

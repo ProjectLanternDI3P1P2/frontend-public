@@ -17,7 +17,7 @@ export default defineNuxtPlugin(() => {
 
       const [{ default: KeycloakClient }, config] = await Promise.all([
         import("keycloak-js"),
-        $fetch<KeycloakConfig>("api/auth/config", {
+        $fetch<KeycloakConfig>("/api/auth/config", {
           baseURL: app.baseURL,
           timeout: 5000,
         }),

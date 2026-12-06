@@ -39,6 +39,9 @@ makes the caching strategy part of the decision, not an afterthought.
 
 `/rankings` redirects to `/leaderboard`.
 
+`/leaderboard/statistics` is prerendered as a page shell. The browser requests
+the hero roster and statistics after Keycloak establishes a session.
+
 `/demo` and its child routes intentionally follow the static default: their
 component examples contain no request-specific data and remain usable when the
 API Gateway is unavailable.

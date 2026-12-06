@@ -15,7 +15,6 @@ import {
 import { LoadStatus } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import LeaderboardTable from "./LeaderboardTable.vue";
-import PlayerStatistics from "./PlayerStatistics.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingFilters from "./RankingFilters.vue";
 import RankingPagination from "./RankingPagination.vue";
@@ -54,13 +53,8 @@ const showRanking = computed(
 );
 const showTable = computed(() => showRanking.value && totalCount.value > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
-const statisticsOpen = ref(false);
 const infoOpen = ref(false);
 const infoId = useId();
-
-watch(player, () => {
-  statisticsOpen.value = false;
-});
 
 function clampPage(): void {
   const response = ranking.value;
@@ -89,10 +83,6 @@ function focusMyRank(): void {
 function reload(): void {
   if (player.value) void personal.retry();
   else void publicRanking.retry();
-}
-
-function toggleStatistics(event: Event): void {
-  statisticsOpen.value = (event.currentTarget as HTMLDetailsElement).open;
 }
 </script>
 
@@ -123,21 +113,18 @@ function toggleStatistics(event: Event): void {
             <path d="M12 11v5M12 8h.01" />
           </svg>
         </UiIconButton>
+        <NuxtLink
+          v-if="player"
+          to="/leaderboard/statistics"
+          class="leaderboard__statistics-link"
+        >
+          My hero statistics
+        </NuxtLink>
       </div>
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
       </p>
     </header>
-
-    <details
-      v-if="player"
-      :key="player"
-      class="leaderboard__statistics"
-      @toggle="toggleStatistics"
-    >
-      <summary>My hero statistics</summary>
-      <PlayerStatistics v-if="statisticsOpen" :key="player" />
-    </details>
 
     <RankingFilters
       :state="query"
@@ -239,6 +226,7 @@ function toggleStatistics(event: Event): void {
 
   &__heading {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
@@ -252,15 +240,12 @@ function toggleStatistics(event: Event): void {
     margin-inline-start: auto;
   }
 
-  &__statistics {
-    border: 1px solid var(--color-border-subtle);
-    background-color: var(--color-surface-raised);
-
-    summary {
-      padding: var(--space-3) var(--space-4);
-      font-weight: var(--font-weight-bold);
-      cursor: pointer;
-    }
+  &__statistics-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-inline-start: auto;
+    font-weight: var(--font-weight-bold);
   }
 
   &__toolbar,

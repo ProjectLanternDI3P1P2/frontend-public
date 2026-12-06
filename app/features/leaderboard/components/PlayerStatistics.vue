@@ -66,8 +66,6 @@ onScopeDispose(() => controller.abort());
 .player-statistics {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4);
-  border-block-start: 1px solid var(--color-border-subtle);
 
   .ui-select {
     max-inline-size: 24rem;

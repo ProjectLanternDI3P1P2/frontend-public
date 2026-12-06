@@ -38,6 +38,11 @@ function mountBoard(
     retry: refreshPublicRanking,
   });
   const board = mount(LeaderboardView, {
+    global: {
+      stubs: {
+        NuxtLink: { props: ["to"], template: '<a :href="to"><slot /></a>' },
+      },
+    },
     props: {
       playerId: null,
       query,
@@ -124,16 +129,12 @@ describe("the unified leaderboard", () => {
     const ownHero = entry(80, "me", { heroName: "My ranked hero" });
     api.getRanking.mockResolvedValue(ranking({ me: [ownHero] }));
     api.getRankingHeroDetail.mockResolvedValue(heroDetail());
-    api.listPlayerHeroes.mockResolvedValue([
-      { id: "first", name: "First hero", isSelected: false },
-      { id: "selected", name: "Selected hero", isSelected: true },
-    ]);
     useLeaderboardApi.mockReturnValue(api);
 
     const board = mountBoard();
     expect(board.findAll("table")).toHaveLength(1);
     expect(board.text()).toContain("Hero 1");
-    expect(board.find("summary").exists()).toBe(false);
+    expect(board.find(".leaderboard__statistics-link").exists()).toBe(false);
     expect(api.getRanking).not.toHaveBeenCalled();
 
     await board.setProps({ playerId: "player-1" });
@@ -141,6 +142,9 @@ describe("the unified leaderboard", () => {
     expect(board.findAll("table")).toHaveLength(1);
     expect(board.text()).toContain("My ranked hero");
     expect(board.text()).toContain("Jump to my rank");
+    const statisticsLink = board.get(".leaderboard__statistics-link");
+    expect(statisticsLink.text()).toBe("My hero statistics");
+    expect(statisticsLink.attributes("href")).toBe("/leaderboard/statistics");
     expect(api.getRanking).toHaveBeenCalledTimes(1);
     expect(api.getRankingHeroDetail).not.toHaveBeenCalled();
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
@@ -154,27 +158,13 @@ describe("the unified leaderboard", () => {
     expect(board.text()).toContain("Win rate");
     expect(board.text()).toContain("Last 4 runs");
 
-    const statistics = board.get("details");
-    statistics.element.open = true;
-    await statistics.trigger("toggle");
-    await flushPromises();
-    expect(api.listPlayerHeroes).toHaveBeenCalledTimes(1);
-    expect(api.getHeroStatistics).toHaveBeenCalledWith(
-      "me",
-      "selected",
-      expect.anything(),
-    );
-    await board.get("select#statistics-hero").setValue("first");
-    await flushPromises();
-    expect(api.getHeroStatistics).toHaveBeenLastCalledWith(
-      "me",
-      "first",
-      expect.anything(),
-    );
+    expect(board.find("#statistics-hero").exists()).toBe(false);
+    expect(api.listPlayerHeroes).not.toHaveBeenCalled();
+    expect(api.getHeroStatistics).not.toHaveBeenCalled();
 
     await board.setProps({ playerId: null });
     await flushPromises();
-    expect(board.find("summary").exists()).toBe(false);
+    expect(board.find(".leaderboard__statistics-link").exists()).toBe(false);
     expect(board.text()).not.toContain("My ranked hero");
     expect(board.text()).toContain("Hero 1");
     expect(api.getRanking).toHaveBeenCalledTimes(1);
