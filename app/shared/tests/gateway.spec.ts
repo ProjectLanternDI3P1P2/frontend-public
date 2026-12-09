@@ -19,6 +19,18 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe("buildGatewayUrl", () => {
+  it("builds a relative URL for the player service", () => {
+    expect(buildGatewayUrl("/", "v1", "player/me/heroes")).toBe(
+      "/api/player/v1/me/heroes",
+    );
+  });
+
+  it("builds a server URL for the leaderboard service", () => {
+    expect(
+      buildGatewayUrl("http://gateway:3001", "v1", "leaderboard/public"),
+    ).toBe("http://gateway:3001/api/leaderboard/v1/public");
+  });
+
   it("builds a versioned route", () => {
     expect(buildGatewayUrl("http://gw.test", "v1", "public/universe")).toBe(
       "http://gw.test/api/v1/public/universe",
@@ -90,6 +102,52 @@ describe("createGatewayClient", () => {
     });
 
     await expect(client.post("x")).resolves.toBeUndefined();
+  });
+
+  it("retries a rejected session token once with the refreshed token", async () => {
+    const getToken = vi
+      .fn()
+      .mockReturnValueOnce("expired-token")
+      .mockReturnValueOnce("refreshed-token");
+    const onUnauthorized = vi.fn().mockResolvedValue(true);
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({}, 401));
+    const client = createGatewayClient({
+      baseUrl: "http://gw.test",
+      apiVersion: "v1",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getToken,
+      onUnauthorized,
+    });
+
+    await expect(client.get("player/me/heroes")).rejects.toMatchObject({
+      status: 401,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[0]?.[1].headers.Authorization).toBe(
+      "Bearer expired-token",
+    );
+    expect(fetchImpl.mock.calls[1]?.[1].headers.Authorization).toBe(
+      "Bearer refreshed-token",
+    );
+    expect(onUnauthorized.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it("keeps an anonymous response from refreshing a private session", async () => {
+    const onUnauthorized = vi.fn();
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({}, 401));
+    const client = createGatewayClient({
+      baseUrl: "http://gw.test",
+      apiVersion: "v1",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getToken: () => "access-token",
+      onUnauthorized,
+    });
+
+    await expect(
+      client.get("public/status", { token: null }),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
   it("raises the documented error envelope", async () => {

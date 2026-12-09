@@ -33,9 +33,14 @@ makes the caching strategy part of the decision, not an afterthought.
 
 ## Register of non-default routes
 
-| Route        | Mode | Why not static | Why not CSR | Caching | How it is validated |
-| ------------ | ---- | -------------- | ----------- | ------- | ------------------- |
-| _(none yet)_ |      |                |             |         |                     |
+| Route          | Mode                                 | Why not static                                   | Why not CSR                                   | Caching                                                                                                          | How it is validated                                                               |
+| -------------- | ------------------------------------ | ------------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `/leaderboard` | SSR with client-side personalization | Ranking entries change as runs are consolidated. | Visitors get the ranking in the initial HTML. | Request-time rendering keeps each URL page current. Only anonymous table fields enter the HTML and Nuxt payload. | Verify raw HTML for pages 1 and 2, then sign in and open statistics in a browser. |
+
+`/rankings` redirects to `/leaderboard`.
+
+`/leaderboard/statistics` is prerendered as a page shell. The browser requests
+the hero roster and statistics after Keycloak establishes a session.
 
 `/demo` and its child routes intentionally follow the static default: their
 component examples contain no request-specific data and remain usable when the

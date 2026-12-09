@@ -1,10 +1,32 @@
 <script setup lang="ts">
+import { useAuth } from "~/features/auth/composables/useAuth";
+import { ButtonSize, ButtonVariant } from "~/shared/ui/ui.types";
+
 /**
  * ADR-FE-015 — Landmarks and the skip link live in the layout so every public
  * page inherits them. The public site targets RGAA compliance with no expected
  * exception: nothing here is a gameplay constraint.
  */
 const config = useRuntimeConfig();
+const { ready, canSignIn, isAuthenticated, user, login, logout } = useAuth();
+const authPending = ref(false);
+const authError = ref("");
+
+async function changeSession() {
+  authPending.value = true;
+  authError.value = "";
+  try {
+    if (isAuthenticated.value) {
+      await logout();
+    } else {
+      await login();
+    }
+  } catch {
+    authError.value = "Could not reach sign-in. Please try again.";
+  } finally {
+    authPending.value = false;
+  }
+}
 </script>
 
 <template>
@@ -16,8 +38,36 @@ const config = useRuntimeConfig();
         <NuxtLink to="/" class="site-shell__brand">Project Lantern</NuxtLink>
 
         <nav class="site-shell__nav" aria-label="Main">
+          <NuxtLink to="/leaderboard">Leaderboard</NuxtLink>
           <NuxtLink to="/demo">UI kit</NuxtLink>
         </nav>
+
+        <div class="site-shell__account">
+          <span v-if="user?.username" class="site-shell__identity">
+            {{ user.username }}
+          </span>
+          <UiButton
+            :variant="
+              isAuthenticated ? ButtonVariant.GHOST : ButtonVariant.PRIMARY
+            "
+            :size="ButtonSize.SM"
+            :disabled="!canSignIn"
+            :busy="authPending"
+            @click="changeSession"
+          >
+            {{ isAuthenticated ? "Sign out" : "Sign in" }}
+          </UiButton>
+          <span
+            v-if="ready && !canSignIn"
+            class="site-shell__identity"
+            role="status"
+          >
+            Sign-in is unavailable.
+          </span>
+          <span v-if="authError" class="site-shell__identity" role="status">
+            {{ authError }}
+          </span>
+        </div>
       </div>
     </header>
 
@@ -50,9 +100,11 @@ const config = useRuntimeConfig();
 
   &__bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-6);
     min-block-size: 3.5rem;
+    padding-block: var(--space-2);
   }
 
   &__brand {
@@ -66,6 +118,20 @@ const config = useRuntimeConfig();
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4);
+  }
+
+  &__account {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-inline-start: auto;
+  }
+
+  &__identity {
+    overflow-wrap: anywhere;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   &__main {

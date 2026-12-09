@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { formatRankDelta, RankDeltaDirection } from "../leaderboardRules";
+import { trendAccessibleName } from "../rankingViewRules";
+import { RankingPeriod } from "../types";
+
+const props = defineProps<{
+  delta: number | null;
+  isNew?: boolean;
+  period: RankingPeriod;
+}>();
+
+const reference: Record<RankingPeriod, string> = {
+  [RankingPeriod.ALL_TIME]: "the previous global ranking",
+  [RankingPeriod.WEEK]: "the end of last week",
+  [RankingPeriod.SEASON]: "the end of last season",
+};
+const trend = computed(() => formatRankDelta(props.delta, props.isNew));
+const name = computed(() => {
+  const description = trendAccessibleName(props.delta, props.isNew);
+  return trend.value.direction === RankDeltaDirection.UNAVAILABLE
+    ? description
+    : `${description} compared with ${reference[props.period]}`;
+});
+</script>
+
+<template>
+  <span
+    class="ranking-trend"
+    :class="'ranking-trend--' + trend.direction"
+    role="img"
+    :aria-label="name"
+    :title="name"
+    >{{ trend.label }}</span
+  >
+</template>
+
+<style scoped lang="scss">
+.ranking-trend {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &--up {
+    color: var(--color-success);
+  }
+
+  &--down {
+    color: var(--color-danger);
+  }
+
+  &--stable,
+  &--unavailable {
+    color: var(--color-text-muted);
+  }
+
+  &--new {
+    color: var(--color-text-highlight);
+    font-weight: var(--font-weight-bold);
+  }
+}
+</style>

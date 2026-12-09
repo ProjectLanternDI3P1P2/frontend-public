@@ -52,6 +52,25 @@ npm run dev
 
 `GET /healthz` returns app name, version, commit and build time.
 
+## Sign-in and Gateway configuration
+
+The public site shares the game's `lantern-public` Keycloak client and uses the
+authorization code flow with PKCE. The browser restores its tab session after
+hydration and uses its access token for endpoints that require sign-in. Every
+visitor gets the same public HTML.
+
+Use the Keycloak and Gateway services from the game repository's local stack.
+The Keycloak client needs the public site's origin in Web origins and its routes
+in the sign-in and post-logout redirect URIs.
+
+| Environment variable | Purpose |
+| -------------------- | ------- |
+| `NUXT_PUBLIC_KEYCLOAK_URL` | Browser-visible Keycloak base URL |
+| `NUXT_PUBLIC_KEYCLOAK_REALM` | Keycloak realm, defaults to `lantern` |
+| `NUXT_PUBLIC_KEYCLOAK_CLIENT_ID` | Public Keycloak client, defaults to `lantern-public` |
+| `NUXT_PUBLIC_API_GATEWAY_URL` | Browser-visible Gateway base URL |
+| `NUXT_API_GATEWAY_SERVER_URL` | Absolute Gateway URL for SSR, optional when the public URL is absolute |
+
 ## Architecture map
 
 This repository is an **architecture skeleton**: the rendering policy, the
@@ -62,6 +81,7 @@ themselves are empty on purpose — they belong to the squads that own them.
 app/
   features/
     _template/   the worked example; copy it to start a feature
+    auth/        Keycloak browser session
     universe/    heroes and creatures      | each holds its README:
     rules/       how to play               | owner squad, expected rendering
     season/      live season               | mode, scope
