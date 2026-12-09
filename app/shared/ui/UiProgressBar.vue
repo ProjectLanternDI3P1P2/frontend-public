@@ -55,7 +55,7 @@ withDefaults(
   overflow: hidden;
   border: 0;
   border-radius: var(--radius-pill);
-  background-color: var(--color-surface-base);
+  background-color: var(--progress-track-color, var(--color-surface-base));
 }
 .ui-progress__track::-webkit-progress-bar {
   background-color: transparent;
