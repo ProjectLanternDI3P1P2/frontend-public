@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.2.0...v0.3.0) (2026-12-10)
+
+
+### Added
+
+* **auth:** sign in on the public site with Keycloak ([870ec92](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/870ec928ad0631cba72d0c417010d91deaa4be11))
+* **leaderboard:** explain update delay above the table ([373135e](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/373135e99885d105e814a2bbdf1856964a5e6fe3))
+* **leaderboard:** make ranking controls available without sign-in ([f97e205](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/f97e20556cbb005b2ae61dd72ddbde6b263bd42b))
+* **leaderboard:** move hero statistics to a dedicated page ([a4511ad](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/a4511adea7929dc6a8487656876a50bbc4f676e9))
+* **leaderboard:** show metrics for the selected sort ([e1f7cb1](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/e1f7cb1b408587649ac7a457c14eb992ffc576e6))
+* **leaderboard:** show the rank comparison period ([04dc130](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/04dc13092923cb2d127f90468a6d693ee9d4208a))
+* **leaderboard:** unify public ranking and personal statistics ([bcdc328](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/bcdc32821b2c60eade68de133d66c19be3e9cda5))
+* unifier le classement sur le site public ([9007550](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/90075503e9ec5d7c7399562ba7191219afb2e490))
+
+
+### Fixed
+
+* **gateway:** use an HTTPS base to resolve relative URLs ([3ce3ff6](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/3ce3ff6d92594ed40dec3619fd8507412d31f4ee))
+* **leaderboard:** center ranks inside podium medals ([f529928](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/f52992881c4e406a8d026cd47e2dc3ef4628fac0))
+* **leaderboard:** display dates in the browser time zone ([6e4bbea](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/6e4bbea401eb4991ce1f55404996899adba11ff1))
+* **leaderboard:** keep results visible during reloads ([329bd13](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/329bd138518ee8f2ac8e02b10e3dea44fb7ee4c8))
+* **leaderboard:** make the remaining XP track visible ([48fcf3f](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/48fcf3fc05d0d84494e860228617f9d281790cac))
+* **leaderboard:** show 50 heroes per page ([015db73](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/015db7375a44c9838243edebab95e3caff64671e))
+* **leaderboard:** show one decimal for win rates ([67b224a](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/67b224a0888cf3c906eed925128c2f5caed6eb76))
+* **leaderboard:** use an SVG information icon ([96bbb3e](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/96bbb3eb4c8dbd1dc67b05ef77e6334dae416a28))
+
+
+### Changed
+
+* **leaderboard:** remove the score facts drawer ([191f3ed](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/191f3ed9c03cf8c75918d8c65e59b20d91f65b24))
+
 ## [0.2.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.1.0...v0.2.0) (2026-11-27)
 
 
