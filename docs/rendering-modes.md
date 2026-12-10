@@ -2,7 +2,8 @@
 
 ADR-FE-003 requires that **every non-default route documents its rendering mode,
 the reason for it, and the evidence that validates it.** This file is that
-register. A route that is not listed below is statically generated.
+register. Declare concrete static routes with `prerender: true` so they are
+generated during the build without crawling links.
 
 The modes themselves are declared in `nuxt.config.ts` under `routeRules`; this
 file explains them. If the two disagree, the code is the bug.
