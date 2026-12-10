@@ -30,6 +30,8 @@ describe("leaderboard in a production build", () => {
     }).as("ranking");
 
     cy.visit("/");
+    // Keycloak initializes after Nuxt is ready and the links are interactive.
+    cy.contains("button", "Sign in").should("be.enabled");
     cy.document().then((document) => {
       document.documentElement.dataset.e2eNavigation = "home";
     });
