@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.3.0...v0.3.1) (2026-12-10)
+
+
+### Fixed
+
+* **frontend:** resolve gateway configuration in production ([ff4fab1](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/ff4fab10c616c2d2295ab895a86aba16a07e76d5))
+* **frontend:** resolve gateway configuration in production ([300e5ac](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/300e5ac245c859663dab4ac762f88feb51466706))
+
 ## [0.3.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.2.0...v0.3.0) (2026-12-10)
 
 
