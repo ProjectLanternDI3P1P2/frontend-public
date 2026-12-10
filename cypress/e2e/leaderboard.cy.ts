@@ -1,0 +1,131 @@
+const publicRankingPath = "/api/leaderboard/v1/public";
+const defaultQuery = {
+  period: "all-time",
+  sort: "total-xp",
+  page: "1",
+  pageSize: "50",
+};
+const browserOrigin = new URL(Cypress.config("baseUrl")!).origin;
+
+describe("leaderboard in a production build", () => {
+  it("renders a direct visit with ranking data from the SSR Gateway", () => {
+    cy.request("/leaderboard")
+      .its("body")
+      .should("match", />Gateway ranking hero</);
+    cy.visit("/leaderboard");
+    cy.contains("table", "Gateway ranking hero").should("be.visible");
+  });
+
+  it("uses the current origin when navigating from the prerendered home page", () => {
+    let failedSortedRequest = false;
+    cy.intercept({ method: "GET", pathname: publicRankingPath }, (request) => {
+      expect(new URL(request.url).origin).to.equal(browserOrigin);
+      expect(request.headers).not.to.have.property("authorization");
+      if (request.query.sort === "win-rate" && !failedSortedRequest) {
+        failedSortedRequest = true;
+        request.reply({ statusCode: 503 });
+        return;
+      }
+      request.reply({ fixture: "public-ranking.json" });
+    }).as("ranking");
+
+    cy.visit("/");
+    cy.document().then((document) => {
+      document.documentElement.dataset.e2eNavigation = "home";
+    });
+    cy.contains("a", /^Leaderboard$/).click();
+    cy.location("pathname").should("eq", "/leaderboard");
+    cy.get("html").should("have.attr", "data-e2e-navigation", "home");
+    cy.wait("@ranking").its("request.query").should("deep.equal", defaultQuery);
+    cy.contains("table", "Gateway ranking hero").should("be.visible");
+
+    cy.contains("button", "Next page").click();
+    cy.wait("@ranking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, page: "2" });
+
+    cy.get("#ranking-class").select("warrior");
+    cy.wait("@ranking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, class: "warrior" });
+
+    cy.get("#ranking-sort").select("win-rate");
+    cy.wait("@ranking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, class: "warrior", sort: "win-rate" });
+    cy.contains("button", "Retry").click();
+    cy.wait("@ranking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, class: "warrior", sort: "win-rate" });
+    cy.contains("table", "Gateway ranking hero").should("be.visible");
+  });
+
+  it("restores a Keycloak session and loads private statistics on the current origin", () => {
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const claims = {
+      sub: "test-player",
+      preferred_username: "gateway-tester",
+      iat: issuedAt,
+      exp: issuedAt + 300,
+    };
+    const encode = (value: object) =>
+      btoa(JSON.stringify(value))
+        .replace(/=+$/, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    const token = `${encode({ alg: "RS256" })}.${encode(claims)}.test`;
+
+    cy.request("/leaderboard/statistics")
+      .its("body")
+      .should("contain", "Checking your session");
+    cy.intercept("GET", "/api/auth/config").as("keycloakConfig");
+    cy.intercept("POST", "/auth/realms/lantern/protocol/openid-connect/token", {
+      access_token: token,
+      refresh_token: token,
+    }).as("keycloakRefresh");
+
+    const heroesPath = "/api/player/v1/me/heroes";
+    cy.intercept({ method: "GET", pathname: heroesPath }, (request) => {
+      expect(request.url).to.equal(`${browserOrigin}${heroesPath}`);
+      expect(request.headers.authorization).to.equal(`Bearer ${token}`);
+      request.reply([
+        { id: "private-hero", name: "Private hero", isSelected: true },
+      ]);
+    }).as("heroes");
+
+    const statisticsPath =
+      "/api/leaderboard/v1/players/me/heroes/private-hero/statistics";
+    cy.intercept({ method: "GET", pathname: statisticsPath }, (request) => {
+      expect(request.url).to.equal(`${browserOrigin}${statisticsPath}`);
+      expect(request.headers.authorization).to.equal(`Bearer ${token}`);
+      request.reply({
+        heroId: "private-hero",
+        consolidatedAt: null,
+        isConsolidating: false,
+        statistics: [{ key: "games_played", value: 12 }],
+      });
+    }).as("statistics");
+
+    cy.visit("/leaderboard/statistics", {
+      onBeforeLoad(window) {
+        window.sessionStorage.setItem(
+          "lantern.keycloak.tokens",
+          JSON.stringify({ token, refreshToken: token }),
+        );
+      },
+    });
+
+    cy.wait("@keycloakConfig").its("response.body").should("deep.equal", {
+      url: "/auth",
+      realm: "lantern",
+      clientId: "lantern-public",
+    });
+    cy.wait("@keycloakRefresh");
+    cy.wait("@heroes");
+    cy.wait("@statistics");
+    cy.get("#statistics-hero")
+      .find("option:selected")
+      .should("have.text", "Private hero");
+    cy.contains("Games played").should("be.visible");
+  });
+});

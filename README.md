@@ -30,8 +30,6 @@ In short:
 - **CSR is never the default here.** The authenticated game client is the CSR
   application (ADR-FE-004); this one is not.
 
-The register is currently empty: only `/` exists, and it is static.
-
 ## Getting started
 
 ```bash
@@ -52,6 +50,10 @@ npm run dev
 
 `GET /healthz` returns app name, version, commit and build time.
 
+For the production-build Cypress suite, start `node .output/server/index.mjs`
+with `NUXT_API_GATEWAY_SERVER_URL=http://127.0.0.1:3101`, then run
+`npm run test:e2e`. Cypress serves the SSR Gateway fixture on port 3101.
+
 ## Sign-in and Gateway configuration
 
 The public site shares the game's `lantern-public` Keycloak client and uses the
@@ -63,12 +65,28 @@ Use the Keycloak and Gateway services from the game repository's local stack.
 The Keycloak client needs the public site's origin in Web origins and its routes
 in the sign-in and post-logout redirect URIs.
 
+For `npm run dev`, the copied `.env.example` explicitly points the browser and
+SSR to the local Gateway on `http://localhost:8088`. Build production images
+without that development `.env` file. Built deployments serve the frontend
+and the browser's `/api` calls through Traefik on the same origin. Set
+`NUXT_API_GATEWAY_SERVER_URL` on the Nuxt server to an absolute Gateway URL
+reachable from the container. Prerendered HTML keeps the public configuration
+from the build. Request-time renders and the Keycloak config endpoint use
+Nuxt's runtime configuration.
+
+When running the full stack from `frontend-game`, set
+`NUXT_API_GATEWAY_SERVER_URL: http://traefik:3001` under
+`services.frontend-public.environment` in a local Compose override. Port
+3001 is the public Traefik entrypoint on the shared Docker network. The
+standalone backend stack publishes the Gateway on host port 8088 for
+`npm run dev`.
+
 | Environment variable | Purpose |
 | -------------------- | ------- |
 | `NUXT_PUBLIC_KEYCLOAK_URL` | Browser-visible Keycloak base URL |
 | `NUXT_PUBLIC_KEYCLOAK_REALM` | Keycloak realm, defaults to `lantern` |
 | `NUXT_PUBLIC_KEYCLOAK_CLIENT_ID` | Public Keycloak client, defaults to `lantern-public` |
-| `NUXT_PUBLIC_API_GATEWAY_URL` | Browser-visible Gateway base URL |
+| `NUXT_PUBLIC_API_GATEWAY_URL` | Browser-visible Gateway base URL, defaults to `/` |
 | `NUXT_API_GATEWAY_SERVER_URL` | Absolute Gateway URL for SSR, optional when the public URL is absolute |
 
 ## Architecture map

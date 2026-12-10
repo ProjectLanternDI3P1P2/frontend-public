@@ -28,7 +28,10 @@ export default defineNuxtConfig({
     // API Gateway being unavailable.
     "/": { prerender: true },
     "/demo": { prerender: true },
-    "/demo/**": { prerender: true },
+    "/demo/actions": { prerender: true },
+    "/demo/display": { prerender: true },
+    "/demo/feedback": { prerender: true },
+    "/demo/forms": { prerender: true },
     "/leaderboard": { ssr: true, prerender: false, cache: false },
     "/leaderboard/statistics": { prerender: true },
     "/rankings": { redirect: { to: "/leaderboard", statusCode: 301 } },
@@ -53,7 +56,9 @@ export default defineNuxtConfig({
     debug: false,
     timing: false,
     errorHandler: "./server/error-handler",
-    prerender: { crawlLinks: true, failOnError: false },
+    // Generate the static routes declared above. Interactive routes and server
+    // endpoints must stay out of the prerendered output.
+    prerender: { crawlLinks: false, failOnError: false },
   },
 
   // ADR-FE-015: automated accessibility linting.
@@ -89,16 +94,17 @@ export default defineNuxtConfig({
   runtimeConfig: {
     apiGatewayServerUrl: "",
     public: {
-      apiGatewayUrl:
-        process.env.NUXT_PUBLIC_API_GATEWAY_URL || "http://localhost:8088",
-      apiVersion: process.env.NUXT_PUBLIC_API_VERSION || "v1",
+      // Prerendered pages embed this URL, so the browser uses its own origin.
+      // Nuxt applies NUXT_PUBLIC_* overrides to dev and request-time renders.
+      apiGatewayUrl: "/",
+      apiVersion: "v1",
       keycloakUrl: "/auth",
       keycloakRealm: "lantern",
       keycloakClientId: "lantern-public",
       appName: "public-site",
-      appVersion: process.env.NUXT_PUBLIC_APP_VERSION || "dev",
-      commitSha: process.env.NUXT_PUBLIC_COMMIT_SHA || "local",
-      builtAt: process.env.NUXT_PUBLIC_BUILT_AT || "local",
+      appVersion: "dev",
+      commitSha: "local",
+      builtAt: "local",
     },
   },
 
