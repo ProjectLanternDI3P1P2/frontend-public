@@ -28,6 +28,7 @@ describe("public shell", () => {
 
   it("opens and closes the native quest dialog", () => {
     cy.visit("/demo/feedback");
+    cy.contains("button", "Sign in").should("be.enabled");
     cy.contains("button", "Accept quest").click();
     cy.get("dialog[open]")
       .should("be.visible")

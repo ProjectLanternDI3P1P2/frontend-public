@@ -39,6 +39,10 @@ jobs:
     name: End-to-end journeys
     runs-on: ubuntu-latest
     needs: quality
+    env:
+      NUXT_PUBLIC_APP_VERSION: ${{ github.ref_name }}
+      NUXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
+      NUXT_PUBLIC_BUILT_AT: ${{ github.event.repository.updated_at }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -52,13 +56,11 @@ jobs:
       # The build carries its own identity, as the cycle 1 delivery gate asks.
       - name: Build
         run: npm run build
-        env:
-          NUXT_PUBLIC_APP_VERSION: ${{ github.ref_name }}
-          NUXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
-          NUXT_PUBLIC_BUILT_AT: ${{ github.event.repository.updated_at }}
 
       - name: Start the built application
         run: node .output/server/index.mjs &
+        env:
+          NUXT_API_GATEWAY_SERVER_URL: http://127.0.0.1:3101
       - name: Wait for the application
         run: >-
           curl --fail --silent --show-error --retry 30 --retry-all-errors

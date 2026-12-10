@@ -1,0 +1,24 @@
+{
+  "consolidatedAt": null,
+  "season": {
+    "id": "test-season",
+    "label": "Test season",
+    "openedAt": "2026-10-21T12:00:00Z",
+    "previousSeasonId": null
+  },
+  "totalCount": 51,
+  "entries": [
+    {
+      "rank": 1,
+      "rankDelta": 0,
+      "heroId": "ranking-hero",
+      "heroName": "Gateway ranking hero",
+      "heroClass": "warrior",
+      "level": 10,
+      "totalXp": 9000,
+      "playerName": "Gateway player",
+      "runs": 20,
+      "winRate": 0.5
+    }
+  ]
+}
