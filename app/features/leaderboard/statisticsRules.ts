@@ -33,7 +33,7 @@ export function groupHeroStatistics(
   const values = new Map<string, number>();
   for (const statistic of response?.statistics ?? []) {
     if (!values.has(statistic.key))
-      values.set(statistic.key, toCount(statistic.value));
+      values.set(statistic.key, statistic.value);
   }
 
   return STATISTIC_CATEGORIES.map(({ category, label }) => ({
@@ -41,10 +41,14 @@ export function groupHeroStatistics(
     label,
     statistics: catalogue
       .filter((definition) => definition.category === category)
-      .map((definition) => ({
-        ...definition,
-        value: values.get(definition.key) ?? 0,
-      })),
+      .map((definition) => {
+        const reported = values.get(definition.key);
+        return {
+          ...definition,
+          value: toCount(reported),
+          reportedZero: reported === 0,
+        };
+      }),
   })).filter((group) => group.statistics.length > 0);
 }
 

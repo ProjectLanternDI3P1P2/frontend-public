@@ -186,6 +186,7 @@ export interface StatisticDefinition {
 /** A catalogue statistic with its cumulated value, ready to display. */
 export interface HeroStatistic extends StatisticDefinition {
   value: number;
+  reportedZero: boolean;
 }
 
 export interface StatisticGroup {

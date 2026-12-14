@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AuthUser } from "~/features/auth/types";
 import PlayerStatisticsPage from "~/pages/leaderboard/statistics.vue";
-import { apiStub } from "./fixtures/leaderboardFixtures";
+import { apiStub, heroStatistics } from "./fixtures/leaderboardFixtures";
 
 const { useAuth, useLeaderboardApi } = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -69,6 +69,42 @@ it("loads the selected hero on the statistics page only while signed in", async 
     await flushPromises();
     expect(page.find("#statistics-hero").exists()).toBe(false);
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(false);
+  } finally {
+    page.unmount();
+  }
+});
+
+it.each([false, true])("displays a reported lobby zero (demo %s)", async (isDemo) => {
+  useAuth.mockReturnValue({
+    ready: ref(true),
+    user: ref<AuthUser>({ id: "player-1", username: "demo" }),
+  });
+  vi.stubGlobal("useSeoMeta", vi.fn());
+  const api = apiStub();
+  api.listPlayerHeroes.mockResolvedValue([
+    { id: "joined", name: "Joined hero", isSelected: true },
+    { id: "unplayed", name: "Unplayed hero", isSelected: false },
+  ]);
+  api.getHeroStatistics.mockImplementation(async (_playerId, heroId) =>
+    heroStatistics({
+      heroId,
+      isDemo,
+      statistics: [{ key: "lobbies_joined", value: heroId === "joined" ? 3 : 0 }],
+    }),
+  );
+  useLeaderboardApi.mockReturnValue(api);
+
+  const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
+  const lobbyCount = '[data-statistic="lobbies_joined"] .ui-stat__value';
+  try {
+    await flushPromises();
+    expect(page.get(lobbyCount).text()).toBe("3");
+
+    await page.get("select#statistics-hero").setValue("unplayed");
+    await flushPromises();
+    expect(page.get(lobbyCount).text()).toBe("0");
+    expect(page.findAll("[data-statistic]")).toHaveLength(1);
+    expect(page.text().includes("demonstration data")).toBe(isDemo);
   } finally {
     page.unmount();
   }
