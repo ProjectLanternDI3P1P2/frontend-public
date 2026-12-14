@@ -74,7 +74,11 @@ it("loads the selected hero on the statistics page only while signed in", async 
   }
 });
 
-it.each([false, true])("displays a reported lobby zero (demo %s)", async (isDemo) => {
+it.each([
+  ["lobbies_joined", false],
+  ["lobbies_joined", true],
+  ["dungeons_started", false],
+])("displays a reported %s zero (demo %s)", async (key, isDemo) => {
   useAuth.mockReturnValue({
     ready: ref(true),
     user: ref<AuthUser>({ id: "player-1", username: "demo" }),
@@ -89,20 +93,20 @@ it.each([false, true])("displays a reported lobby zero (demo %s)", async (isDemo
     heroStatistics({
       heroId,
       isDemo,
-      statistics: [{ key: "lobbies_joined", value: heroId === "joined" ? 3 : 0 }],
+      statistics: [{ key, value: heroId === "joined" ? 3 : 0 }],
     }),
   );
   useLeaderboardApi.mockReturnValue(api);
 
   const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
-  const lobbyCount = '[data-statistic="lobbies_joined"] .ui-stat__value';
+  const count = `[data-statistic="${key}"] .ui-stat__value`;
   try {
     await flushPromises();
-    expect(page.get(lobbyCount).text()).toBe("3");
+    expect(page.get(count).text()).toBe("3");
 
     await page.get("select#statistics-hero").setValue("unplayed");
     await flushPromises();
-    expect(page.get(lobbyCount).text()).toBe("0");
+    expect(page.get(count).text()).toBe("0");
     expect(page.findAll("[data-statistic]")).toHaveLength(1);
     expect(page.text().includes("demonstration data")).toBe(isDemo);
   } finally {
