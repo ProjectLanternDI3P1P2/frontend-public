@@ -16,7 +16,7 @@ const recordedGroups = computed(() =>
       ...group,
       statistics: group.statistics.filter(
         ({ key, value, reportedZero }) =>
-          value !== 0 || (key === "lobbies_joined" && reportedZero && !isDemo.value),
+          value !== 0 || (key === "lobbies_joined" && reportedZero),
       ),
     }))
     .filter(({ statistics }) => statistics.length),

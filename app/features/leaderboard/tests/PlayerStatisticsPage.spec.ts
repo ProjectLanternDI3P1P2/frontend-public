@@ -74,7 +74,7 @@ it("loads the selected hero on the statistics page only while signed in", async 
   }
 });
 
-it("shows the live lobby count for each selected hero, including a reported zero", async () => {
+it.each([false, true])("displays a reported lobby zero (demo %s)", async (isDemo) => {
   useAuth.mockReturnValue({
     ready: ref(true),
     user: ref<AuthUser>({ id: "player-1", username: "demo" }),
@@ -88,7 +88,7 @@ it("shows the live lobby count for each selected hero, including a reported zero
   api.getHeroStatistics.mockImplementation(async (_playerId, heroId) =>
     heroStatistics({
       heroId,
-      isDemo: false,
+      isDemo,
       statistics: [{ key: "lobbies_joined", value: heroId === "joined" ? 3 : 0 }],
     }),
   );
@@ -104,7 +104,7 @@ it("shows the live lobby count for each selected hero, including a reported zero
     await flushPromises();
     expect(page.get(lobbyCount).text()).toBe("0");
     expect(page.findAll("[data-statistic]")).toHaveLength(1);
-    expect(page.text()).not.toContain("demonstration data");
+    expect(page.text().includes("demonstration data")).toBe(isDemo);
   } finally {
     page.unmount();
   }
