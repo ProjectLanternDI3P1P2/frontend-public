@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.3.1...v0.4.0) (2026-12-15)
+
+
+### Added
+
+* **leaderboard:** display the reported dungeon starts count ([0ccc42b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0ccc42b3f370f60b4dda98e81e5d78d9fdda3e86))
+* **leaderboard:** display the reported dungeon starts count ([88ee20d](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/88ee20dcb507010cd5e7d8b44998691a3aff9518))
+* **leaderboard:** show a reported zero lobby count ([c36a6f5](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/c36a6f54219cfb632966209fc4471a3734bbcf6f))
+* **leaderboard:** show a reported zero lobby count ([bedab8c](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/bedab8c327a06fe48bf1c948937d554080ec703e))
+
+
+### Fixed
+
+* **leaderboard:** show reported lobby zeros in demo data ([a88b5a2](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/a88b5a21b301214fe265c35d3815229df0a208ee))
+
 ## [0.3.1](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.3.0...v0.3.1) (2026-12-10)
 
 
