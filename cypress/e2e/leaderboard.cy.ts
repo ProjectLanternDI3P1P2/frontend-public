@@ -15,6 +15,29 @@ describe("leaderboard in a production build", () => {
     cy.contains("table", "Gateway ranking hero").should("be.visible");
   });
 
+  it("keeps the class from a shared link before and after hydration", () => {
+    const link = "/leaderboard?class=warrior";
+    cy.request(link).then(({ body }) => {
+      const html = new DOMParser().parseFromString(body, "text/html");
+      const select = html.querySelector<HTMLSelectElement>("#ranking-class");
+      expect(select?.value).to.equal("warrior");
+      expect(select?.selectedOptions[0]?.text).to.equal("Warrior");
+    });
+
+    cy.visit(link);
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.get("#ranking-class").should("have.value", "warrior");
+    cy.get("#ranking-class option:selected").should("have.text", "Warrior");
+
+    cy.intercept({ method: "GET", pathname: publicRankingPath }, {
+      fixture: "public-ranking.json",
+    }).as("allClasses");
+    cy.get("#ranking-class").select("All classes");
+    cy.wait("@allClasses").its("request.query").should("deep.equal", defaultQuery);
+    cy.location("search").should("eq", "");
+    cy.get("#ranking-class").should("have.value", "all");
+  });
+
   it("shows the published score independently of XP and offers only sortable counters", () => {
     cy.fixture("public-ranking.json").then((ranking) => {
       ranking.entries[0].sortValue = 10;
