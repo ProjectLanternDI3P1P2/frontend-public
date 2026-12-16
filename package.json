@@ -38,7 +38,7 @@
     "axe-core": "^4.14.1",
     "cypress": "^15.0.0",
     "cypress-axe": "^1.6.0",
-    "eslint": "^9.0.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "happy-dom": "^21.0.4",
     "sass-embedded": "^1.109.0",
