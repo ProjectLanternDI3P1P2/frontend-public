@@ -1,7 +1,6 @@
 const publicRankingPath = "/api/leaderboard/v1/public";
 const defaultQuery = {
   period: "all-time",
-  sort: "total-xp",
   page: "1",
   pageSize: "50",
 };
@@ -14,6 +13,29 @@ describe("leaderboard in a production build", () => {
       .should("match", />Gateway ranking hero</);
     cy.visit("/leaderboard");
     cy.contains("table", "Gateway ranking hero").should("be.visible");
+  });
+
+  it("shows the published score independently of XP and offers only sortable counters", () => {
+    cy.fixture("public-ranking.json").then((ranking) => {
+      ranking.entries[0].sortValue = 10;
+      cy.intercept({ method: "GET", pathname: publicRankingPath }, {
+        body: ranking,
+      }).as("sortedRanking");
+    });
+    cy.visit("/leaderboard");
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.get("thead [aria-sort=descending]").should("have.text", "Score");
+    cy.get("tbody [data-statistic=total-xp]").should("have.text", "9,000");
+    cy.get("tbody [data-statistic=score]").should("have.text", "9,500");
+    cy.get("#ranking-sort option[value=games_completed]").should("not.exist");
+    cy.get("#ranking-sort").select("dungeons_completed");
+    cy.wait("@sortedRanking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, sort: "dungeons_completed" });
+    cy.location("search").should("eq", "?sort=dungeons_completed");
+    cy.get("thead [aria-sort=descending]").should("have.text", "Dungeons won");
+    cy.get("tbody [data-statistic=dungeons_completed]").should("have.text", "10");
+    cy.get("tbody [data-statistic=score]").should("have.text", "9,500");
   });
 
   it("uses the current origin when navigating from the prerendered home page", () => {

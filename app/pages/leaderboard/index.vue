@@ -13,7 +13,7 @@ const playerId = computed(() =>
 useSeoMeta({
   title: "Hero leaderboard · Project Lantern",
   description:
-    "See the highest-ranked Project Lantern heroes and compare their total XP.",
+    "See the highest-ranked Project Lantern heroes and compare their scores and statistics.",
 });
 </script>
 

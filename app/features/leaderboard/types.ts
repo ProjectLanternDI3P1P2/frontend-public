@@ -31,12 +31,22 @@ export enum RankingPeriod {
   SEASON = "season",
   WEEK = "week",
 }
+/** Special presentation formats. The published catalogue controls the available sorts. */
 export enum RankingSort {
+  SCORE = "score",
   TOTAL_XP = "total-xp",
   LEVEL = "level",
   WIN_RATE = "win-rate",
   LAST_ACTIVITY = "last-activity",
 }
+export interface RankingStatistic {
+  key: string;
+  label: string;
+  sortable: boolean;
+  counted: boolean;
+  multiplier: number;
+}
+
 export enum RankingStatus {
   LIVE = "live",
   LAGGING = "lagging",
@@ -52,7 +62,7 @@ export interface RankingQuery {
   heroClass: HeroClass | null; // null = toutes les classes
   period: RankingPeriod; // défaut ALL_TIME
   search: string; // "" = pas de recherche (sur playerName ou heroName, insensible à la casse)
-  sort: RankingSort; // défaut TOTAL_XP
+  sort: string; // A catalogue key, defaulting to score.
   page: number; // à partir de 1
   pageSize: number;
 }
@@ -66,6 +76,9 @@ export interface PublicRankingEntry {
   heroClass: HeroClass;
   level: number;
   totalXp: number;
+  score: number;
+  /** Value of a selected counter without its own dedicated field. */
+  sortValue?: number | null;
   playerName: string | null;
   runs?: number;
   winRate?: number;
@@ -98,6 +111,7 @@ export interface RankingSeason {
 
 // GET leaderboard/heroes?class&period&search&sort&page&pageSize
 export interface RankingResponse {
+  catalogue: RankingStatistic[];
   consolidatedAt: string | null;
   status: RankingStatus;
   statusDetail: RankingStatusDetail;
@@ -135,6 +149,7 @@ export interface RankingHeroDetail {
 
 // GET leaderboard/public
 export interface PublicRankingResponse {
+  catalogue: RankingStatistic[];
   consolidatedAt: string | null;
   season: RankingSeason;
   totalCount: number;
@@ -176,7 +191,7 @@ export enum StatisticCategory {
   REWARDS = "rewards",
 }
 
-/** One entry of the front-end statistics catalogue. */
+/** Display groups on the private statistics page. Ranking rules come from RankingStatistic. */
 export interface StatisticDefinition {
   key: string;
   label: string;

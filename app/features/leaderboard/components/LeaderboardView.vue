@@ -37,6 +37,15 @@ const status = computed(() =>
   player.value ? personal.status.value : publicRanking.status.value,
 );
 const details = computed(() => (player.value ? personal.ranking.value : null));
+const catalogue = computed(() => ranking.value?.catalogue ?? []);
+const scoreFormula = computed(() =>
+  catalogue.value
+    .filter((rule) => rule.counted)
+    .map((rule) =>
+      rule.multiplier === 1 ? rule.label : `${rule.label} × ${rule.multiplier}`,
+    )
+    .join(" + "),
+);
 const entries = computed(() => ranking.value?.entries ?? []);
 const me = computed(() => details.value?.me ?? []);
 const pinned = computed(() =>
@@ -123,11 +132,15 @@ function reload(): void {
       </div>
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
+        <span v-if="scoreFormula" class="leaderboard__formula">
+          <strong>Score</strong> = {{ scoreFormula }}
+        </span>
       </p>
     </header>
 
     <RankingFilters
       :state="query"
+      :catalogue="catalogue"
       :season-label="seasonLabel"
       @change="change"
     />
@@ -165,7 +178,9 @@ function reload(): void {
       :loading="loading && !ranking"
       loading-label="Loading leaderboard…"
       :failed="status === LoadStatus.ERROR"
-      :error="player ? personal.errorMessage.value : publicRanking.errorMessage"
+      :error="
+        player ? personal.errorMessage.value : publicRanking.errorMessage.value
+      "
       error-title="The leaderboard could not be loaded"
       @retry="reload"
     />
@@ -198,6 +213,7 @@ function reload(): void {
         :sort="ranking?.sort ?? query.sort"
         :period="ranking?.period ?? query.period"
         :entries="entries"
+        :catalogue="catalogue"
         :personal-entries="details?.entries ?? []"
         :pinned="pinned"
       />
@@ -234,6 +250,11 @@ function reload(): void {
   &__info {
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
+  }
+
+  &__formula {
+    display: block;
+    margin-block-start: var(--space-2);
   }
 
   &__actions {

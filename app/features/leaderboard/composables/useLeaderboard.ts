@@ -7,7 +7,11 @@ import {
   type Ref,
 } from "vue";
 import { useLeaderboardApi } from "../api/leaderboardApi";
-import { describeLoadError } from "./loadError";
+import {
+  describeLoadError,
+  INVALID_SORT_ERROR,
+  isRejectedSort,
+} from "./loadError";
 import {
   LoadStatus,
   type LeaderboardApi,
@@ -48,11 +52,17 @@ export function useLeaderboard(
       const request = query.value;
       const response = await api.getRanking(request, current.signal);
       if (current.signal.aborted) return;
-      ranking.value = { ...response, period: request.period, sort: request.sort };
+      ranking.value = {
+        ...response,
+        period: request.period,
+        sort: request.sort,
+      };
       status.value = response.totalCount ? LoadStatus.READY : LoadStatus.EMPTY;
     } catch (cause) {
       if (current.signal.aborted) return;
-      errorMessage.value = describeLoadError(cause);
+      errorMessage.value = isRejectedSort(cause, query.value.sort)
+        ? INVALID_SORT_ERROR
+        : describeLoadError(cause);
       status.value = LoadStatus.ERROR;
     }
   }
