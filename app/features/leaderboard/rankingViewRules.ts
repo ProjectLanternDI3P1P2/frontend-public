@@ -52,8 +52,9 @@ export function rankedCountLabel(totalCount: number): string {
 }
 
 export function pageCount(totalCount: number, pageSize: number): number {
-  if (!(pageSize > 0) || !(totalCount > 0)) return 1;
-  return Math.max(1, Math.ceil(totalCount / pageSize));
+  if (pageSize <= 0 || totalCount <= 0) return 1;
+  const pages = Math.ceil(totalCount / pageSize);
+  return Number.isFinite(pages) ? Math.max(1, pages) : 1;
 }
 
 /** "50 of 220 · page 1 of 5". */
@@ -112,6 +113,7 @@ export function formatLag(seconds: number | null | undefined): string {
   if (whole < 60) return `${whole} ${whole === 1 ? "second" : "seconds"}`;
   const minutes = Math.round(whole / 60);
   if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
