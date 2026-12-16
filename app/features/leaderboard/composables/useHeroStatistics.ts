@@ -10,6 +10,7 @@ import {
   toValue,
   type MaybeRefOrGetter,
 } from "vue";
+import { GatewayError } from "~/shared/utils/gateway";
 import { useLeaderboardApi } from "../api/leaderboardApi";
 import {
   formatConsolidationAge,
@@ -22,6 +23,9 @@ import {
 } from "../types";
 import { describeLoadError } from "./loadError";
 import type { LoaderOptions } from "./loaderOptions";
+
+const REFRESH_INTERVAL_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export function useHeroStatistics(
   playerId: MaybeRefOrGetter<string>,
@@ -42,9 +46,11 @@ export function useHeroStatistics(
     controller?.abort();
     const current = new AbortController();
     controller = current;
-    status.value = LoadStatus.LOADING;
-    isDemo.value = false;
-    errorMessage.value = "";
+    const timeout = setTimeout(() => current.abort(), REQUEST_TIMEOUT_MS);
+    if (status.value !== LoadStatus.READY) {
+      status.value = LoadStatus.LOADING;
+      errorMessage.value = "";
+    }
 
     try {
       const response = await api.getHeroStatistics(
@@ -60,17 +66,41 @@ export function useHeroStatistics(
         label: formatConsolidationAge(response?.consolidatedAt, now()),
         isConsolidating: response?.isConsolidating === true,
       };
+      errorMessage.value = "";
       status.value = LoadStatus.READY;
     } catch (cause) {
       if (controller !== current) return;
       errorMessage.value = describeLoadError(cause);
+      if (
+        status.value === LoadStatus.READY &&
+        cause instanceof GatewayError &&
+        cause.isOutcomeUncertain
+      ) {
+        return;
+      }
       status.value = LoadStatus.ERROR;
+    } finally {
+      clearTimeout(timeout);
+      if (controller === current) controller = null;
     }
   }
 
   if (getCurrentInstance() && options.immediate !== false) {
-    onMounted(load);
+    let timer: number;
+    function refresh() {
+      if (!document.hidden && !controller && status.value === LoadStatus.READY) {
+        void load();
+      }
+    }
+
+    onMounted(() => {
+      void load();
+      timer = window.setInterval(refresh, REFRESH_INTERVAL_MS);
+      document.addEventListener("visibilitychange", refresh);
+    });
     onBeforeUnmount(() => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
       controller?.abort();
       controller = null;
     });

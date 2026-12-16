@@ -2,6 +2,9 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AuthUser } from "~/features/auth/types";
+import { GatewayError } from "~/shared/utils/gateway";
+import HeroStatisticsView from "../components/HeroStatisticsView.vue";
+import type { HeroStatisticsResponse } from "../types";
 import PlayerStatisticsPage from "~/pages/leaderboard/statistics.vue";
 import { apiStub, heroStatistics } from "./fixtures/leaderboardFixtures";
 
@@ -14,6 +17,8 @@ vi.mock("~/features/auth/composables/useAuth", () => ({ useAuth }));
 vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
 });
@@ -78,6 +83,8 @@ it.each([
   ["lobbies_joined", false],
   ["lobbies_joined", true],
   ["dungeons_started", false],
+  ["games_completed", false],
+  ["dungeons_completed", false],
 ])("displays a reported %s zero (demo %s)", async (key, isDemo) => {
   useAuth.mockReturnValue({
     ready: ref(true),
@@ -112,4 +119,75 @@ it.each([
   } finally {
     page.unmount();
   }
+});
+
+it("keeps the previous match visible until the next complete result arrives", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const api = apiStub();
+  const next = Promise.withResolvers<HeroStatisticsResponse>();
+  const first = heroStatistics({
+    isConsolidating: true,
+    statistics: [{ key: "games_completed", value: 1 }],
+  });
+  api.getHeroStatistics
+    .mockResolvedValueOnce(first)
+    .mockReturnValueOnce(next.promise)
+    .mockResolvedValueOnce(
+      heroStatistics({ statistics: [{ key: "games_completed", value: 2 }] }),
+    );
+  useLeaderboardApi.mockReturnValue(api);
+
+  const view = mount(HeroStatisticsView, { props: { heroId: first.heroId } });
+  const count = '[data-statistic="games_completed"] .ui-stat__value';
+  try {
+    await flushPromises();
+    expect(view.get(count).text()).toBe("1");
+    await vi.advanceTimersByTimeAsync(30_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(api.getHeroStatistics).toHaveBeenCalledTimes(2);
+    expect(view.get(count).text()).toBe("1");
+    expect(view.text()).toContain("being consolidated");
+
+    next.reject(new GatewayError(503, { code: "DOWN", message: "Offline" }));
+    await flushPromises();
+    expect(view.get(count).text()).toBe("1");
+    expect(view.text()).toContain("Refresh failed");
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(view.get(count).text()).toBe("2");
+    expect(view.text()).not.toContain("Refresh failed");
+    expect(view.text()).not.toContain("being consolidated");
+  } finally {
+    view.unmount();
+  }
+});
+
+it("resumes reading the active hero on return and stops on unmount", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const api = apiStub();
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroStatisticsView, { props: { heroId: "selected" } });
+  try {
+    await flushPromises();
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(api.getHeroStatistics).toHaveBeenCalledOnce();
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flushPromises();
+    expect(api.getHeroStatistics).toHaveBeenCalledTimes(2);
+    expect(api.getHeroStatistics).toHaveBeenLastCalledWith(
+      "me",
+      "selected",
+      expect.any(AbortSignal),
+    );
+  } finally {
+    view.unmount();
+  }
+  document.dispatchEvent(new Event("visibilitychange"));
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(api.getHeroStatistics).toHaveBeenCalledTimes(2);
 });

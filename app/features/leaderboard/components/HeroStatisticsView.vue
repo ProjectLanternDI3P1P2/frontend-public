@@ -10,15 +10,20 @@ const props = defineProps<{ heroId: string }>();
 const { status, groups, consolidation, isDemo, errorMessage, retry } =
   useHeroStatistics("me", () => props.heroId);
 
+const profileCounters = new Set([
+  "lobbies_joined",
+  "games_completed",
+  "dungeons_started",
+  "dungeons_completed",
+]);
+
 const recordedGroups = computed(() =>
   groups.value
     .map((group) => ({
       ...group,
       statistics: group.statistics.filter(
         ({ key, value, reportedZero }) =>
-          value !== 0 ||
-          (reportedZero &&
-            (key === "lobbies_joined" || key === "dungeons_started")),
+          value !== 0 || (reportedZero && profileCounters.has(key)),
       ),
     }))
     .filter(({ statistics }) => statistics.length),
@@ -36,6 +41,9 @@ const recordedGroups = computed(() =>
   />
   <template v-if="status === LoadStatus.READY">
     <ConsolidationStatus v-if="consolidation" :consolidation="consolidation" />
+    <output v-if="errorMessage" aria-label="Statistics refresh status">
+      Refresh failed. Showing the last available statistics.
+    </output>
     <p v-if="isDemo">These statistics come from demonstration data.</p>
     <HeroStatisticsGroups
       v-if="recordedGroups.length"

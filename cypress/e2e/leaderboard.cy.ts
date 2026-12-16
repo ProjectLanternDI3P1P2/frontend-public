@@ -62,7 +62,7 @@ describe("leaderboard in a production build", () => {
     cy.contains("table", "Gateway ranking hero").should("be.visible");
   });
 
-  it("restores a Keycloak session and loads private statistics on the current origin", () => {
+  it("keeps private statistics visible until the next publication on the current origin", () => {
     const issuedAt = Math.floor(Date.now() / 1000);
     const claims = {
       sub: "test-player",
@@ -95,6 +95,8 @@ describe("leaderboard in a production build", () => {
       ]);
     }).as("heroes");
 
+    cy.clock(Date.now(), ["setInterval", "clearInterval"]);
+    let published = false;
     const statisticsPath =
       "/api/leaderboard/v1/players/me/heroes/private-hero/statistics";
     cy.intercept({ method: "GET", pathname: statisticsPath }, (request) => {
@@ -102,9 +104,13 @@ describe("leaderboard in a production build", () => {
       expect(request.headers.authorization).to.equal(`Bearer ${token}`);
       request.reply({
         heroId: "private-hero",
-        consolidatedAt: null,
-        isConsolidating: false,
-        statistics: [{ key: "games_played", value: 12 }],
+        consolidatedAt: new Date((issuedAt - (published ? 0 : 60)) * 1000).toISOString(),
+        isConsolidating: !published,
+        statistics: [
+          { key: "games_played", value: 12 },
+          { key: "games_completed", value: published ? 4 : 3 },
+          { key: "dungeons_completed", value: published ? 1 : 0 },
+        ],
       });
     }).as("statistics");
 
@@ -129,5 +135,22 @@ describe("leaderboard in a production build", () => {
       .find("option:selected")
       .should("have.text", "Private hero");
     cy.contains("Games played").should("be.visible");
+    cy.get('[data-statistic="games_completed"] .ui-stat__value')
+      .should("be.visible")
+      .and("have.text", "3");
+    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value')
+      .should("be.visible")
+      .and("have.text", "0");
+    cy.contains("being consolidated").should("be.visible");
+
+    // Publication returns cumulative totals. The open page must replace both values.
+    cy.then(() => {
+      published = true;
+    });
+    cy.tick(30_000);
+    cy.wait("@statistics");
+    cy.get('[data-statistic="games_completed"] .ui-stat__value').should("have.text", "4");
+    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value').should("have.text", "1");
+    cy.contains("being consolidated").should("not.exist");
   });
 });
