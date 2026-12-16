@@ -44,7 +44,7 @@ export const STATISTICS_CATALOGUE: readonly StatisticDefinition[] = [
   },
   {
     key: "dungeons_completed",
-    label: "Dungeons completed",
+    label: "Dungeons won",
     category: StatisticCategory.DUNGEON,
   },
   {

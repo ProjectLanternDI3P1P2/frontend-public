@@ -104,7 +104,11 @@ describe("leaderboard in a production build", () => {
         heroId: "private-hero",
         consolidatedAt: null,
         isConsolidating: false,
-        statistics: [{ key: "games_played", value: 12 }],
+        statistics: [
+          { key: "games_played", value: 12 },
+          { key: "games_completed", value: 3 },
+          { key: "dungeons_completed", value: 0 },
+        ],
       });
     }).as("statistics");
 
@@ -129,5 +133,11 @@ describe("leaderboard in a production build", () => {
       .find("option:selected")
       .should("have.text", "Private hero");
     cy.contains("Games played").should("be.visible");
+    cy.get('[data-statistic="games_completed"] .ui-stat__value')
+      .should("be.visible")
+      .and("have.text", "3");
+    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value')
+      .should("be.visible")
+      .and("have.text", "0");
   });
 });
