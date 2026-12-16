@@ -29,8 +29,8 @@ const titleId = useId();
       </svg>
       My Rank
     </h2>
-    <ul role="list">
-      <li v-for="hero in heroes" :key="hero.heroId">
+    <ol>
+      <li v-for="hero in heroes" :key="hero.heroId" :value="hero.rank">
         <div class="my-rank__hero">
           <strong>{{ hero.heroName }}</strong>
           <span>{{ HERO_CLASS_LABELS[hero.heroClass] ?? hero.heroClass }}</span>
@@ -50,7 +50,7 @@ const titleId = useId();
           </div>
         </dl>
       </li>
-    </ul>
+    </ol>
   </section>
 </template>
 
@@ -64,7 +64,9 @@ const titleId = useId();
     margin-block-end: var(--space-3);
   }
 
-  ul {
+  ol {
+    margin: 0;
+    padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
     gap: var(--space-3);
