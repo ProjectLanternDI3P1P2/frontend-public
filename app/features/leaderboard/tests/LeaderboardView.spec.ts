@@ -209,6 +209,7 @@ describe("the unified leaderboard", () => {
     );
     await flushPromises();
     expect(board.get("tbody").text()).toContain("Next hero");
+    expect(board.find(".leaderboard__update").exists()).toBe(false);
     expect(board.get(".ranking-pagination").text()).toContain("page 2 of");
 
     await board.get(".leaderboard__actions button").trigger("click");
@@ -229,6 +230,107 @@ describe("the unified leaderboard", () => {
     expect(board.get(".leaderboard-table").attributes("aria-busy")).toBe(
       "false",
     );
+    board.unmount();
+  });
+
+  it("keeps the requested page when ranks change and restarts with the same filters", async () => {
+    const api = apiStub();
+    const published = "2026-10-21T12:05:00Z";
+    const query = {
+      ...DEFAULT_RANKING_STATE,
+      heroClass: HeroClass.MAGE,
+      sort: RankingSort.TOTAL_XP,
+      search: "Lantern",
+    };
+    api.getRanking
+      .mockResolvedValueOnce(ranking())
+      .mockResolvedValueOnce(
+        ranking({ page: 2, consolidatedAt: published, entries: [entry(51)] }),
+      )
+      .mockResolvedValueOnce(
+        ranking({ page: 3, consolidatedAt: published, entries: [entry(101)] }),
+      )
+      .mockResolvedValueOnce(ranking({ consolidatedAt: published }));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard(query);
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+
+    const update = ".leaderboard__update";
+    expect(board.find(update).exists()).toBe(false);
+    for (const page of [2, 3]) {
+      await board
+        .get(".ranking-pagination__buttons button:last-child")
+        .trigger("click");
+      await flushPromises();
+      expect(board.props("query")).toEqual({ ...query, page });
+      expect(board.get("tbody").text()).toContain(
+        page === 2 ? "Hero 51" : "Hero 101",
+      );
+      expect(board.get(update).text()).toContain("moved between pages");
+    }
+
+    await board.get(".leaderboard__update button").trigger("click");
+    await flushPromises();
+    expect(api.getRanking).toHaveBeenLastCalledWith(query, expect.anything());
+    expect(board.find(update).exists()).toBe(false);
+    expect(board.get(".ranking-pagination").text()).toContain("page 1 of 3");
+    board.unmount();
+  });
+
+  it.each([50, 0])(
+    "keeps the requested page if a publication leaves only %i heroes",
+    async (totalCount) => {
+      const api = apiStub();
+      api.getRanking
+        .mockResolvedValueOnce(ranking({ totalCount: 51 }))
+        .mockResolvedValueOnce(
+          ranking({
+            page: 2,
+            consolidatedAt: "2026-10-21T12:05:00Z",
+            entries: [],
+            totalCount,
+          }),
+        );
+      useLeaderboardApi.mockReturnValue(api);
+      const board = mountBoard();
+      await board.setProps({ playerId: "player-1" });
+      await flushPromises();
+      await board
+        .get(".ranking-pagination__buttons button:last-child")
+        .trigger("click");
+      await flushPromises();
+
+      expect(board.props("query").page).toBe(2);
+      expect(board.find(".ranking-pagination").exists()).toBe(false);
+      const notice = board.get(".leaderboard__update");
+      expect(notice.text()).toContain("This page is now empty.");
+      expect(notice.get("button").text()).toBe("Back to page 1");
+      board.unmount();
+    },
+  );
+
+  it("uses a shared page as the starting point for each session", async () => {
+    const api = apiStub();
+    const direct = ranking({ page: 2, entries: [entry(51)] });
+    const later = { ...direct, consolidatedAt: "2026-10-21T12:05:00Z" };
+    api.getRanking
+      .mockResolvedValueOnce({ ...direct, consolidatedAt: "2026-10-21T12:00:00Z" })
+      .mockResolvedValueOnce(later)
+      .mockResolvedValueOnce({ ...direct, consolidatedAt: "2026-10-21T12:10:00Z" });
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard({ ...DEFAULT_RANKING_STATE, page: 2 }, direct);
+    const update = () => board.find(".leaderboard__update").exists();
+    expect(update()).toBe(false);
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    expect(update()).toBe(false);
+    await board.get(".leaderboard__actions button").trigger("click");
+    await flushPromises();
+    expect(update()).toBe(true);
+    await board.setProps({ playerId: "player-2" });
+    await flushPromises();
+    expect(update()).toBe(false);
     board.unmount();
   });
 
