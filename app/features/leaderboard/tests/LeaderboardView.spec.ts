@@ -174,6 +174,105 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("shows each personal rank once, including heroes already on the page", async () => {
+    const api = apiStub();
+    const first = entry(12, "me", { score: 6849, level: 3 });
+    const last = entry(4312, "me", { score: 2549, level: 2 });
+    const response = ranking({ totalCount: 4312, me: [first, last] });
+    response.entries[11] = first;
+    api.getRanking.mockResolvedValue(response);
+    useLeaderboardApi.mockReturnValue(api);
+
+    const board = mountBoard();
+    expect(board.find(".my-rank").exists()).toBe(false);
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+
+    const card = board.get(".my-rank");
+    expect(card.get("h2").text()).toBe("My Rank");
+    expect(card.attributes("aria-labelledby")).toBe(
+      card.get("h2").attributes("id"),
+    );
+    expect(card.findAll("li").map((hero) => hero.get("strong").text())).toEqual(
+      [first.heroName, last.heroName],
+    );
+    expect(card.findAll("dd").map((metric) => metric.text())).toEqual([
+      "#12",
+      "6,849",
+      "3",
+      "#4,312",
+      "2,549",
+      "2",
+    ]);
+    expect(board.findAll("tbody tr")).toHaveLength(50);
+    expect(board.get("tfoot").text()).toContain(last.heroName);
+    expect(api.getRanking).toHaveBeenCalledTimes(1);
+
+    await board.setProps({ playerId: null });
+    expect(board.find(".my-rank").exists()).toBe(false);
+    board.unmount();
+  });
+
+  it("uses the filtered rank and keeps score and level when sorting by activity", async () => {
+    const api = apiStub();
+    const hero = entry(4312, "me", {
+      heroClass: HeroClass.MAGE,
+      score: 2549,
+      level: 2,
+    });
+    const leader = { ...hero, rank: 1 };
+    api.getRanking
+      .mockResolvedValueOnce(ranking({ totalCount: 4312, me: [hero] }))
+      .mockResolvedValueOnce(
+        ranking({ totalCount: 2156, me: [{ ...hero, rank: 2156 }] }),
+      )
+      .mockResolvedValueOnce(ranking({ entries: [leader], me: [leader] }))
+      .mockResolvedValueOnce(ranking());
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+
+    await board.get("#ranking-class").setValue(HeroClass.MAGE);
+    await flushPromises();
+    expect(board.get(".my-rank dd").text()).toBe("#2,156");
+    await board.get("#ranking-sort").setValue(RankingSort.LAST_ACTIVITY);
+    await flushPromises();
+    expect(board.get("thead").text()).not.toContain("Level");
+    expect(board.findAll(".my-rank dd").map((item) => item.text())).toEqual([
+      "#1",
+      "2,549",
+      "2",
+    ]);
+
+    await board.get("#ranking-class").setValue(HeroClass.WARRIOR);
+    await flushPromises();
+    expect(board.find(".my-rank").exists()).toBe(false);
+    expect(board.find("table").exists()).toBe(true);
+    board.unmount();
+  });
+
+  it("drops the previous player's card before the next account loads", async () => {
+    const api = apiStub();
+    const next = Promise.withResolvers<RankingResponse>();
+    api.getRanking
+      .mockResolvedValueOnce(ranking({ me: [entry(80, "me")] }))
+      .mockReturnValueOnce(next.promise);
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    expect(board.get(".my-rank").text()).toContain("Hero 80");
+
+    await board.setProps({ playerId: "player-2" });
+    expect(board.find(".my-rank").exists()).toBe(false);
+    next.resolve(ranking({ me: [] }));
+    await flushPromises();
+    expect(board.find(".my-rank").exists()).toBe(false);
+    expect(board.findAll("tbody tr")).toHaveLength(50);
+    board.unmount();
+  });
+
   it("keeps the current rows and page visible while fetching the next page or refreshing", async () => {
     const api = apiStub();
     const nextPage = Promise.withResolvers<RankingResponse>();

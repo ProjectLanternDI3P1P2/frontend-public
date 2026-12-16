@@ -16,6 +16,7 @@ import {
 import { LoadStatus } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import LeaderboardTable from "./LeaderboardTable.vue";
+import MyRank from "./MyRank.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingFilters from "./RankingFilters.vue";
 import RankingPagination from "./RankingPagination.vue";
@@ -174,6 +175,12 @@ function reload(): void {
       :catalogue="catalogue"
       :season-label="seasonLabel"
       @change="change"
+    />
+
+    <MyRank
+      v-if="showRanking && me.length"
+      :heroes="me"
+      :aria-busy="loading"
     />
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
