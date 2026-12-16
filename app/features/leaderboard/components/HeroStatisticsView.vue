@@ -41,7 +41,7 @@ const recordedGroups = computed(() =>
   />
   <template v-if="status === LoadStatus.READY">
     <ConsolidationStatus v-if="consolidation" :consolidation="consolidation" />
-    <output v-if="errorMessage">
+    <output v-if="errorMessage" aria-label="Statistics refresh status">
       Refresh failed. Showing the last available statistics.
     </output>
     <p v-if="isDemo">These statistics come from demonstration data.</p>
