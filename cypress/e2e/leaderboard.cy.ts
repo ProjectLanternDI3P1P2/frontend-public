@@ -144,7 +144,9 @@ describe("leaderboard in a production build", () => {
     cy.contains("being consolidated").should("be.visible");
 
     // Publication returns cumulative totals. The open page must replace both values.
-    published = true;
+    cy.then(() => {
+      published = true;
+    });
     cy.tick(30_000);
     cy.wait("@statistics");
     cy.get('[data-statistic="games_completed"] .ui-stat__value').should("have.text", "4");
