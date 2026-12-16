@@ -1,10 +1,6 @@
 /**
- * Provisional front-end catalogue of hero statistics (decision D1).
- *
- * Inspired by the events published on RabbitMQ (`deploy/rabbitmq/definitions.json`):
- * game sessions, dungeon runs, rooms, chests, combats, actions, consumables,
- * rewards, purchases and equipment changes. The keys are a draft until the
- * leaderboard service publishes its contract.
+ * Display groups for the hero statistics page. The ranking endpoints supply
+ * their own sorting and scoring metadata with each published result.
  */
 import { StatisticCategory, type StatisticDefinition } from "./types";
 
@@ -44,7 +40,7 @@ export const STATISTICS_CATALOGUE: readonly StatisticDefinition[] = [
   },
   {
     key: "dungeons_completed",
-    label: "Dungeons completed",
+    label: "Dungeons won",
     category: StatisticCategory.DUNGEON,
   },
   {

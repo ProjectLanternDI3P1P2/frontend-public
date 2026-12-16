@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { RANKING_SORT_LABELS } from "../leaderboardRules";
 import {
   RankingSort,
   type RankingPeriod,
+  type RankingStatistic,
   type PublicRankingEntry,
   type RankingEntry,
 } from "../types";
@@ -13,20 +13,34 @@ const props = defineProps<{
   entries: PublicRankingEntry[];
   personalEntries: RankingEntry[];
   pinned: RankingEntry[];
-  sort: RankingSort;
+  sort: string;
+  catalogue: RankingStatistic[];
   period: RankingPeriod;
 }>();
 
 const metricColumns = computed(() => {
+  const score = RankingSort.SCORE;
   switch (props.sort) {
+    case RankingSort.LEVEL:
+    case RankingSort.TOTAL_XP:
+    case RankingSort.SCORE:
+      return [RankingSort.LEVEL, RankingSort.TOTAL_XP, score];
     case RankingSort.WIN_RATE:
-      return ["Win rate", "Runs"];
-    case RankingSort.LAST_ACTIVITY:
-      return ["Last activity"];
+      return [RankingSort.WIN_RATE, "runs", score];
     default:
-      return ["Level", "Total XP"];
+      return [props.sort, score];
   }
 });
+const labels = computed(
+  () =>
+    new Map([
+      [RankingSort.LEVEL, "Level"],
+      [RankingSort.TOTAL_XP, "Total XP"],
+      [RankingSort.SCORE, "Score"],
+      ["runs", "Runs"],
+      ...props.catalogue.map(({ key, label }) => [key, label] as const),
+    ]),
+);
 const columnCount = computed(() => 4 + metricColumns.value.length);
 const table = ref<HTMLElement | null>(null);
 const expandedHeroId = ref<string | null>(null);
@@ -37,6 +51,19 @@ watch(
     expandedHeroId.value = null;
   },
 );
+
+// Keep a keyboard scroll target only while the columns overflow the region.
+const overflows = ref(false);
+watch(table, (region, _, onCleanup) => {
+  if (!region) return;
+  const observer = new ResizeObserver(() => {
+    overflows.value = region.scrollWidth > region.clientWidth;
+  });
+  observer.observe(region);
+  const content = region.querySelector("table");
+  if (content) observer.observe(content);
+  onCleanup(() => observer.disconnect());
+});
 
 function toggle(heroId: string): void {
   expandedHeroId.value = expandedHeroId.value === heroId ? null : heroId;
@@ -55,12 +82,11 @@ defineExpose({ focusHero });
 </script>
 
 <template>
-  <div
+  <section
     ref="table"
     class="leaderboard-table"
-    role="region"
     aria-label="Hero ranking"
-    tabindex="0"
+    :tabindex="overflows ? 0 : undefined"
   >
     <table>
       <caption class="visually-hidden">
@@ -76,12 +102,10 @@ defineExpose({ focusHero });
             v-for="column in metricColumns"
             :key="column"
             scope="col"
-            :aria-sort="
-              column === RANKING_SORT_LABELS[sort] ? 'descending' : undefined
-            "
+            :aria-sort="column === sort ? 'descending' : undefined"
             class="leaderboard-table__number"
           >
-            {{ column }}
+            {{ labels.get(column) ?? column }}
           </th>
         </tr>
       </thead>
@@ -90,7 +114,7 @@ defineExpose({ focusHero });
           v-for="entry in entries"
           :key="entry.heroId"
           :entry="entry"
-          :sort="sort"
+          :metric-columns="metricColumns"
           :period="period"
           :column-count="columnCount"
           :personal-entry="
@@ -108,7 +132,7 @@ defineExpose({ focusHero });
           v-for="entry in pinned"
           :key="entry.heroId"
           :entry="entry"
-          :sort="sort"
+          :metric-columns="metricColumns"
           :period="period"
           :column-count="columnCount"
           :personal-entry="entry"
@@ -117,7 +141,7 @@ defineExpose({ focusHero });
         />
       </tfoot>
     </table>
-  </div>
+  </section>
 </template>
 
 <style scoped lang="scss">

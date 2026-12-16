@@ -22,13 +22,30 @@ defineProps<{
   entry: PublicRankingEntry;
   personalEntry?: RankingEntry;
   expanded: boolean;
-  sort: RankingSort;
+  metricColumns: string[];
   period: RankingPeriod;
   columnCount: number;
 }>();
 defineEmits<{ toggle: [] }>();
 
 const detailId = useId();
+
+function displayMetric(entry: PublicRankingEntry, key: string): string {
+  switch (key) {
+    case RankingSort.SCORE:
+      return entry.score == null ? "—" : formatCount(entry.score);
+    case RankingSort.LEVEL:
+      return String(entry.level);
+    case RankingSort.TOTAL_XP:
+      return formatCount(entry.totalXp);
+    case RankingSort.WIN_RATE:
+      return entry.winRate == null ? "—" : formatWinRate(entry.winRate);
+    case "runs":
+      return entry.runs == null ? "—" : formatCount(entry.runs);
+    default:
+      return entry.sortValue == null ? "—" : formatCount(entry.sortValue);
+  }
+}
 </script>
 
 <template>
@@ -69,26 +86,19 @@ const detailId = useId();
     </th>
     <td>{{ displayPlayerName(entry) }}</td>
     <td>{{ HERO_CLASS_LABELS[entry.heroClass] ?? entry.heroClass }}</td>
-    <template v-if="sort === RankingSort.WIN_RATE">
-      <td class="ranking-row__number">
-        {{ entry.winRate == null ? "—" : formatWinRate(entry.winRate) }}
-      </td>
-      <td class="ranking-row__number">
-        {{ entry.runs == null ? "—" : formatCount(entry.runs) }}
-      </td>
-    </template>
     <td
-      v-else-if="sort === RankingSort.LAST_ACTIVITY"
+      v-for="column in metricColumns"
+      :key="column"
+      :data-statistic="column"
       class="ranking-row__number"
     >
-      <RankingDateTime :value="entry.lastActivityAt" fallback="No activity" />
+      <RankingDateTime
+        v-if="column === RankingSort.LAST_ACTIVITY"
+        :value="entry.lastActivityAt"
+        fallback="No activity"
+      />
+      <template v-else>{{ displayMetric(entry, column) }}</template>
     </td>
-    <template v-else>
-      <td class="ranking-row__number">{{ entry.level }}</td>
-      <td class="ranking-row__number">
-        {{ formatCount(entry.totalXp) }}
-      </td>
-    </template>
   </tr>
   <tr
     v-if="expanded && personalEntry"
@@ -133,6 +143,10 @@ const detailId = useId();
   &__number {
     text-align: end;
     font-variant-numeric: tabular-nums;
+
+    &[data-statistic="score"] {
+      font-weight: var(--font-weight-bold);
+    }
   }
 
   &__detail {

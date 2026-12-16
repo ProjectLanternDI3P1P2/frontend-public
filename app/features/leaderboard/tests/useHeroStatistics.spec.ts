@@ -66,6 +66,19 @@ describe("useHeroStatistics", () => {
     expect(state.consolidation.value?.isConsolidating).toBe(true);
   });
 
+  it("stops showing previous results if access to the hero is revoked", async () => {
+    const api = apiStub();
+    const state = useHeroStatistics("p", "h", { api });
+    await state.load();
+    api.getHeroStatistics.mockRejectedValueOnce(
+      new GatewayError(403, { code: "FORBIDDEN", message: "Access denied." }),
+    );
+
+    await state.load();
+    expect(state.status.value).toBe(LoadStatus.ERROR);
+    expect(state.errorMessage.value).toBe("Access denied.");
+  });
+
   it("reports a failure, then recovers on retry by reading again", async () => {
     const api = apiStub({
       getHeroStatistics: vi

@@ -1,11 +1,44 @@
 const publicRankingPath = "/api/leaderboard/v1/public";
 const defaultQuery = {
   period: "all-time",
-  sort: "total-xp",
   page: "1",
   pageSize: "50",
 };
 const browserOrigin = new URL(Cypress.config("baseUrl")!).origin;
+
+function rankingSession() {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const claims = {
+    sub: "test-player",
+    preferred_username: "gateway-tester",
+    iat: issuedAt,
+    exp: issuedAt + 300,
+  };
+  const encode = (value: object) =>
+    btoa(JSON.stringify(value))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+  const token = `${encode({ alg: "RS256" })}.${encode(claims)}.test`;
+
+  cy.intercept("GET", "/api/auth/config").as("keycloakConfig");
+  cy.intercept("POST", "/auth/realms/lantern/protocol/openid-connect/token", {
+    access_token: token,
+    refresh_token: token,
+  }).as("keycloakRefresh");
+
+  function visit(path: string) {
+    cy.visit(path, {
+      onBeforeLoad(window) {
+        window.sessionStorage.setItem(
+          "lantern.keycloak.tokens",
+          JSON.stringify({ token, refreshToken: token }),
+        );
+      },
+    });
+  }
+  return { issuedAt, token, visit };
+}
 
 describe("leaderboard in a production build", () => {
   it("renders a direct visit with ranking data from the SSR Gateway", () => {
@@ -14,6 +47,52 @@ describe("leaderboard in a production build", () => {
       .should("match", />Gateway ranking hero</);
     cy.visit("/leaderboard");
     cy.contains("table", "Gateway ranking hero").should("be.visible");
+  });
+
+  it("keeps the class from a shared link before and after hydration", () => {
+    const link = "/leaderboard?class=warrior";
+    cy.request(link).then(({ body }) => {
+      const html = new DOMParser().parseFromString(body, "text/html");
+      const select = html.querySelector<HTMLSelectElement>("#ranking-class");
+      expect(select?.value).to.equal("warrior");
+      expect(select?.selectedOptions[0]?.text).to.equal("Warrior");
+    });
+
+    cy.visit(link);
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.get("#ranking-class").should("have.value", "warrior");
+    cy.get("#ranking-class option:selected").should("have.text", "Warrior");
+
+    cy.intercept({ method: "GET", pathname: publicRankingPath }, {
+      fixture: "public-ranking.json",
+    }).as("allClasses");
+    cy.get("#ranking-class").select("All classes");
+    cy.wait("@allClasses").its("request.query").should("deep.equal", defaultQuery);
+    cy.location("search").should("eq", "");
+    cy.get("#ranking-class").should("have.value", "all");
+  });
+
+  it("shows the published score independently of XP and offers only sortable counters", () => {
+    cy.fixture("public-ranking.json").then((ranking) => {
+      ranking.entries[0].sortValue = 10;
+      cy.intercept({ method: "GET", pathname: publicRankingPath }, {
+        body: ranking,
+      }).as("sortedRanking");
+    });
+    cy.visit("/leaderboard");
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.get("thead [aria-sort=descending]").should("have.text", "Score");
+    cy.get("tbody [data-statistic=total-xp]").should("have.text", "9,000");
+    cy.get("tbody [data-statistic=score]").should("have.text", "9,500");
+    cy.get("#ranking-sort option[value=games_completed]").should("not.exist");
+    cy.get("#ranking-sort").select("dungeons_completed");
+    cy.wait("@sortedRanking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, sort: "dungeons_completed" });
+    cy.location("search").should("eq", "?sort=dungeons_completed");
+    cy.get("thead [aria-sort=descending]").should("have.text", "Dungeons won");
+    cy.get("tbody [data-statistic=dungeons_completed]").should("have.text", "10");
+    cy.get("tbody [data-statistic=score]").should("have.text", "9,500");
   });
 
   it("uses the current origin when navigating from the prerendered home page", () => {
@@ -62,29 +141,137 @@ describe("leaderboard in a production build", () => {
     cy.contains("table", "Gateway ranking hero").should("be.visible");
   });
 
-  it("restores a Keycloak session and loads private statistics on the current origin", () => {
-    const issuedAt = Math.floor(Date.now() / 1000);
-    const claims = {
-      sub: "test-player",
-      preferred_username: "gateway-tester",
-      iat: issuedAt,
-      exp: issuedAt + 300,
-    };
-    const encode = (value: object) =>
-      btoa(JSON.stringify(value))
-        .replace(/=+$/, "")
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_");
-    const token = `${encode({ alg: "RS256" })}.${encode(claims)}.test`;
+  it("keeps page 2 after a publication and offers a return to the new first page", () => {
+    cy.fixture("public-ranking.json").then((ranking) => {
+      const hero = ranking.entries[0];
+      const last = { ...hero, rank: 51, heroId: "last", heroName: "Last hero" };
+      const leader = { ...hero, heroId: "leader", heroName: "New leader" };
+      cy.intercept({ method: "GET", pathname: publicRankingPath }, (request) => {
+        expect(request.headers).not.to.have.property("authorization");
+        request.reply({
+          ...ranking,
+          consolidatedAt: "2026-12-16T12:05:00Z",
+          entries: [request.query.page === "2" ? last : leader],
+        });
+      }).as("ranking");
+    });
 
+    // The initial HTML uses the original SSR fixture. Browser requests get the new ranking.
+    cy.visit("/leaderboard");
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.contains("table", "Gateway ranking hero").should("be.visible");
+    cy.get(".leaderboard__update").should("not.exist");
+
+    cy.contains("button", "Next page").click();
+    cy.wait("@ranking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, page: "2" });
+    cy.location("search").should("eq", "?page=2");
+    cy.contains("table", "Last hero").should("be.visible");
+    cy.get(".leaderboard__update[role=status]")
+      .should("be.visible")
+      .contains("button", "Back to page 1")
+      .click();
+
+    cy.wait("@ranking").its("request.query").should("deep.equal", defaultQuery);
+    cy.location("search").should("eq", "");
+    cy.contains("table", "New leader").should("be.visible");
+    cy.get(".leaderboard__update").should("not.exist");
+  });
+
+  it("adds a keyboard stop only when the ranking needs horizontal scrolling", () => {
+    const region = 'section[aria-label="Hero ranking"]';
+    cy.viewport(320, 640);
+    cy.visit("/leaderboard");
+    cy.get(region).should("have.attr", "tabindex", "0");
+    cy.get(region).focus().should("have.focus");
+    cy.get(".ranking-trend").should("have.attr", "aria-hidden", "true");
+    cy.contains(".ranking-trend + .visually-hidden", "No change");
+    cy.viewport(1280, 800);
+    cy.get(region).should("not.have.attr", "tabindex");
+  });
+
+  it("shows My Rank inside and outside the top 50 and hides it without a matching hero", () => {
+    const { token, visit } = rankingSession();
+    cy.fixture("public-ranking.json").then((ranking) => {
+      const hero = ranking.entries[0];
+      const mage = { ...hero, heroClass: "mage", playerId: "me" };
+      const first = {
+        ...mage,
+        heroId: "first",
+        heroName: "Elric Dorne",
+        rank: 12,
+        score: 6849,
+        level: 3,
+      };
+      const last = {
+        ...mage,
+        heroId: "last",
+        heroName: "Dara Brume",
+        rank: 4312,
+        score: 2549,
+        level: 2,
+      };
+      const entries = Array.from({ length: 50 }, (_, i) => ({
+        ...hero,
+        heroClass: "mage",
+        heroId: `hero-${i}`,
+        heroName: `Hero ${i + 1}`,
+        rank: i + 1,
+        score: 6860 - i,
+      }));
+      entries[0] = hero;
+      entries[11] = first;
+      const pathname = "/api/leaderboard/v1/heroes";
+      cy.intercept({ method: "GET", pathname }, (request) => {
+        expect(request.headers.authorization).to.equal(`Bearer ${token}`);
+        const warriors = request.query.class === "warrior";
+        request.reply({
+          ...ranking,
+          status: "live",
+          statusDetail: null,
+          page: 1,
+          pageSize: 50,
+          totalCount: warriors ? 1 : 4312,
+          entries: warriors ? ranking.entries : entries,
+          me: warriors ? [] : [first, last],
+        });
+      }).as("personalRanking");
+    });
+
+    visit("/leaderboard");
+    cy.wait("@personalRanking")
+      .its("request.query")
+      .should("deep.equal", defaultQuery);
+    cy.get("tbody tr").should("have.length", 50);
+    cy.contains("tbody", "Elric Dorne");
+    cy.contains("tfoot", "Dara Brume");
+    cy.contains(".my-rank h2", "My Rank").should("be.visible");
+    cy.get(".my-rank li").should("have.length", 2);
+    for (const [name, rank, score, level] of [
+      ["Elric Dorne", "#12", "6,849", "3"],
+      ["Dara Brume", "#4,312", "2,549", "2"],
+    ] as const) {
+      cy.contains(".my-rank li", name).within(() => {
+        cy.contains("dt", "Rank").next("dd").should("have.text", rank);
+        cy.contains("dt", "Score").next("dd").should("have.text", score);
+        cy.contains("dt", "Level").next("dd").should("have.text", level);
+      });
+    }
+
+    cy.get("#ranking-class").select("warrior");
+    cy.wait("@personalRanking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, class: "warrior" });
+    cy.get(".my-rank").should("not.exist");
+    cy.contains("tbody", "Gateway ranking hero").should("be.visible");
+  });
+
+  it("keeps private statistics visible until the next publication on the current origin", () => {
+    const { issuedAt, token, visit } = rankingSession();
     cy.request("/leaderboard/statistics")
       .its("body")
       .should("contain", "Checking your session");
-    cy.intercept("GET", "/api/auth/config").as("keycloakConfig");
-    cy.intercept("POST", "/auth/realms/lantern/protocol/openid-connect/token", {
-      access_token: token,
-      refresh_token: token,
-    }).as("keycloakRefresh");
 
     const heroesPath = "/api/player/v1/me/heroes";
     cy.intercept({ method: "GET", pathname: heroesPath }, (request) => {
@@ -95,6 +282,8 @@ describe("leaderboard in a production build", () => {
       ]);
     }).as("heroes");
 
+    cy.clock(Date.now(), ["setInterval", "clearInterval"]);
+    let published = false;
     const statisticsPath =
       "/api/leaderboard/v1/players/me/heroes/private-hero/statistics";
     cy.intercept({ method: "GET", pathname: statisticsPath }, (request) => {
@@ -102,20 +291,17 @@ describe("leaderboard in a production build", () => {
       expect(request.headers.authorization).to.equal(`Bearer ${token}`);
       request.reply({
         heroId: "private-hero",
-        consolidatedAt: null,
-        isConsolidating: false,
-        statistics: [{ key: "games_played", value: 12 }],
+        consolidatedAt: new Date((issuedAt - (published ? 0 : 60)) * 1000).toISOString(),
+        isConsolidating: !published,
+        statistics: [
+          { key: "games_played", value: 12 },
+          { key: "games_completed", value: published ? 4 : 3 },
+          { key: "dungeons_completed", value: published ? 1 : 0 },
+        ],
       });
     }).as("statistics");
 
-    cy.visit("/leaderboard/statistics", {
-      onBeforeLoad(window) {
-        window.sessionStorage.setItem(
-          "lantern.keycloak.tokens",
-          JSON.stringify({ token, refreshToken: token }),
-        );
-      },
-    });
+    visit("/leaderboard/statistics");
 
     cy.wait("@keycloakConfig").its("response.body").should("deep.equal", {
       url: "/auth",
@@ -129,5 +315,22 @@ describe("leaderboard in a production build", () => {
       .find("option:selected")
       .should("have.text", "Private hero");
     cy.contains("Games played").should("be.visible");
+    cy.get('[data-statistic="games_completed"] .ui-stat__value')
+      .should("be.visible")
+      .and("have.text", "3");
+    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value')
+      .should("be.visible")
+      .and("have.text", "0");
+    cy.contains("being consolidated").should("be.visible");
+
+    // Publication returns cumulative totals. The open page must replace both values.
+    cy.then(() => {
+      published = true;
+    });
+    cy.tick(30_000);
+    cy.wait("@statistics");
+    cy.get('[data-statistic="games_completed"] .ui-stat__value').should("have.text", "4");
+    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value').should("have.text", "1");
+    cy.contains("being consolidated").should("not.exist");
   });
 });

@@ -8,7 +8,6 @@ import type {
   LeaderboardApi,
   PlayerHero,
   PublicRankingResponse,
-  RankingEntry,
   RankingHeroDetail,
   RankingQuery,
   RankingResponse,
@@ -28,7 +27,7 @@ export function toRankingRequestQuery(
     ...(query.heroClass ? { class: query.heroClass } : {}),
     period: query.period,
     ...(search ? { search } : {}),
-    sort: query.sort,
+    ...(query.sort === RankingSort.SCORE ? {} : { sort: query.sort }),
     page: query.page,
     pageSize: query.pageSize,
   };
@@ -76,10 +75,13 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       query: RankingQuery,
       signal?: AbortSignal,
     ): Promise<PublicRankingResponse> {
-      const { consolidatedAt, season, totalCount, entries } = await client.get<
-        Omit<PublicRankingResponse, "entries"> & { entries: RankingEntry[] }
-      >("leaderboard/public", { query: toRankingRequestQuery(query), signal });
+      const { catalogue, consolidatedAt, season, totalCount, entries } =
+        await client.get<PublicRankingResponse>("leaderboard/public", {
+          query: toRankingRequestQuery(query),
+          signal,
+        });
       return {
+        catalogue,
         consolidatedAt,
         season,
         totalCount,
@@ -95,6 +97,8 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             heroClass,
             level,
             totalXp,
+            score,
+            sortValue,
             playerName,
             runs,
             winRate,
@@ -108,6 +112,8 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             heroClass,
             level,
             totalXp,
+            score,
+            sortValue,
             playerName,
             ...(query.sort === RankingSort.WIN_RATE ? { runs, winRate } : {}),
             ...(query.sort === RankingSort.LAST_ACTIVITY

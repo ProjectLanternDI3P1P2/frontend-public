@@ -26,6 +26,7 @@ export function entry(
     heroClass: HeroClass.WARRIOR,
     level: 10,
     totalXp: 10_000 - rank,
+    score: 10_500 - rank,
     runs: 20,
     winRate: 0.5,
     lastActivityAt: THREE_MINUTES_AGO,
@@ -39,6 +40,57 @@ export function ranking(
   overrides: Partial<RankingResponse> = {},
 ): RankingResponse {
   return {
+    catalogue: [
+      {
+        key: "score",
+        label: "Score",
+        sortable: true,
+        counted: false,
+        multiplier: 1,
+      },
+      {
+        key: "total-xp",
+        label: "Total XP",
+        sortable: true,
+        counted: true,
+        multiplier: 1,
+      },
+      {
+        key: "level",
+        label: "Level",
+        sortable: true,
+        counted: false,
+        multiplier: 1,
+      },
+      {
+        key: "win-rate",
+        label: "Win rate",
+        sortable: true,
+        counted: false,
+        multiplier: 1,
+      },
+      {
+        key: "last-activity",
+        label: "Last activity",
+        sortable: true,
+        counted: false,
+        multiplier: 1,
+      },
+      {
+        key: "dungeons_completed",
+        label: "Dungeons won",
+        sortable: true,
+        counted: true,
+        multiplier: 50,
+      },
+      {
+        key: "games_completed",
+        label: "Games completed",
+        sortable: false,
+        counted: false,
+        multiplier: 1,
+      },
+    ],
     consolidatedAt: THREE_MINUTES_AGO,
     status: RankingStatus.LIVE,
     statusDetail: {

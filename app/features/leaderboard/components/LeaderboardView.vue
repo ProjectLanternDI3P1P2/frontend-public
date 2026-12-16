@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef, useId, watch } from "vue";
 import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
 import UiIconButton, { IconButtonSize } from "~/shared/ui/UiIconButton.vue";
+import UiNotice from "~/shared/ui/UiNotice.vue";
 import { useLeaderboard } from "../composables/useLeaderboard";
 import { usePublicRanking } from "../composables/usePublicRanking";
 import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
@@ -15,6 +16,7 @@ import {
 import { LoadStatus } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import LeaderboardTable from "./LeaderboardTable.vue";
+import MyRank from "./MyRank.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingFilters from "./RankingFilters.vue";
 import RankingPagination from "./RankingPagination.vue";
@@ -37,6 +39,15 @@ const status = computed(() =>
   player.value ? personal.status.value : publicRanking.status.value,
 );
 const details = computed(() => (player.value ? personal.ranking.value : null));
+const catalogue = computed(() => ranking.value?.catalogue ?? []);
+const scoreFormula = computed(() =>
+  catalogue.value
+    .filter((rule) => rule.counted)
+    .map((rule) =>
+      rule.multiplier === 1 ? rule.label : `${rule.label} × ${rule.multiplier}`,
+    )
+    .join(" + "),
+);
 const entries = computed(() => ranking.value?.entries ?? []);
 const me = computed(() => details.value?.me ?? []);
 const pinned = computed(() =>
@@ -51,12 +62,32 @@ const loading = computed(() => status.value === LoadStatus.LOADING);
 const showRanking = computed(
   () => !!ranking.value && status.value !== LoadStatus.ERROR,
 );
-const showTable = computed(() => showRanking.value && totalCount.value > 0);
+const showTable = computed(() => showRanking.value && entries.value.length > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
 const infoOpen = ref(false);
 const infoId = useId();
 
-function clampPage(): void {
+// A visit can start on any shared page. Keep its publication until the
+// player starts over, even if several subsequent pages use the newer one.
+const firstPublication = ref<string | null>();
+const showUpdate = computed(
+  () =>
+    showRanking.value &&
+    ranking.value?.page !== 1 &&
+    firstPublication.value !== undefined &&
+    ranking.value?.consolidatedAt !== firstPublication.value,
+);
+const updateText = ref<HTMLElement | null>(null);
+const heading = ref<HTMLElement | null>(null);
+watch(updateText, (message) => {
+  // Avoid moving focus if the user has already moved on to another control.
+  if (document.activeElement === document.body) message?.focus();
+});
+watch(player, () => {
+  firstPublication.value = undefined;
+});
+
+function syncPage(): void {
   const response = ranking.value;
   if (
     !response ||
@@ -64,15 +95,23 @@ function clampPage(): void {
     status.value !== LoadStatus.READY
   )
     return;
+  if (response.page === 1 || firstPublication.value === undefined)
+    firstPublication.value = response.consolidatedAt;
+
   const last = pageCount(response.totalCount, RANKING_PAGE_SIZE);
-  if (query.value.page > last) change({ page: last });
+  if (!showUpdate.value && query.value.page > last) change({ page: last });
 }
 
-onMounted(clampPage);
-watch([ranking, status], clampPage);
+onMounted(syncPage);
+watch([ranking, status], syncPage);
 
 function change(patch: Partial<RankingUrlState>): void {
   query.value = withChange(query.value, patch);
+}
+
+function restart(): void {
+  heading.value?.focus();
+  change({ page: 1 });
 }
 
 function focusMyRank(): void {
@@ -90,7 +129,9 @@ function reload(): void {
   <div class="leaderboard">
     <header>
       <div class="leaderboard__heading">
-        <h1 class="leaderboard__title">Leaderboard</h1>
+        <h1 ref="heading" class="leaderboard__title" tabindex="-1">
+          Leaderboard
+        </h1>
         <UiIconButton
           label="About leaderboard updates"
           :size="IconButtonSize.SM"
@@ -123,13 +164,23 @@ function reload(): void {
       </div>
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
+        <span v-if="scoreFormula" class="leaderboard__formula">
+          <strong>Score</strong> = {{ scoreFormula }}
+        </span>
       </p>
     </header>
 
     <RankingFilters
       :state="query"
+      :catalogue="catalogue"
       :season-label="seasonLabel"
       @change="change"
+    />
+
+    <MyRank
+      v-if="showRanking && me.length"
+      :heroes="me"
+      :aria-busy="loading"
     />
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
@@ -165,10 +216,31 @@ function reload(): void {
       :loading="loading && !ranking"
       loading-label="Loading leaderboard…"
       :failed="status === LoadStatus.ERROR"
-      :error="player ? personal.errorMessage.value : publicRanking.errorMessage"
+      :error="
+        player ? personal.errorMessage.value : publicRanking.errorMessage.value
+      "
       error-title="The leaderboard could not be loaded"
       @retry="reload"
     />
+    <UiNotice v-if="showUpdate" class="leaderboard__update">
+      <div class="leaderboard__update-content">
+        <span ref="updateText" tabindex="-1">
+          The leaderboard was updated.
+          <template v-if="entries.length">
+            Some heroes may have moved between pages.
+          </template>
+          <template v-else>This page is now empty.</template>
+        </span>
+        <UiButton
+          :size="ButtonSize.SM"
+          :variant="ButtonVariant.SECONDARY"
+          :disabled="loading"
+          @click="restart"
+        >
+          Back to page 1
+        </UiButton>
+      </div>
+    </UiNotice>
     <div
       v-if="showRanking && !totalCount"
       class="leaderboard__empty"
@@ -198,6 +270,7 @@ function reload(): void {
         :sort="ranking?.sort ?? query.sort"
         :period="ranking?.period ?? query.period"
         :entries="entries"
+        :catalogue="catalogue"
         :personal-entries="details?.entries ?? []"
         :pinned="pinned"
       />
@@ -236,6 +309,11 @@ function reload(): void {
     color: var(--color-text-muted);
   }
 
+  &__formula {
+    display: block;
+    margin-block-start: var(--space-2);
+  }
+
   &__actions {
     margin-inline-start: auto;
   }
@@ -248,6 +326,7 @@ function reload(): void {
     font-weight: var(--font-weight-bold);
   }
 
+  &__update-content,
   &__toolbar,
   &__actions {
     display: flex;
