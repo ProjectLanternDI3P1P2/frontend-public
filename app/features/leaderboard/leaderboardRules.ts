@@ -26,13 +26,6 @@ export const RANKING_PERIOD_LABELS: Record<RankingPeriod, string> = {
   [RankingPeriod.WEEK]: "This week",
 };
 
-export const RANKING_SORT_LABELS: Record<RankingSort, string> = {
-  [RankingSort.TOTAL_XP]: "Total XP",
-  [RankingSort.LEVEL]: "Level",
-  [RankingSort.WIN_RATE]: "Win rate",
-  [RankingSort.LAST_ACTIVITY]: "Last activity",
-};
-
 /** The ranking state carried by the URL: everything but the current player. */
 export type RankingUrlState = RankingQuery;
 
@@ -40,7 +33,7 @@ export const DEFAULT_RANKING_STATE: Readonly<RankingUrlState> = Object.freeze({
   heroClass: null,
   period: RankingPeriod.ALL_TIME,
   search: "",
-  sort: RankingSort.TOTAL_XP,
+  sort: RankingSort.SCORE,
   page: 1,
   pageSize: RANKING_PAGE_SIZE,
 });
@@ -183,9 +176,8 @@ function pageNumber(raw: unknown): number {
 }
 
 /**
- * Reads the ranking state from the route query. Anything missing or invalid
- * falls back to its default; unknown keys (e.g. `mock`) are ignored. The page
- * size is not part of the URL.
+ * The API validates sort keys against the published catalogue. Preserve
+ * shared links to new counters and let the API explicitly reject invalid keys.
  */
 export function parseRankingQuery(
   routeQuery: RankingRouteQuery | null | undefined,
@@ -205,7 +197,7 @@ export function parseRankingQuery(
       .trim()
       .slice(0, MAX_SEARCH_LENGTH),
     sort:
-      enumValue(Object.values(RankingSort), query[RANKING_QUERY_KEYS.sort]) ??
+      firstString(query[RANKING_QUERY_KEYS.sort])?.trim() ||
       DEFAULT_RANKING_STATE.sort,
     page: pageNumber(query[RANKING_QUERY_KEYS.page]),
     pageSize: RANKING_PAGE_SIZE,

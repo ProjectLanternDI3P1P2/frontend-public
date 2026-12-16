@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GatewayError } from "~/shared/utils/gateway";
 import LeaderboardView from "../components/LeaderboardView.vue";
 import { DEFAULT_RANKING_STATE } from "../leaderboardRules";
 import {
@@ -34,7 +35,7 @@ function mountBoard(
   usePublicRanking.mockReturnValue({
     status: ref(LoadStatus.READY),
     ranking: ref(anonymous),
-    errorMessage: "",
+    errorMessage: ref(""),
     retry: refreshPublicRanking,
   });
   const board = mount(LeaderboardView, {
@@ -74,7 +75,9 @@ describe("the unified leaderboard", () => {
     const trends = board.findAll(".ranking-trend");
     expect(trends.map((trend) => trend.text())).toEqual(["▲ 3", "NEW", "—"]);
     expect(trends[0]?.attributes("title")).toContain("the end of last week");
-    expect(trends[2]?.attributes("title")).toBe("No previous ranking available");
+    expect(trends[2]?.attributes("title")).toBe(
+      "No previous ranking available",
+    );
 
     await board.get("select#ranking-period").setValue(RankingPeriod.SEASON);
     expect(trends[0]?.attributes("title")).toContain("the end of last week");
@@ -244,28 +247,127 @@ describe("the unified leaderboard", () => {
         .findAll("thead th")
         .map((header) => header.text())
         .slice(4);
-    expect(headers()).toEqual(["Level", "Total XP"]);
+    expect(headers()).toEqual(["Level", "Total XP", "Score"]);
 
     await board.get("select#ranking-sort").setValue(RankingSort.WIN_RATE);
-    expect(headers()).toEqual(["Level", "Total XP"]);
+    expect(headers()).toEqual(["Level", "Total XP", "Score"]);
     winRateRanking.resolve(
       ranking({ entries: [entry(1, "other", { winRate: 0.5432 }), entry(2)] }),
     );
     await flushPromises();
-    expect(headers()).toEqual(["Win rate", "Runs"]);
+    expect(headers()).toEqual(["Win rate", "Runs", "Score"]);
     expect(board.get("tbody tr:first-child").text()).toContain("54.3%");
     expect(board.get("tbody tr:last-child").text()).toContain("50.0%");
 
     api.getRanking.mockResolvedValue(ranking({ me: [entry(80, "me")] }));
     await board.get("select#ranking-sort").setValue(RankingSort.LAST_ACTIVITY);
     await flushPromises();
-    expect(headers()).toEqual(["Last activity"]);
+    expect(headers()).toEqual(["Last activity", "Score"]);
     expect(board.get("tbody time").attributes("datetime")).toBe(
       "2026-10-21T11:57:00Z",
     );
-    expect(board.get("tfoot th").attributes("colspan")).toBe("5");
+    expect(board.get("tfoot th").attributes("colspan")).toBe("6");
     board.unmount();
   });
+
+  it("takes the available sorts and weights from the published generation", async () => {
+    const api = apiStub();
+    const catalogue = [
+      {
+        key: "score",
+        label: "Score",
+        sortable: true,
+        counted: false,
+        multiplier: 1,
+      },
+      {
+        key: "total-xp",
+        label: "Total XP",
+        sortable: false,
+        counted: true,
+        multiplier: 1,
+      },
+      {
+        key: "wins",
+        label: "Boss wins",
+        sortable: true,
+        counted: true,
+        multiplier: 5,
+      },
+      {
+        key: "damage",
+        label: "Damage",
+        sortable: false,
+        counted: false,
+        multiplier: 1,
+      },
+    ];
+    const winner = entry(1, "me", { score: 125, totalXp: 100, sortValue: 5 });
+    api.getRanking.mockResolvedValue(ranking({ catalogue, entries: [winner] }));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+
+    const options = board.findAll("#ranking-sort option");
+    expect(options.map((option) => option.text())).toEqual([
+      "Score",
+      "Boss wins",
+    ]);
+    expect(board.get("thead [aria-sort]").text()).toBe("Score");
+    expect(board.get('[data-statistic="total-xp"]').text()).toBe("100");
+    expect(board.get('[data-statistic="score"]').text()).toBe("125");
+    expect(board.get(".leaderboard__formula").text()).toBe(
+      "Score = Total XP + Boss wins × 5",
+    );
+    await board.get("#ranking-sort").setValue("wins");
+    await flushPromises();
+    expect(api.getRanking).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: "wins" }),
+      expect.anything(),
+    );
+    expect(board.get("thead [aria-sort]").text()).toBe("Boss wins");
+    expect(board.get('[data-statistic="wins"]').text()).toBe("5");
+    expect(board.get('[data-statistic="score"]').text()).toBe("125");
+
+    api.getRanking.mockResolvedValue(
+      ranking({
+        catalogue: catalogue.map((rule) =>
+          rule.key === "wins" ? { ...rule, multiplier: 2 } : rule,
+        ),
+        entries: [{ ...winner, score: 110 }],
+      }),
+    );
+    await board.get(".leaderboard__actions button").trigger("click");
+    await flushPromises();
+    expect(board.get('[data-statistic="score"]').text()).toBe("110");
+    expect(board.get(".leaderboard__formula").text()).toBe(
+      "Score = Total XP + Boss wins × 2",
+    );
+    board.unmount();
+  });
+
+  it.each(["games_completed", "invalid"])(
+    "rejects a shared sort %s and allows a return to the default",
+    async (sort) => {
+      const api = apiStub();
+      api.getRanking.mockRejectedValueOnce(
+        new GatewayError(400, { code: "BAD_REQUEST", message: "Bad request" }),
+      );
+      useLeaderboardApi.mockReturnValue(api);
+      const board = mountBoard({ ...DEFAULT_RANKING_STATE, sort });
+      await board.setProps({ playerId: "player-1" });
+      await flushPromises();
+      expect(board.text()).toContain(
+        "This statistic is unavailable for sorting.",
+      );
+      expect(board.find(".leaderboard__empty").exists()).toBe(false);
+      await board.get("#ranking-sort").setValue("score");
+      await flushPromises();
+      expect(board.get("thead [aria-sort]").text()).toBe("Score");
+      board.unmount();
+    },
+  );
 
   it("ignores an earlier session response that resolves after logout", async () => {
     const api = apiStub();

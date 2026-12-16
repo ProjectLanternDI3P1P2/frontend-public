@@ -6,16 +6,18 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import UiInput, { InputType } from "~/shared/ui/UiInput.vue";
 import UiSelect, { type SelectOption } from "~/shared/ui/UiSelect.vue";
-import {
-  HERO_CLASS_LABELS,
-  RANKING_SORT_LABELS,
-  type RankingUrlState,
-} from "../leaderboardRules";
+import { HERO_CLASS_LABELS, type RankingUrlState } from "../leaderboardRules";
 import { SEARCH_DEBOUNCE_MS, periodLabel } from "../rankingViewRules";
-import { HeroClass, RankingPeriod, RankingSort } from "../types";
+import {
+  HeroClass,
+  RankingPeriod,
+  RankingSort,
+  type RankingStatistic,
+} from "../types";
 
 const props = defineProps<{
   state: RankingUrlState;
+  catalogue: RankingStatistic[];
   seasonLabel?: string | null;
 }>();
 
@@ -36,10 +38,17 @@ const periodOptions = computed<SelectOption[]>(() =>
     label: periodLabel(value, props.seasonLabel),
   })),
 );
-const sortOptions: SelectOption[] = Object.values(RankingSort).map((value) => ({
-  value,
-  label: RANKING_SORT_LABELS[value],
-}));
+const sortOptions = computed<SelectOption[]>(() => {
+  // A rejected shared link has no catalogue. The default query is still valid.
+  if (!props.catalogue.length)
+    return [{ value: RankingSort.SCORE, label: "Default" }];
+  return props.catalogue
+    .filter((rule) => rule.sortable)
+    .map(({ key, label }) => ({ value: key, label }));
+});
+const validSort = computed(() =>
+  sortOptions.value.some(({ value }) => value === props.state.sort),
+);
 
 function asEnum<T extends string>(values: readonly T[], raw: string): T | null {
   return values.find((value) => value === raw) ?? null;
@@ -54,9 +63,10 @@ function changePeriod(raw: string): void {
   if (period) emit("change", { period });
 }
 
-function changeSort(raw: string): void {
-  const sort = asEnum(Object.values(RankingSort), raw);
-  if (sort) emit("change", { sort });
+function changeSort(sort: string): void {
+  if (sortOptions.value.some(({ value }) => value === sort)) {
+    emit("change", { sort });
+  }
 }
 
 // ------------------------------------------------------------------ search
@@ -127,7 +137,8 @@ onBeforeUnmount(cancelSearch);
     <UiSelect
       id="ranking-sort"
       label="Sort by"
-      :model-value="state.sort"
+      :model-value="validSort ? state.sort : ''"
+      :placeholder="validSort ? '' : 'Choose a sort'"
       :options="sortOptions"
       @update:model-value="changeSort"
     />
