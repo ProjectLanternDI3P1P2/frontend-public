@@ -44,6 +44,7 @@ it("loads the selected hero on the statistics page only while signed in", async 
   });
   try {
     expect(page.get("h1").text()).toBe("My hero statistics");
+    expect(page.get("output").text()).toBe("Checking your session…");
     expect(page.get("a").attributes("href")).toBe("/leaderboard");
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
 
@@ -146,7 +147,7 @@ it("keeps the previous match visible until the next complete result arrives", as
     document.dispatchEvent(new Event("visibilitychange"));
     expect(api.getHeroStatistics).toHaveBeenCalledTimes(2);
     expect(view.get(count).text()).toBe("1");
-    expect(view.text()).toContain("being consolidated");
+    expect(view.get("output").text()).toContain("being consolidated");
 
     next.reject(new GatewayError(503, { code: "DOWN", message: "Offline" }));
     await flushPromises();

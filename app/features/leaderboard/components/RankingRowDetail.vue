@@ -105,23 +105,23 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           <p v-if="runs.length === 0" class="ranking-row-detail__empty">
             {{ NO_RUN_YET }}
           </p>
-          <ul v-else class="ranking-row-detail__run-list" role="list">
-            <li
-              v-for="(run, index) in runs"
-              :key="`${run.endedAt}-${index}`"
-              class="ranking-row-detail__run"
-            >
-              <UiBadge
-                :tone="OUTCOME_TONES[run.outcome]"
-                :size="BadgeSize.SM"
-                >{{ RUN_OUTCOME_LABELS[run.outcome] ?? run.outcome }}</UiBadge
-              >
-              <span>Room {{ formatRoom(run.room, run.maxRoom) }}</span>
-              <span>{{ run.boss ?? "No boss" }}</span>
-              <span>{{ formatXpGain(run.xp) }}</span>
-              <time class="ranking-row-detail__muted" :datetime="run.endedAt">{{
-                formatRelativeTime(run.endedAt, now())
-              }}</time>
+          <ul v-else class="ranking-row-detail__run-list">
+            <li v-for="(run, index) in runs" :key="`${run.endedAt}-${index}`">
+              <div class="ranking-row-detail__run">
+                <UiBadge
+                  :tone="OUTCOME_TONES[run.outcome]"
+                  :size="BadgeSize.SM"
+                  >{{ RUN_OUTCOME_LABELS[run.outcome] ?? run.outcome }}</UiBadge
+                >
+                <span>Room {{ formatRoom(run.room, run.maxRoom) }}</span>
+                <span>{{ run.boss ?? "No boss" }}</span>
+                <span>{{ formatXpGain(run.xp) }}</span>
+                <time
+                  class="ranking-row-detail__muted"
+                  :datetime="run.endedAt"
+                  >{{ formatRelativeTime(run.endedAt, now()) }}</time
+                >
+              </div>
             </li>
           </ul>
         </section>
@@ -207,7 +207,11 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
     gap: var(--space-2);
     margin: 0;
     padding: 0;
-    list-style: none;
+
+    // Keep native list semantics for VoiceOver while hiding the bullets.
+    > li::marker {
+      font-size: 0;
+    }
   }
 
   &__run {

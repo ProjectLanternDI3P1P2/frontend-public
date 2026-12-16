@@ -28,11 +28,11 @@ const name = computed(() => {
   <span
     class="ranking-trend"
     :class="'ranking-trend--' + trend.direction"
-    role="img"
-    :aria-label="name"
+    aria-hidden="true"
     :title="name"
     >{{ trend.label }}</span
   >
+  <span class="visually-hidden">{{ name }}</span>
 </template>
 
 <style scoped lang="scss">

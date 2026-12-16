@@ -21,7 +21,7 @@ defineProps<{ groups: StatisticGroup[] }>();
       >
         {{ group.label }}
       </h2>
-      <ul class="hero-statistics-groups__list" role="list">
+      <ul class="hero-statistics-groups__list">
         <li
           v-for="statistic in group.statistics"
           :key="statistic.key"
@@ -54,7 +54,11 @@ defineProps<{ groups: StatisticGroup[] }>();
     gap: var(--space-3);
     margin: 0;
     padding: 0;
-    list-style: none;
+
+    // Keep native list semantics for VoiceOver while hiding the bullets.
+    > li::marker {
+      font-size: 0;
+    }
   }
 
   &__item > * {
