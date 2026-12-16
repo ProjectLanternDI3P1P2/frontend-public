@@ -84,6 +84,18 @@ describe("leaderboard in a production build", () => {
     cy.contains("table", "Gateway ranking hero").should("be.visible");
   });
 
+  it("adds a keyboard stop only when the ranking needs horizontal scrolling", () => {
+    const region = 'section[aria-label="Hero ranking"]';
+    cy.viewport(320, 640);
+    cy.visit("/leaderboard");
+    cy.get(region).should("have.attr", "tabindex", "0");
+    cy.get(region).focus().should("have.focus");
+    cy.get(".ranking-trend").should("have.attr", "aria-hidden", "true");
+    cy.contains(".ranking-trend + .visually-hidden", "No change");
+    cy.viewport(1280, 800);
+    cy.get(region).should("not.have.attr", "tabindex");
+  });
+
   it("keeps private statistics visible until the next publication on the current origin", () => {
     const issuedAt = Math.floor(Date.now() / 1000);
     const claims = {

@@ -35,13 +35,13 @@ const absoluteDate = computed(() =>
     <span v-else class="consolidation-status__age">{{
       consolidation.label
     }}</span>
-    <span
+    <output
       v-if="consolidation.isConsolidating"
       class="consolidation-status__pending"
-      role="status"
+      aria-label="Statistics update"
     >
       New figures are being consolidated and will appear shortly.
-    </span>
+    </output>
   </p>
 </template>
 

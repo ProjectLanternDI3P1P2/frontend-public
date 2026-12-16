@@ -57,16 +57,20 @@ async function changeSession() {
           >
             {{ isAuthenticated ? "Sign out" : "Sign in" }}
           </UiButton>
-          <span
+          <output
             v-if="ready && !canSignIn"
+            aria-label="Sign-in availability"
             class="site-shell__identity"
-            role="status"
           >
             Sign-in is unavailable.
-          </span>
-          <span v-if="authError" class="site-shell__identity" role="status">
+          </output>
+          <output
+            v-if="authError"
+            aria-label="Session error"
+            class="site-shell__identity"
+          >
             {{ authError }}
-          </span>
+          </output>
         </div>
       </div>
     </header>

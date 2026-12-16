@@ -52,6 +52,19 @@ watch(
   },
 );
 
+// Keep a keyboard scroll target only while the columns overflow the region.
+const overflows = ref(false);
+watch(table, (region, _, onCleanup) => {
+  if (!region) return;
+  const observer = new ResizeObserver(() => {
+    overflows.value = region.scrollWidth > region.clientWidth;
+  });
+  observer.observe(region);
+  const content = region.querySelector("table");
+  if (content) observer.observe(content);
+  onCleanup(() => observer.disconnect());
+});
+
 function toggle(heroId: string): void {
   expandedHeroId.value = expandedHeroId.value === heroId ? null : heroId;
 }
@@ -69,12 +82,11 @@ defineExpose({ focusHero });
 </script>
 
 <template>
-  <div
+  <section
     ref="table"
     class="leaderboard-table"
-    role="region"
     aria-label="Hero ranking"
-    tabindex="0"
+    :tabindex="overflows ? 0 : undefined"
   >
     <table>
       <caption class="visually-hidden">
@@ -129,7 +141,7 @@ defineExpose({ focusHero });
         />
       </tfoot>
     </table>
-  </div>
+  </section>
 </template>
 
 <style scoped lang="scss">
