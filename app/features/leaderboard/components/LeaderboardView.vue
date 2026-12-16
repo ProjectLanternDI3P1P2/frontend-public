@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef, useId, watch } from "vue";
 import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
 import UiIconButton, { IconButtonSize } from "~/shared/ui/UiIconButton.vue";
+import UiNotice from "~/shared/ui/UiNotice.vue";
 import { useLeaderboard } from "../composables/useLeaderboard";
 import { usePublicRanking } from "../composables/usePublicRanking";
 import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
@@ -60,12 +61,32 @@ const loading = computed(() => status.value === LoadStatus.LOADING);
 const showRanking = computed(
   () => !!ranking.value && status.value !== LoadStatus.ERROR,
 );
-const showTable = computed(() => showRanking.value && totalCount.value > 0);
+const showTable = computed(() => showRanking.value && entries.value.length > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
 const infoOpen = ref(false);
 const infoId = useId();
 
-function clampPage(): void {
+// A visit can start on any shared page. Keep its publication until the
+// player starts over, even if several subsequent pages use the newer one.
+const firstPublication = ref<string | null>();
+const showUpdate = computed(
+  () =>
+    showRanking.value &&
+    ranking.value?.page !== 1 &&
+    firstPublication.value !== undefined &&
+    ranking.value?.consolidatedAt !== firstPublication.value,
+);
+const updateText = ref<HTMLElement | null>(null);
+const heading = ref<HTMLElement | null>(null);
+watch(updateText, (message) => {
+  // Avoid moving focus if the user has already moved on to another control.
+  if (document.activeElement === document.body) message?.focus();
+});
+watch(player, () => {
+  firstPublication.value = undefined;
+});
+
+function syncPage(): void {
   const response = ranking.value;
   if (
     !response ||
@@ -73,15 +94,23 @@ function clampPage(): void {
     status.value !== LoadStatus.READY
   )
     return;
+  if (response.page === 1 || firstPublication.value === undefined)
+    firstPublication.value = response.consolidatedAt;
+
   const last = pageCount(response.totalCount, RANKING_PAGE_SIZE);
-  if (query.value.page > last) change({ page: last });
+  if (!showUpdate.value && query.value.page > last) change({ page: last });
 }
 
-onMounted(clampPage);
-watch([ranking, status], clampPage);
+onMounted(syncPage);
+watch([ranking, status], syncPage);
 
 function change(patch: Partial<RankingUrlState>): void {
   query.value = withChange(query.value, patch);
+}
+
+function restart(): void {
+  heading.value?.focus();
+  change({ page: 1 });
 }
 
 function focusMyRank(): void {
@@ -99,7 +128,9 @@ function reload(): void {
   <div class="leaderboard">
     <header>
       <div class="leaderboard__heading">
-        <h1 class="leaderboard__title">Leaderboard</h1>
+        <h1 ref="heading" class="leaderboard__title" tabindex="-1">
+          Leaderboard
+        </h1>
         <UiIconButton
           label="About leaderboard updates"
           :size="IconButtonSize.SM"
@@ -184,6 +215,25 @@ function reload(): void {
       error-title="The leaderboard could not be loaded"
       @retry="reload"
     />
+    <UiNotice v-if="showUpdate" class="leaderboard__update">
+      <div class="leaderboard__update-content">
+        <span ref="updateText" tabindex="-1">
+          The leaderboard was updated.
+          <template v-if="entries.length">
+            Some heroes may have moved between pages.
+          </template>
+          <template v-else>This page is now empty.</template>
+        </span>
+        <UiButton
+          :size="ButtonSize.SM"
+          :variant="ButtonVariant.SECONDARY"
+          :disabled="loading"
+          @click="restart"
+        >
+          Back to page 1
+        </UiButton>
+      </div>
+    </UiNotice>
     <div
       v-if="showRanking && !totalCount"
       class="leaderboard__empty"
@@ -269,6 +319,7 @@ function reload(): void {
     font-weight: var(--font-weight-bold);
   }
 
+  &__update-content,
   &__toolbar,
   &__actions {
     display: flex;

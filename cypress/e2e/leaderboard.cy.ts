@@ -84,6 +84,44 @@ describe("leaderboard in a production build", () => {
     cy.contains("table", "Gateway ranking hero").should("be.visible");
   });
 
+  it("keeps page 2 after a publication and offers a return to the new first page", () => {
+    cy.fixture("public-ranking.json").then((ranking) => {
+      const hero = ranking.entries[0];
+      const last = { ...hero, rank: 51, heroId: "last", heroName: "Last hero" };
+      const leader = { ...hero, heroId: "leader", heroName: "New leader" };
+      cy.intercept({ method: "GET", pathname: publicRankingPath }, (request) => {
+        expect(request.headers).not.to.have.property("authorization");
+        request.reply({
+          ...ranking,
+          consolidatedAt: "2026-12-16T12:05:00Z",
+          entries: [request.query.page === "2" ? last : leader],
+        });
+      }).as("ranking");
+    });
+
+    // The initial HTML uses the original SSR fixture. Browser requests get the new ranking.
+    cy.visit("/leaderboard");
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.contains("table", "Gateway ranking hero").should("be.visible");
+    cy.get(".leaderboard__update").should("not.exist");
+
+    cy.contains("button", "Next page").click();
+    cy.wait("@ranking")
+      .its("request.query")
+      .should("deep.equal", { ...defaultQuery, page: "2" });
+    cy.location("search").should("eq", "?page=2");
+    cy.contains("table", "Last hero").should("be.visible");
+    cy.get(".leaderboard__update[role=status]")
+      .should("be.visible")
+      .contains("button", "Back to page 1")
+      .click();
+
+    cy.wait("@ranking").its("request.query").should("deep.equal", defaultQuery);
+    cy.location("search").should("eq", "");
+    cy.contains("table", "New leader").should("be.visible");
+    cy.get(".leaderboard__update").should("not.exist");
+  });
+
   it("adds a keyboard stop only when the ranking needs horizontal scrolling", () => {
     const region = 'section[aria-label="Hero ranking"]';
     cy.viewport(320, 640);
