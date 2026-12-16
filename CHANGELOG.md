@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.4.0...v0.5.0) (2026-12-16)
+
+
+### Added
+
+* **leaderboard:** refresh completed games and wins on hero profiles ([0ac298b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0ac298b418cdd6c1f41f3235cb66555f0b5b49c7))
+* **leaderboard:** refresh completed games and wins on hero profiles ([87f1959](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/87f19594c33063018efc81e8e4c33988579c1e75))
+* **leaderboard:** show personal ranks inside and outside the top 50 ([b580569](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b580569de6f5339e41d21a6e6cc0957428af5675))
+* **leaderboard:** show personal ranks inside and outside the top 50 ([bcfeb78](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/bcfeb78e05004b24968953256d08d9701d3b2ccb))
+* **leaderboard:** show published scores and sort by catalogue statistics ([f775ea3](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/f775ea3fa7aec313362c03ce48a0e759a458233c))
+* **leaderboard:** show published scores and sort by the ranking catalogue ([f55de5b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/f55de5b00fff83a8ed9dd6323aa3ce0a2f559745))
+
+
+### Fixed
+
+* address all 12 SonarCloud issues in the public frontend ([9d797fd](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/9d797fda0d91311a776b40ed472702d993dcae9e))
+* **leaderboard:** improve accessible markup, keyboard scrolling and pagination ([2dd2ddf](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/2dd2ddfd70afc4e58abc13abf267b5a088dee5c0))
+* **leaderboard:** label the statistics refresh status ([1551c72](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/1551c728149cc49c825739e733fa7094c6bb44c9))
+* **leaderboard:** publish the Cypress result after reading the previous counts ([d42ee2f](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d42ee2f55de79f174d71e0f993a3c501898f9899))
+* **leaderboard:** select the linked class during server rendering ([9e3a4f2](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/9e3a4f2bc3a5fc4d816cb4f50fa5734dbde52a16))
+* **leaderboard:** select the linked class during server rendering ([53dcf36](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/53dcf36b2965eaf729c4b8b7e70b0546dde2a22d))
+* **leaderboard:** signal ranking updates between pages ([d73d163](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d73d16362dc5d5e3796464776abf43e3f7c4f664))
+* **leaderboard:** signal ranking updates between pages ([6ad6a1b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/6ad6a1b8b7b5f3254ed77646ef13ac8c37dc8ec0))
+* **leaderboard:** use native ordered list values for hero ranks ([7e72cb9](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/7e72cb980109b5b8efadde84ed9e1d83d6255a3e))
+* **leaderboard:** use native output for refresh status ([82b7e14](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/82b7e14ef25e11758386e08becc67e78a8d028bb))
+
 ## [0.4.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.3.1...v0.4.0) (2026-12-15)
 
 
