@@ -13,3 +13,7 @@ Once Keycloak establishes a session in the browser, the same table reads `GET /a
 Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page groups recorded values and labels demonstration data.
 
 The browser uses `NUXT_PUBLIC_API_GATEWAY_URL` for both public and signed-in requests. Set `NUXT_API_GATEWAY_SERVER_URL` when the browser uses a relative URL or the Nuxt server reaches the Gateway at a different address.
+
+`LeaderboardPodium.vue` stands the first three of page 1 on steps; the table goes on from
+the fourth. Without a complete top three (other pages, narrow searches) everyone stays in
+the table.

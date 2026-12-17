@@ -243,7 +243,8 @@ describe("leaderboard in a production build", () => {
     cy.wait("@personalRanking")
       .its("request.query")
       .should("deep.equal", defaultQuery);
-    cy.get("tbody tr").should("have.length", 50);
+    cy.get(".podium__place").should("have.length", 3);
+    cy.get("tbody tr").should("have.length", 47);
     cy.contains("tbody", "Elric Dorne");
     cy.contains("tfoot", "Dara Brume");
     cy.contains(".my-rank h2", "My Rank").should("be.visible");
