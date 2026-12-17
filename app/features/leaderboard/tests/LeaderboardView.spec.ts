@@ -160,6 +160,16 @@ describe("the unified leaderboard", () => {
     );
     expect(board.text()).toContain("Win rate");
     expect(board.text()).toContain("Last 4 runs");
+    expect(board.text()).toContain("Floor 4");
+    expect(board.get('a[href="/leaderboard/players/p-1"]').text()).toBe(
+      "Player 1",
+    );
+    expect(
+      board.get('a[href="/leaderboard/players/p-1?heroId=hero-1"]').text(),
+    ).toBe("View full run history");
+    expect(board.get('a[href="/leaderboard/players/me"]').text()).toBe(
+      "Player 80",
+    );
 
     expect(board.find("#statistics-hero").exists()).toBe(false);
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
@@ -168,6 +178,7 @@ describe("the unified leaderboard", () => {
     await board.setProps({ playerId: null });
     await flushPromises();
     expect(board.find(".leaderboard__statistics-link").exists()).toBe(false);
+    expect(board.find('a[href^="/leaderboard/players/"]').exists()).toBe(false);
     expect(board.text()).not.toContain("My ranked hero");
     expect(board.text()).toContain("Hero 1");
     expect(api.getRanking).toHaveBeenCalledTimes(1);
@@ -414,9 +425,15 @@ describe("the unified leaderboard", () => {
     const direct = ranking({ page: 2, entries: [entry(51)] });
     const later = { ...direct, consolidatedAt: "2026-10-21T12:05:00Z" };
     api.getRanking
-      .mockResolvedValueOnce({ ...direct, consolidatedAt: "2026-10-21T12:00:00Z" })
+      .mockResolvedValueOnce({
+        ...direct,
+        consolidatedAt: "2026-10-21T12:00:00Z",
+      })
       .mockResolvedValueOnce(later)
-      .mockResolvedValueOnce({ ...direct, consolidatedAt: "2026-10-21T12:10:00Z" });
+      .mockResolvedValueOnce({
+        ...direct,
+        consolidatedAt: "2026-10-21T12:10:00Z",
+      });
     useLeaderboardApi.mockReturnValue(api);
     const board = mountBoard({ ...DEFAULT_RANKING_STATE, page: 2 }, direct);
     const update = () => board.find(".leaderboard__update").exists();

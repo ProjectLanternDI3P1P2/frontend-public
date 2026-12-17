@@ -33,6 +33,7 @@ export default defineNuxtConfig({
     "/demo/feedback": { prerender: true },
     "/demo/forms": { prerender: true },
     "/leaderboard": { ssr: true, prerender: false, cache: false },
+    "/leaderboard/players/**": { ssr: true, prerender: false, cache: false },
     "/leaderboard/statistics": { prerender: true },
     "/rankings": { redirect: { to: "/leaderboard", statusCode: 301 } },
 

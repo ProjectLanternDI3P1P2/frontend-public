@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatNumber,
-  formatRoom,
   formatXpGain,
   formatXpProgress,
   RUN_OUTCOME_LABELS,
@@ -23,9 +22,8 @@ describe("rankingDetailRules", () => {
     expect(xpPercent(Number.NaN, 100)).toBe(0);
   });
 
-  it("formats XP, rooms and counts", () => {
+  it("formats XP and counts", () => {
     expect(formatXpProgress(1200, 3000)).toBe("1,200 / 3,000 XP");
-    expect(formatRoom(7, 12)).toBe("7 / 12");
     expect(formatXpGain(340)).toBe("+340 XP");
     expect(formatXpGain(0)).toBe("0 XP");
     expect(formatNumber(Number.NaN)).toBe("0");
