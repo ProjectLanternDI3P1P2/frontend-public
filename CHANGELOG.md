@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.6.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.5.0...v0.6.0) (2026-12-17)
+
+
+### Added
+
+* **leaderboard:** open player profiles and filter full run history ([07115cd](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/07115cd8e6989b4a1bf55a692e57ef94cedad283))
+* **leaderboard:** open player profiles and filter full run history ([b5de189](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b5de1897b44b1cd21101d9247ce3d4e5531a9330))
+* **leaderboard:** stand the first three heroes on a podium ([0d5ce7b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0d5ce7b8d60bea7d2034e79e583eae00ad4a12e8))
+* **leaderboard:** unify public profiles and run history with SSR ([9994536](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/99945365d5b280f49a144a2f81c0a913b073caa4))
+* **leaderboard:** unify public profiles and run history with SSR ([cb399e5](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/cb399e5b5f3dd6e5d99f6e50391ca04a9b5e46be))
+* redraw the public site and add a leaderboard podium ([8d6237b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/8d6237b276f9d536d8a26a16f81b4d8d41a7f1b0))
+* redraw the public site from the game's own art ([17f5ccd](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/17f5ccda401b28907bf81bfbf5b339342ecaff2e))
+
+
+### Fixed
+
+* **ui:** keep a single set of progress bar styles ([b389477](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b3894777a17165c86e90853bd27135c8a975be44))
+
 ## [0.5.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.4.0...v0.5.0) (2026-12-16)
 
 
