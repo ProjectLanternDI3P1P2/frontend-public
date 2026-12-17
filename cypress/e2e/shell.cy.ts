@@ -19,6 +19,14 @@ describe("public shell", () => {
     cy.request("/").its("body").should("contain", "Project Lantern");
   });
 
+  it("links the landing page to the game client", () => {
+    // The game is another application, served under /game/ in deployments.
+    cy.visit("/");
+    cy.contains("a", "Play the game")
+      .should("have.attr", "href")
+      .and("match", /\/game\/$/);
+  });
+
   it("has no detectable accessibility violation", () => {
     cy.visit("/");
     cy.get("main#main").should("be.visible");

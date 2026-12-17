@@ -87,6 +87,7 @@ standalone backend stack publishes the Gateway on host port 8088 for
 | `NUXT_PUBLIC_KEYCLOAK_REALM` | Keycloak realm, defaults to `lantern` |
 | `NUXT_PUBLIC_KEYCLOAK_CLIENT_ID` | Public Keycloak client, defaults to `lantern-public` |
 | `NUXT_PUBLIC_API_GATEWAY_URL` | Browser-visible Gateway base URL, defaults to `/` |
+| `NUXT_PUBLIC_GAME_URL` | Target of the home page's "Play the game" link, defaults to `/game/` |
 | `NUXT_API_GATEWAY_SERVER_URL` | Absolute Gateway URL for SSR, optional when the public URL is absolute |
 
 ## Architecture map
