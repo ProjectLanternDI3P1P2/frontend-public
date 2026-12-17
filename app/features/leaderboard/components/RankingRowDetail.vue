@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rankingProfilePath } from "../profileRules";
 import { computed, useId } from "vue";
 import { useRankingHeroDetail } from "../composables/useRankingHeroDetail";
 import { formatRelativeTime, formatWinRate } from "../leaderboardRules";
@@ -23,6 +24,7 @@ const { status, detail, errorMessage, retry } = useRankingHeroDetail(
   () => props.entry.heroId,
 );
 
+const profileLink = computed(() => rankingProfilePath(props.entry));
 const now = () => new Date();
 const runsHeadingId = `ranking-row-detail-runs-${useId()}`;
 
@@ -123,8 +125,8 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
             </li>
           </ul>
           <NuxtLink
-            v-if="entry.playerId"
-            :to="`/leaderboard/players/${encodeURIComponent(entry.playerId)}?heroId=${encodeURIComponent(entry.heroId)}`"
+            v-if="profileLink"
+            :to="`${profileLink}?heroId=${encodeURIComponent(entry.heroId)}`"
           >
             View full run history
           </NuxtLink>

@@ -68,6 +68,7 @@ export interface RankingQuery {
 }
 
 export interface PublicRankingEntry {
+  profileRef?: string | null;
   rank: number;
   rankDelta: number | null; // >0 monte, <0 descend, 0 stable
   isNew?: boolean;
@@ -195,6 +196,7 @@ export interface ProfileQuery {
 }
 
 export interface LeaderboardApi {
+  getOwnProfileRef(signal?: AbortSignal): Promise<string | null>;
   getPlayerProfile(
     playerId: string,
     query: ProfileQuery,

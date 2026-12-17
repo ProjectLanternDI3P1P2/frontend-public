@@ -1,18 +1,16 @@
-import { flushPromises, mount } from "@vue/test-utils";
-import { ref } from "vue";
-import { afterEach, expect, it, vi } from "vitest";
-import { GatewayError } from "~/shared/utils/gateway";
-import PlayerProfilePage from "~/pages/leaderboard/players/[playerId].vue";
+import { mount } from "@vue/test-utils";
+import { expect, it, vi } from "vitest";
+import { createGatewayClient } from "~/shared/utils/gateway";
+import PlayerProfileView from "../components/PlayerProfileView.vue";
+import { createLeaderboardApi } from "../api/leaderboardApi";
+import {
+  parseProfileQuery,
+  profileQueryParams,
+  rankingProfilePath,
+  validProfileRef,
+} from "../profileRules";
 import { RunOutcome, type PlayerProfile } from "../types";
-import { apiStub } from "./fixtures/leaderboardFixtures";
 import { heroDetail } from "./fixtures/rankingDetailFixtures";
-
-const { useAuth, useLeaderboardApi } = vi.hoisted(() => ({
-  useAuth: vi.fn(),
-  useLeaderboardApi: vi.fn(),
-}));
-vi.mock("~/features/auth/composables/useAuth", () => ({ useAuth }));
-vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
 
 const profile: PlayerProfile = {
   displayName: "Ari",
@@ -38,85 +36,99 @@ const profile: PlayerProfile = {
   pageSize: 20,
   totalCount: 23,
 };
-function mountPage(heroId = "") {
-  const api = apiStub();
-  api.getPlayerProfile.mockResolvedValue(profile);
-  const user = ref<{ id: string } | null>(null);
-  useAuth.mockReturnValue({ user, ready: ref(true) });
-  useLeaderboardApi.mockReturnValue(api);
-  vi.stubGlobal("useRoute", () => ({
-    params: { playerId: "other" },
-    query: { heroId },
-  }));
-  vi.stubGlobal("useSeoMeta", vi.fn());
-  const page = mount(PlayerProfilePage, {
-    global: { stubs: { NuxtLink: { template: "<a><slot /></a>" } } },
-  });
-  return { api, user, page };
-}
-afterEach(() => {
-  vi.resetAllMocks();
-  vi.unstubAllGlobals();
-});
 
-it("loads another player's profile after sign-in, filters and resets pagination, then clears on sign-out", async () => {
-  const { api, page, user } = mountPage();
-  expect(page.text()).toContain("Sign in");
-  expect(api.getPlayerProfile).not.toHaveBeenCalled();
-  user.value = { id: "viewer" };
-  await flushPromises();
+it("shows heroes and full history without a session and resets pagination when filtering", async () => {
+  const page = mount(PlayerProfileView, {
+    props: { profile, query: parseProfileQuery({}), loading: false },
+  });
   expect(page.get("h1").text()).toBe("Ari");
   expect(page.text()).toContain("24,000 XP");
+  expect(page.text()).toContain("Highest level");
   expect(page.text()).toContain("Floor 4");
   expect(page.text()).toContain("Abandoned");
   expect(page.text()).toContain("+340 XP");
-  expect(api.getHeroStatistics).not.toHaveBeenCalled();
-  api.getPlayerProfile.mockResolvedValueOnce({ ...profile, page: 2 });
   await page.get("nav button:last-child").trigger("click");
-  await flushPromises();
-  expect(api.getPlayerProfile).toHaveBeenLastCalledWith(
-    "other",
+  expect(page.emitted("change")?.[0]).toEqual([
     { heroId: "", outcome: "", page: 2 },
-    expect.anything(),
-  );
+  ]);
+  await page.setProps({ query: parseProfileQuery({ page: "2" }) });
   await page.get("#history-hero").setValue("hero-1");
-  await flushPromises();
-  api.getPlayerProfile.mockResolvedValueOnce({
-    ...profile,
-    runs: [],
-    totalCount: 0,
+  expect(page.emitted("change")?.[1]).toEqual([
+    { heroId: "hero-1", outcome: "", page: 1 },
+  ]);
+  await page.setProps({
+    query: parseProfileQuery({ heroId: "hero-1", page: "2" }),
   });
   await page.get("#history-outcome").setValue(RunOutcome.VICTORY);
-  await flushPromises();
-  expect(api.getPlayerProfile).toHaveBeenLastCalledWith(
-    "other",
+  expect(page.emitted("change")?.[2]).toEqual([
     { heroId: "hero-1", outcome: "victory", page: 1 },
-    expect.anything(),
-  );
+  ]);
+  await page.setProps({ profile: { ...profile, runs: [], totalCount: 0 } });
   expect(page.text()).toContain("No runs match");
-  user.value = null;
-  await flushPromises();
-  expect(page.text()).not.toContain("Brakka");
   page.unmount();
 });
 
-it("opens the selected hero, handles an unavailable profile and cancels outstanding requests", async () => {
-  const { api, page, user } = mountPage("hero-1");
-  api.getPlayerProfile.mockRejectedValueOnce(
-    new GatewayError(404, { message: "", code: "missing" }),
+it("keeps the session and extra response fields out of public requests and HTML", async () => {
+  const fetchImpl = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json({
+        ...profile,
+        email: "private",
+        heroes: [{ ...profile.heroes[0], playerId: "private" }],
+        runs: profile.runs.map((run) => ({ ...run, sessionId: "private" })),
+      }),
+    )
+    .mockResolvedValueOnce(Response.json(profile));
+  const api = createLeaderboardApi(
+    createGatewayClient({
+      baseUrl: "https://test.invalid",
+      apiVersion: "v1",
+      getToken: () => "signed-in",
+      fetchImpl,
+    }),
   );
-  user.value = { id: "viewer" };
-  await flushPromises();
-  expect(page.text()).toContain("no longer available");
-  expect(api.getPlayerProfile).toHaveBeenCalledWith(
-    "other",
-    { heroId: "hero-1", outcome: "", page: 1 },
-    expect.anything(),
+  const query = parseProfileQuery({
+    heroId: "hero-1",
+    outcome: "victory",
+    page: "2",
+  });
+  expect(await api.getPlayerProfile("ari-12345678", query)).toEqual(profile);
+  expect(fetchImpl.mock.calls[0]?.[0]).toBe(
+    "https://test.invalid/api/leaderboard/v1/public/players/ari-12345678?page=2&heroId=hero-1&outcome=victory",
   );
-  await page.get("button").trigger("click");
-  await flushPromises();
-  expect(page.text()).toContain("Brakka");
-  const signal = api.getPlayerProfile.mock.calls[1]?.[2];
-  page.unmount();
-  expect(signal?.aborted).toBe(true);
+  expect(fetchImpl.mock.calls[0]?.[1]?.headers).not.toHaveProperty(
+    "Authorization",
+  );
+  expect(await api.getOwnProfileRef()).toBe("ari-12345678");
+  expect(fetchImpl.mock.calls[1]?.[0]).toBe(
+    "https://test.invalid/api/leaderboard/v1/players/me/profile",
+  );
+  expect(fetchImpl.mock.calls[1]?.[1]?.headers).toHaveProperty(
+    "Authorization",
+    "Bearer signed-in",
+  );
+});
+
+it("keeps only supported history filters and stable profile links", () => {
+  expect(
+    profileQueryParams(
+      parseProfileQuery({ heroId: "hero-1", outcome: "defeat", page: "3" }),
+    ),
+  ).toEqual({ heroId: "hero-1", outcome: "defeat", page: "3" });
+  expect(
+    profileQueryParams(
+      parseProfileQuery({ page: "-1", outcome: "bad", heroId: ["other"] }),
+    ),
+  ).toEqual({});
+  expect(
+    rankingProfilePath({ profileRef: "Alix-12345678", playerId: "me" }),
+  ).toBe("/profiles/alix-12345678");
+  expect(rankingProfilePath({ playerId: "me" })).toBe(
+    "/leaderboard/players/me",
+  );
+  expect(rankingProfilePath({ profileRef: null })).toBeNull();
+  expect(validProfileRef("00000000-0000-0000-0000-000000000001")).toBe(true);
+  for (const ref of ["ME", "..", "a/b", "a".repeat(33), ""])
+    expect(validProfileRef(ref)).toBe(false);
 });

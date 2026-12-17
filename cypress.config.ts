@@ -22,8 +22,23 @@ export default defineConfig({
       const ranking = readFileSync(
         resolve(config.projectRoot, "cypress/fixtures/public-ranking.json"),
       );
+      const profile = readFileSync(
+        resolve(config.projectRoot, "cypress/fixtures/public-profile.json"),
+      );
       const gateway = createServer((request, response) => {
         const path = request.url?.split("?")[0];
+        if (path === "/api/leaderboard/v1/public/players/gateway-12345678") {
+          response
+            .writeHead(request.headers.authorization ? 401 : 200, {
+              "Content-Type": "application/json",
+            })
+            .end(profile);
+          return;
+        }
+        if (path === "/api/leaderboard/v1/public/players/unavailable") {
+          response.writeHead(503).end();
+          return;
+        }
         if (request.method !== "GET" || path !== "/api/leaderboard/v1/public") {
           response.writeHead(404).end();
           return;

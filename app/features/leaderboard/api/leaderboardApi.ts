@@ -13,6 +13,7 @@ import type {
   RankingQuery,
   RankingResponse,
 } from "../types";
+import { publicProfile } from "../profileRules";
 import { RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
@@ -37,17 +38,27 @@ export function toRankingRequestQuery(
 /** Kept framework-free for unit tests; pages go through `useLeaderboardApi()`. */
 export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
   return {
-    getPlayerProfile(playerId, { heroId, outcome, page }, signal) {
-      return client.get<PlayerProfile>(
-        `leaderboard/players/${encodeURIComponent(playerId)}/profile`,
-        {
-          query: {
-            page,
-            ...(heroId ? { heroId } : {}),
-            ...(outcome ? { outcome } : {}),
+    async getOwnProfileRef(signal) {
+      const result = await client.get<{
+        profileRef?: string;
+        publicHandle: string | null;
+      }>("leaderboard/players/me/profile", { signal });
+      return result.profileRef ?? result.publicHandle;
+    },
+    async getPlayerProfile(reference, { heroId, outcome, page }, signal) {
+      return publicProfile(
+        await client.get<PlayerProfile>(
+          `leaderboard/public/players/${encodeURIComponent(reference)}`,
+          {
+            token: null,
+            query: {
+              page,
+              ...(heroId ? { heroId } : {}),
+              ...(outcome ? { outcome } : {}),
+            },
+            signal,
           },
-          signal,
-        },
+        ),
       );
     },
 
@@ -115,6 +126,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             score,
             sortValue,
             playerName,
+            profileRef,
             runs,
             winRate,
             lastActivityAt,
@@ -130,6 +142,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             score,
             sortValue,
             playerName,
+            ...(profileRef ? { profileRef } : {}),
             ...(query.sort === RankingSort.WIN_RATE ? { runs, winRate } : {}),
             ...(query.sort === RankingSort.LAST_ACTIVITY
               ? { lastActivityAt }
