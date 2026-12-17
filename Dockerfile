@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM node:24.22.3-trixie-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
