@@ -5,7 +5,6 @@ import { formatRelativeTime, formatWinRate } from "../leaderboardRules";
 import {
   formatDate,
   formatNumber,
-  formatRoom,
   formatXpGain,
   formatXpProgress,
   NO_RUN_YET,
@@ -100,7 +99,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           :aria-labelledby="runsHeadingId"
         >
           <h2 :id="runsHeadingId" class="ranking-row-detail__subtitle">
-            Last 4 runs
+            Last 4 runs <span v-if="detail.isDemo">· Demo</span>
           </h2>
           <p v-if="runs.length === 0" class="ranking-row-detail__empty">
             {{ NO_RUN_YET }}
@@ -113,8 +112,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
                   :size="BadgeSize.SM"
                   >{{ RUN_OUTCOME_LABELS[run.outcome] ?? run.outcome }}</UiBadge
                 >
-                <span>Room {{ formatRoom(run.room, run.maxRoom) }}</span>
-                <span>{{ run.boss ?? "No boss" }}</span>
+                <span>Floor {{ run.finalFloor }}</span>
                 <span>{{ formatXpGain(run.xp) }}</span>
                 <time
                   class="ranking-row-detail__muted"
@@ -124,6 +122,12 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
               </div>
             </li>
           </ul>
+          <NuxtLink
+            v-if="entry.playerId"
+            :to="`/leaderboard/players/${encodeURIComponent(entry.playerId)}?heroId=${encodeURIComponent(entry.heroId)}`"
+          >
+            View full run history
+          </NuxtLink>
         </section>
 
         <div class="ranking-row-detail__stats">
@@ -132,8 +136,8 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
             :value="formatNumber(detail.bossesDefeated)"
           />
           <UiStat
-            label="Deepest room"
-            :value="formatNumber(detail.deepestRoom)"
+            label="Deepest floor"
+            :value="formatNumber(detail.deepestFloor)"
           />
         </div>
       </div>

@@ -84,7 +84,16 @@ function displayMetric(entry: PublicRankingEntry, key: string): string {
         You
       </UiBadge>
     </th>
-    <td>{{ displayPlayerName(entry) }}</td>
+    <td>
+      <NuxtLink
+        v-if="personalEntry?.playerId"
+        :to="`/leaderboard/players/${encodeURIComponent(personalEntry.playerId)}`"
+        :aria-label="`${personalEntry.playerName?.trim() || 'View profile'} · Player profile for ${entry.heroName}`"
+      >
+        {{ personalEntry.playerName?.trim() || "View profile" }}
+      </NuxtLink>
+      <template v-else>{{ displayPlayerName(entry) }}</template>
+    </td>
     <td>{{ HERO_CLASS_LABELS[entry.heroClass] ?? entry.heroClass }}</td>
     <td
       v-for="column in metricColumns"

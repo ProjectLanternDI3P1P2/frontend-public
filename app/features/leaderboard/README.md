@@ -13,3 +13,13 @@ Once Keycloak establishes a session in the browser, the same table reads `GET /a
 Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page groups recorded values and labels demonstration data.
 
 The browser uses `NUXT_PUBLIC_API_GATEWAY_URL` for both public and signed-in requests. Set `NUXT_API_GATEWAY_SERVER_URL` when the browser uses a relative URL or the Nuxt server reaches the Gateway at a different address.
+
+Signed-in players can open a player's name at `/leaderboard/players/{playerId}`.
+The `me` alias opens their own profile. The expanded hero row links to the same
+page with `?heroId=…` and focuses that hero's history. Profiles show all active
+heroes, all-time ranks and 20 completed runs per page, newest first. Changing
+hero or outcome starts at page 1. The floor is the final dungeon floor for the
+party. XP is the sum of recorded combat credits for the selected hero in that run.
+
+The browser calls `GET /api/leaderboard/v1/players/{playerId}/profile` after
+authentication and discards results on navigation or session changes.
