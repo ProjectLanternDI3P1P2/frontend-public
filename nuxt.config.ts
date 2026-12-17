@@ -99,6 +99,11 @@ export default defineNuxtConfig({
       // Nuxt applies NUXT_PUBLIC_* overrides to dev and request-time renders.
       apiGatewayUrl: "/",
       apiVersion: "v1",
+      // The game client is a separate application. The production ingress
+      // serves it under `/game/` on this same origin, so the default is a
+      // relative URL. The prerendered home page keeps the value from the build;
+      // NUXT_PUBLIC_GAME_URL overrides it for `npm run dev`.
+      gameUrl: "/game/",
       keycloakUrl: "/auth",
       keycloakRealm: "lantern",
       keycloakClientId: "lantern-public",
