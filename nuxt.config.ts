@@ -117,6 +117,9 @@ export default defineNuxtConfig({
       keycloakClientId: "lantern-public",
       // The game client: below the same origin in production.
       gameUrl: "/game/",
+      // Public origin used by /sitemap.xml and /robots.txt, e.g. https://lantern.example.
+      // Empty: the origin of the request (forwarded headers included) is used.
+      siteUrl: "",
       appName: "public-site",
       appVersion: "dev",
       commitSha: "local",
