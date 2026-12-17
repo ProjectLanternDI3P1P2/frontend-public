@@ -13,3 +13,20 @@ Once Keycloak establishes a session in the browser, the same table reads `GET /a
 Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page groups recorded values and labels demonstration data.
 
 The browser uses `NUXT_PUBLIC_API_GATEWAY_URL` for both public and signed-in requests. Set `NUXT_API_GATEWAY_SERVER_URL` when the browser uses a relative URL or the Nuxt server reaches the Gateway at a different address.
+
+`LeaderboardPodium.vue` stands the first three of page 1 on steps; the table goes on from
+the fourth. Without a complete top three (other pages, narrow searches) everyone stays in
+the table.
+
+Anyone can follow a player name to `/profiles/{ref}`. Published rankings carry
+`profileRef` for linked heroes. A missing reference leaves the name as text.
+The server reads `GET /api/leaderboard/v1/public/players/{ref}` without a token,
+including when a viewer is signed in. UUID and legacy links redirect to the
+public handle when available. The private **My profile** shortcut resolves
+`me` in the browser and opens the same public view.
+
+Profiles show active heroes, all-time ranks, XP, wins and bosses. History
+includes 20 runs per page with completion date, outcome, final floor and XP.
+The URL preserves `heroId`, `outcome` and `page`. Changing either filter
+starts at page 1. Unknown or removed profiles return 404. On a service failure,
+the page returns 503 and offers a retry without exposing upstream details.

@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { rankingProfilePath } from "../profileRules";
 import { computed, useId } from "vue";
 import { useRankingHeroDetail } from "../composables/useRankingHeroDetail";
 import { formatRelativeTime, formatWinRate } from "../leaderboardRules";
 import {
   formatDate,
   formatNumber,
-  formatRoom,
   formatXpGain,
   formatXpProgress,
   NO_RUN_YET,
@@ -24,6 +24,7 @@ const { status, detail, errorMessage, retry } = useRankingHeroDetail(
   () => props.entry.heroId,
 );
 
+const profileLink = computed(() => rankingProfilePath(props.entry));
 const now = () => new Date();
 const runsHeadingId = `ranking-row-detail-runs-${useId()}`;
 
@@ -100,7 +101,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           :aria-labelledby="runsHeadingId"
         >
           <h2 :id="runsHeadingId" class="ranking-row-detail__subtitle">
-            Last 4 runs
+            Last 4 runs <span v-if="detail.isDemo">· Demo</span>
           </h2>
           <p v-if="runs.length === 0" class="ranking-row-detail__empty">
             {{ NO_RUN_YET }}
@@ -113,8 +114,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
                   :size="BadgeSize.SM"
                   >{{ RUN_OUTCOME_LABELS[run.outcome] ?? run.outcome }}</UiBadge
                 >
-                <span>Room {{ formatRoom(run.room, run.maxRoom) }}</span>
-                <span>{{ run.boss ?? "No boss" }}</span>
+                <span>Floor {{ run.finalFloor }}</span>
                 <span>{{ formatXpGain(run.xp) }}</span>
                 <time
                   class="ranking-row-detail__muted"
@@ -124,6 +124,12 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
               </div>
             </li>
           </ul>
+          <NuxtLink
+            v-if="profileLink"
+            :to="`${profileLink}?heroId=${encodeURIComponent(entry.heroId)}`"
+          >
+            View full run history
+          </NuxtLink>
         </section>
 
         <div class="ranking-row-detail__stats">
@@ -132,8 +138,8 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
             :value="formatNumber(detail.bossesDefeated)"
           />
           <UiStat
-            label="Deepest room"
-            :value="formatNumber(detail.deepestRoom)"
+            label="Deepest floor"
+            :value="formatNumber(detail.deepestFloor)"
           />
         </div>
       </div>
@@ -220,7 +226,6 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    border-left: var(--space-1) solid var(--color-border-strong);
     background-color: var(--color-surface-base);
   }
 

@@ -44,6 +44,7 @@ describe("leaderboard API", () => {
     "requests %s and retains the matching public metrics",
     async (sort, metrics) => {
       const row = entry(51, "player-identity", {
+        profileRef: "ari-12345678",
         rankDelta: null,
         isNew: true,
       });
@@ -104,6 +105,7 @@ describe("leaderboard API", () => {
             totalXp: row.totalXp,
             score: row.score,
             playerName: row.playerName,
+            profileRef: row.profileRef,
             ...metrics,
           },
         ],

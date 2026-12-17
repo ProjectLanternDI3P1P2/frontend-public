@@ -10,11 +10,13 @@ import {
   hasNarrowingFilters,
   pageCount,
   pinnedHeroes,
+  podiumEntries,
   rankedCountLabel,
   withChange,
 } from "../rankingViewRules";
 import { LoadStatus } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
+import LeaderboardPodium from "./LeaderboardPodium.vue";
 import LeaderboardTable from "./LeaderboardTable.vue";
 import MyRank from "./MyRank.vue";
 import RankingDateTime from "./RankingDateTime.vue";
@@ -49,6 +51,10 @@ const scoreFormula = computed(() =>
     .join(" + "),
 );
 const entries = computed(() => ranking.value?.entries ?? []);
+const podium = computed(() =>
+  podiumEntries(entries.value, ranking.value?.page ?? query.value.page),
+);
+const rows = computed(() => entries.value.slice(podium.value.length));
 const me = computed(() => details.value?.me ?? []);
 const pinned = computed(() =>
   pinnedHeroes(me.value, details.value?.entries ?? []),
@@ -64,6 +70,7 @@ const showRanking = computed(
 );
 const showTable = computed(() => showRanking.value && entries.value.length > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
+const steps = ref<InstanceType<typeof LeaderboardPodium> | null>(null);
 const infoOpen = ref(false);
 const infoId = useId();
 
@@ -116,7 +123,9 @@ function restart(): void {
 
 function focusMyRank(): void {
   const best = me.value[0];
-  if (best) table.value?.focusHero(best.heroId);
+  if (!best) return;
+  steps.value?.focusHero(best.heroId);
+  table.value?.focusHero(best.heroId);
 }
 
 function reload(): void {
@@ -156,6 +165,13 @@ function reload(): void {
         </UiIconButton>
         <NuxtLink
           v-if="player"
+          to="/leaderboard/players/me"
+          class="leaderboard__statistics-link"
+        >
+          My profile
+        </NuxtLink>
+        <NuxtLink
+          v-if="player"
           to="/leaderboard/statistics"
           class="leaderboard__statistics-link"
         >
@@ -177,11 +193,7 @@ function reload(): void {
       @change="change"
     />
 
-    <MyRank
-      v-if="showRanking && me.length"
-      :heroes="me"
-      :aria-busy="loading"
-    />
+    <MyRank v-if="showRanking && me.length" :heroes="me" :aria-busy="loading" />
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
       <p v-if="showTable" class="leaderboard__meta">
@@ -264,12 +276,23 @@ function reload(): void {
         :status="details.status"
         :detail="details.statusDetail"
       />
+      <LeaderboardPodium
+        v-if="podium.length"
+        ref="steps"
+        :aria-busy="loading"
+        :sort="ranking?.sort ?? query.sort"
+        :period="ranking?.period ?? query.period"
+        :entries="podium"
+        :catalogue="catalogue"
+        :personal-entries="details?.entries ?? []"
+      />
       <LeaderboardTable
+        v-if="rows.length || pinned.length"
         ref="table"
         :aria-busy="loading"
         :sort="ranking?.sort ?? query.sort"
         :period="ranking?.period ?? query.period"
-        :entries="entries"
+        :entries="rows"
         :catalogue="catalogue"
         :personal-entries="details?.entries ?? []"
         :pinned="pinned"

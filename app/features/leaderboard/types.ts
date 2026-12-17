@@ -68,6 +68,7 @@ export interface RankingQuery {
 }
 
 export interface PublicRankingEntry {
+  profileRef?: string | null;
   rank: number;
   rankDelta: number | null; // >0 monte, <0 descend, 0 stable
   isNew?: boolean;
@@ -125,9 +126,8 @@ export interface RankingResponse {
 
 export interface RankingRun {
   outcome: RunOutcome;
-  room: number;
-  maxRoom: number;
-  boss: string | null;
+  heroId: string;
+  finalFloor: number;
   xp: number;
   endedAt: string;
 }
@@ -143,7 +143,8 @@ export interface RankingHeroDetail {
   xpForNextLevel: number;
   lastRuns: RankingRun[]; // au plus 4, le plus récent d'abord
   bossesDefeated: number;
-  deepestRoom: number;
+  deepestFloor: number;
+  isDemo?: boolean;
   playerId: string | null;
 }
 
@@ -163,7 +164,44 @@ export interface PlayerHero {
   isSelected: boolean;
 }
 
+export interface ProfileHero {
+  heroId: string;
+  name: string;
+  className: string;
+  level: number;
+  totalXp: number;
+  rank: number | null;
+  runs: number;
+  victories: number;
+  bossesDefeated: number;
+}
+
+export interface PlayerProfile {
+  displayName: string;
+  publicHandle: string | null;
+  newGamePlusLevel: number;
+  completedSessionCount: number;
+  heroes: ProfileHero[];
+  runs: RankingRun[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  isDemo: boolean;
+}
+
+export interface ProfileQuery {
+  heroId: string;
+  outcome: RunOutcome | "";
+  page: number;
+}
+
 export interface LeaderboardApi {
+  getOwnProfileRef(signal?: AbortSignal): Promise<string | null>;
+  getPlayerProfile(
+    playerId: string,
+    query: ProfileQuery,
+    signal?: AbortSignal,
+  ): Promise<PlayerProfile>;
   listPlayerHeroes(signal?: AbortSignal): Promise<PlayerHero[]>;
   getHeroStatistics(
     playerId: string,

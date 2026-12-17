@@ -49,6 +49,76 @@ describe("leaderboard in a production build", () => {
     cy.contains("table", "Gateway ranking hero").should("be.visible");
   });
 
+  it("renders public run history and keeps filters in the URL without logging in", () => {
+    const path = "/profiles/gateway-12345678";
+    cy.request(path).then(({ body }) => {
+      const html = new DOMParser().parseFromString(body, "text/html");
+      expect(html.querySelector("h1")?.textContent).to.equal("Gateway player");
+      expect(html.querySelector(".runs")?.textContent).to.contain("Floor 4");
+    });
+    cy.intercept(
+      {
+        method: "GET",
+        pathname: "/api/leaderboard/v1/public/players/gateway-12345678",
+      },
+      (req) => {
+        expect(req.headers).not.to.have.property("authorization");
+        req.reply({ fixture: "public-profile.json" });
+      },
+    ).as("profile");
+    cy.visit("/leaderboard");
+    cy.contains("button", "Sign in").should("be.enabled");
+    cy.contains("a", "Gateway player").click();
+    cy.location("pathname").should("eq", path);
+    cy.wait("@profile");
+    cy.get("#history-outcome").select("victory");
+    cy.wait("@profile")
+      .its("request.query")
+      .should("deep.equal", { outcome: "victory", page: "1" });
+    cy.location("search").should("eq", "?outcome=victory");
+    cy.contains(".runs", "+340 XP").should("be.visible");
+  });
+
+  it("resolves the private shortcut only in the signed-in browser then loads public history without a token", () => {
+    const { token, visit } = rankingSession();
+    cy.intercept("GET", "/api/leaderboard/v1/players/me/profile", (req) => {
+      expect(req.headers.authorization).to.equal(`Bearer ${token}`);
+      req.reply({ fixture: "public-profile.json" });
+    }).as("mine");
+    cy.intercept(
+      {
+        method: "GET",
+        pathname: "/api/leaderboard/v1/public/players/gateway-12345678",
+      },
+      (req) => {
+        expect(req.headers).not.to.have.property("authorization");
+        req.reply({ fixture: "public-profile.json" });
+      },
+    ).as("history");
+    visit("/leaderboard/players/me?heroId=ranking-hero");
+    cy.wait("@mine");
+    cy.wait("@history")
+      .its("request.query.heroId")
+      .should("eq", "ranking-hero");
+    cy.location("pathname").should("eq", "/profiles/gateway-12345678");
+    cy.get("h1").should("have.text", "Gateway player");
+  });
+
+  it("returns uncached 404 and 503 profile pages", () => {
+    for (const [ref, status, title] of [
+      ["unknown", 404, "Player not found"],
+      ["unavailable", 503, "Player profile unavailable"],
+    ] as const) {
+      cy.request({ url: `/profiles/${ref}`, failOnStatusCode: false }).then(
+        (response) => {
+          expect(response.status).to.equal(status);
+          expect(response.headers["cache-control"]).to.include("no-store");
+          expect(response.body).to.include(title);
+        },
+      );
+    }
+  });
+
   it("keeps the class from a shared link before and after hydration", () => {
     const link = "/leaderboard?class=warrior";
     cy.request(link).then(({ body }) => {
@@ -243,7 +313,8 @@ describe("leaderboard in a production build", () => {
     cy.wait("@personalRanking")
       .its("request.query")
       .should("deep.equal", defaultQuery);
-    cy.get("tbody tr").should("have.length", 50);
+    cy.get(".podium__place").should("have.length", 3);
+    cy.get("tbody tr").should("have.length", 47);
     cy.contains("tbody", "Elric Dorne");
     cy.contains("tfoot", "Dara Brume");
     cy.contains(".my-rank h2", "My Rank").should("be.visible");
