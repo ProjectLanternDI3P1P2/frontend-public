@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.6.0...v0.6.1) (2026-12-17)
+
+
+### Fixed
+
+* Remove syntax directive from Dockerfile ([b6e7f00](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b6e7f00ea1068a90dc40e3c0912cf454cfc83885))
+
 ## [0.6.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.5.0...v0.6.0) (2026-12-17)
 
 
