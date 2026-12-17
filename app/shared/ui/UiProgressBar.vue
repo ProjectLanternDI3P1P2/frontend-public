@@ -23,9 +23,8 @@ withDefaults(
 <template>
   <div class="ui-progress" :class="'ui-progress--' + tone">
     <div v-if="label || showValue" class="ui-progress__heading">
-      <span v-if="label">{{ label }}</span><span v-if="showValue"
-        >{{ Math.round((value / max) * 100) }}%</span
-      >
+      <span v-if="label">{{ label }}</span
+      ><span v-if="showValue">{{ Math.round((value / max) * 100) }}%</span>
     </div>
     <progress
       class="ui-progress__track"
@@ -54,24 +53,8 @@ withDefaults(
   width: 100%;
   height: var(--space-3);
   overflow: hidden;
-  appearance: none;
-  border: 0;
-  color: var(--color-accent);
   border: 0;
   background-color: var(--progress-track-color, var(--color-surface-base));
-}
-// Firefox has its own name for the fill: without it, it paints the system's blue.
-.ui-progress__track::-moz-progress-bar {
-  background-color: currentcolor;
-}
-.ui-progress--success .ui-progress__track {
-  color: var(--color-success);
-}
-.ui-progress--danger .ui-progress__track {
-  color: var(--color-danger);
-}
-.ui-progress--arcane .ui-progress__track {
-  color: var(--color-arcane);
 }
 .ui-progress__track::-webkit-progress-bar {
   background-color: transparent;
