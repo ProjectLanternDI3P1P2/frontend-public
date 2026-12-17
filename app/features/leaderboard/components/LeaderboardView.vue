@@ -165,6 +165,13 @@ function reload(): void {
         </UiIconButton>
         <NuxtLink
           v-if="player"
+          to="/leaderboard/players/me"
+          class="leaderboard__statistics-link"
+        >
+          My profile
+        </NuxtLink>
+        <NuxtLink
+          v-if="player"
           to="/leaderboard/statistics"
           class="leaderboard__statistics-link"
         >

@@ -9,7 +9,7 @@ import mageUrl from "~/assets/dungeon/hero-mage.webp";
 import shamanUrl from "~/assets/dungeon/hero-shaman.webp";
 import warriorUrl from "~/assets/dungeon/hero-warrior.webp";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
-import { displayPlayerName, HERO_CLASS_LABELS } from "../leaderboardRules";
+import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { displayMetric, medalLabel } from "../rankingViewRules";
 import {
   HeroClass,
@@ -19,6 +19,7 @@ import {
   type RankingPeriod,
   type RankingStatistic,
 } from "../types";
+import PlayerName from "./PlayerName.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
 import RankingTrend from "./RankingTrend.vue";
@@ -126,7 +127,7 @@ defineExpose({ focusHero });
             You
           </UiBadge>
           <span class="podium__facts">
-            {{ displayPlayerName(entry) }},
+            <PlayerName :entry="entry" :personal-entry="personal" />,
             {{ HERO_CLASS_LABELS[entry.heroClass] ?? entry.heroClass }} level
             {{ entry.level }}
           </span>

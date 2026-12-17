@@ -17,6 +17,7 @@
       "level": 10,
       "totalXp": 9000,
       "playerName": "Gateway player",
+      "profileRef": "gateway-12345678",
       "runs": 20,
       "winRate": 0.5,
       "score": 9500

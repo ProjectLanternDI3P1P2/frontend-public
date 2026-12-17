@@ -1,0 +1,32 @@
+{
+  "displayName": "Gateway player",
+  "publicHandle": "gateway-12345678",
+  "newGamePlusLevel": 1,
+  "completedSessionCount": 20,
+  "heroes": [
+    {
+      "heroId": "ranking-hero",
+      "name": "Gateway ranking hero",
+      "className": "Warrior",
+      "level": 10,
+      "totalXp": 9000,
+      "rank": 1,
+      "runs": 20,
+      "victories": 10,
+      "bossesDefeated": 12
+    }
+  ],
+  "runs": [
+    {
+      "outcome": "victory",
+      "heroId": "ranking-hero",
+      "finalFloor": 4,
+      "xp": 340,
+      "endedAt": "2026-10-21T11:57:00Z"
+    }
+  ],
+  "totalCount": 1,
+  "page": 1,
+  "pageSize": 20,
+  "isDemo": false
+}

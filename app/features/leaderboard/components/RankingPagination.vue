@@ -10,6 +10,7 @@ const props = defineProps<{
   page: number;
   pageSize: number;
   disabled?: boolean;
+  label?: string;
 }>();
 
 defineEmits<{ page: [page: number] }>();
@@ -21,7 +22,7 @@ const summary = computed(() =>
 </script>
 
 <template>
-  <nav class="ranking-pagination" aria-label="Ranking pages">
+  <nav class="ranking-pagination" :aria-label="label ?? 'Ranking pages'">
     <p class="ranking-pagination__summary">{{ summary }}</p>
     <div class="ranking-pagination__buttons">
       <UiButton

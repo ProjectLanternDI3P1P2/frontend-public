@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
-import { displayPlayerName, HERO_CLASS_LABELS } from "../leaderboardRules";
+import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { displayMetric } from "../rankingViewRules";
 import {
   RankingSort,
@@ -10,6 +10,7 @@ import {
   type RankingEntry,
 } from "../types";
 import RankingRankBadge from "./RankingRankBadge.vue";
+import PlayerName from "./PlayerName.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
 import RankingTrend from "./RankingTrend.vue";
@@ -63,7 +64,9 @@ const detailId = useId();
         You
       </UiBadge>
     </th>
-    <td>{{ displayPlayerName(entry) }}</td>
+    <td>
+      <PlayerName :entry="entry" :personal-entry="personalEntry" />
+    </td>
     <td>{{ HERO_CLASS_LABELS[entry.heroClass] ?? entry.heroClass }}</td>
     <td
       v-for="column in metricColumns"

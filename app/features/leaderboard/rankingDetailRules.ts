@@ -35,11 +35,6 @@ export function formatXpProgress(
   return `${formatNumber(xpIntoLevel)} / ${formatNumber(xpForNextLevel)} XP`;
 }
 
-/** "7 / 12". */
-export function formatRoom(room: number, maxRoom: number): string {
-  return `${room} / ${maxRoom}`;
-}
-
 /** "+120 XP" for a gain, "0 XP" otherwise. */
 export function formatXpGain(xp: number): string {
   const value = Number.isFinite(xp) ? xp : 0;
