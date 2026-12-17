@@ -1,0 +1,10 @@
+# Crawlers only read this file at the root of the origin, so it also covers the
+# game (/game/) and the Keycloak realm (/auth/).
+User-agent: *
+Allow: /
+Disallow: /game/
+Disallow: /auth/
+Disallow: /api/
+Disallow: /demo
+
+Sitemap: https://groupe7.diiage.org/sitemap.xml
