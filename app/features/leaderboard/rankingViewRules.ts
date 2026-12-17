@@ -6,10 +6,18 @@ import {
   RANKING_PERIOD_LABELS,
   RankDeltaDirection,
   formatRankDelta,
+  formatWinRate,
   podiumMedal,
   type RankingUrlState,
 } from "./leaderboardRules";
-import { RankingPeriod, type RankingEntry, type RankingQuery } from "./types";
+import { formatCount } from "./statisticsRules";
+import {
+  RankingPeriod,
+  RankingSort,
+  type PublicRankingEntry,
+  type RankingEntry,
+  type RankingQuery,
+} from "./types";
 
 /** Debounce of the display-name search, in milliseconds. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -91,6 +99,44 @@ export function trendAccessibleName(
 export function medalLabel(rank: number): string | null {
   const medal = podiumMedal(rank);
   return medal ? `${medal[0]!.toUpperCase()}${medal.slice(1)} medal` : null;
+}
+
+/** The value of a column of the ranking, as text. */
+export function displayMetric(entry: PublicRankingEntry, key: string): string {
+  switch (key) {
+    case RankingSort.SCORE:
+      return entry.score == null ? "—" : formatCount(entry.score);
+    case RankingSort.LEVEL:
+      return String(entry.level);
+    case RankingSort.TOTAL_XP:
+      return formatCount(entry.totalXp);
+    case RankingSort.WIN_RATE:
+      return entry.winRate == null ? "—" : formatWinRate(entry.winRate);
+    case "runs":
+      return entry.runs == null ? "—" : formatCount(entry.runs);
+    default:
+      return entry.sortValue == null ? "—" : formatCount(entry.sortValue);
+  }
+}
+
+// ---------------------------------------------------------------- podium
+
+const PODIUM_SIZE = 3;
+
+/**
+ * The top of the first page, taken out of the table to stand on the podium. Empty when
+ * the page does not hold the first three: the table then shows everyone.
+ */
+export function podiumEntries(
+  entries: readonly PublicRankingEntry[],
+  page: number,
+): PublicRankingEntry[] {
+  const top = entries.slice(0, PODIUM_SIZE);
+  const complete =
+    page === 1 &&
+    top.length === PODIUM_SIZE &&
+    top.every(({ rank }) => rank <= PODIUM_SIZE);
+  return complete ? top : [];
 }
 
 // ------------------------------------------------------------------ mine

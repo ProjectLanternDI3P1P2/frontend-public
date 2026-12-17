@@ -147,8 +147,9 @@ defineExpose({ focusHero });
 <style scoped lang="scss">
 .leaderboard-table {
   overflow-x: auto;
-  border: 1px solid var(--color-border-subtle);
+  margin: var(--pixel);
   background: var(--color-surface-raised);
+  box-shadow: var(--frame-subtle);
 
   table {
     inline-size: 100%;

@@ -84,6 +84,62 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("stands the first three on the podium and goes on with the fourth in the table", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard(undefined, ranking());
+
+    expect(board.findAll(".podium__name").map((name) => name.text())).toEqual([
+      "Hero 1",
+      "Hero 2",
+      "Hero 3",
+    ]);
+    expect(board.get("tbody tr").text()).toContain("Hero 4");
+    expect(board.get("tbody").text()).not.toContain("Hero 3 ");
+    board.unmount();
+  });
+
+  it("links the players of the podium to their profile, as the table does", () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard(
+      undefined,
+      ranking({
+        entries: [
+          entry(1, null, { profileRef: "ari-12345678", playerName: "Ari" }),
+          entry(2, null, { playerName: "Bea" }),
+          entry(3),
+          entry(4, null, { profileRef: "dan-12345678", playerName: "Dan" }),
+        ],
+      }),
+    );
+
+    expect(
+      board.get('.podium a[href="/profiles/ari-12345678"]').text(),
+    ).toBe("Ari");
+    expect(board.findAll(".podium a")).toHaveLength(1);
+    expect(board.get(".podium").text()).toContain("Bea");
+    expect(board.get('tbody a[href="/profiles/dan-12345678"]').text()).toBe(
+      "Dan",
+    );
+    board.unmount();
+  });
+
+  it("opens the details of a hero of the podium, for a signed-in player", async () => {
+    const api = apiStub();
+    api.getRanking.mockResolvedValue(ranking({ me: [entry(2, "me")] }));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    expect(board.find(".podium button").exists()).toBe(false);
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+
+    const second = board.get('.podium [data-hero-id="hero-2"]');
+    await second.trigger("click");
+
+    expect(second.attributes("aria-expanded")).toBe("true");
+    expect(board.find(".podium__detail").exists()).toBe(true);
+    board.unmount();
+  });
+
   it("explains the update delay when a visitor opens the information above the table", async () => {
     useLeaderboardApi.mockReturnValue(apiStub());
     const board = mountBoard();
@@ -231,7 +287,7 @@ describe("the unified leaderboard", () => {
       "2,549",
       "2",
     ]);
-    expect(board.findAll("tbody tr")).toHaveLength(50);
+    expect(board.findAll(".podium__place, tbody tr")).toHaveLength(50);
     expect(board.get("tfoot").text()).toContain(last.heroName);
     expect(api.getRanking).toHaveBeenCalledTimes(1);
 
@@ -296,7 +352,7 @@ describe("the unified leaderboard", () => {
     next.resolve(ranking({ me: [] }));
     await flushPromises();
     expect(board.find(".my-rank").exists()).toBe(false);
-    expect(board.findAll("tbody tr")).toHaveLength(50);
+    expect(board.findAll(".podium__place, tbody tr")).toHaveLength(50);
     board.unmount();
   });
 

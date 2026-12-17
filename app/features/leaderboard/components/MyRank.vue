@@ -79,9 +79,8 @@ const titleId = useId();
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     background: var(--color-surface-raised);
-    border: 1px solid var(--color-border-subtle);
-    border-inline-start: var(--space-1) solid var(--color-border-accent);
-    border-radius: var(--radius-sm);
+    margin: var(--pixel);
+    box-shadow: var(--frame-accent);
     overflow-wrap: anywhere;
   }
 

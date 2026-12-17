@@ -54,19 +54,16 @@ withDefaults(
   height: var(--space-3);
   overflow: hidden;
   border: 0;
-  border-radius: var(--radius-pill);
   background-color: var(--progress-track-color, var(--color-surface-base));
 }
 .ui-progress__track::-webkit-progress-bar {
   background-color: transparent;
 }
 .ui-progress__track::-webkit-progress-value {
-  border-radius: var(--radius-pill);
   background-color: var(--progress-fill);
   transition: width var(--duration-slow) var(--easing-standard);
 }
 .ui-progress__track::-moz-progress-bar {
-  border-radius: var(--radius-pill);
   background-color: var(--progress-fill);
 }
 .ui-progress--success .ui-progress__track {

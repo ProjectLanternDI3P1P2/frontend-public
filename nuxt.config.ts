@@ -98,7 +98,9 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: "en" },
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "theme-color", content: "#18141d" },
       ],
+      link: [{ rel: "icon", type: "image/png", href: "/favicon.png" }],
     },
   },
 
@@ -113,6 +115,8 @@ export default defineNuxtConfig({
       keycloakUrl: "/auth",
       keycloakRealm: "lantern",
       keycloakClientId: "lantern-public",
+      // The game client: below the same origin in production.
+      gameUrl: "/game/",
       appName: "public-site",
       appVersion: "dev",
       commitSha: "local",

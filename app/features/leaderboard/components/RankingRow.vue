@@ -1,13 +1,8 @@
 <script setup lang="ts">
-import { rankingProfilePath } from "../profileRules";
-import { computed, useId } from "vue";
+import { useId } from "vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
-import {
-  displayPlayerName,
-  formatWinRate,
-  HERO_CLASS_LABELS,
-} from "../leaderboardRules";
-import { formatCount } from "../statisticsRules";
+import { HERO_CLASS_LABELS } from "../leaderboardRules";
+import { displayMetric } from "../rankingViewRules";
 import {
   RankingSort,
   type RankingPeriod,
@@ -15,11 +10,12 @@ import {
   type RankingEntry,
 } from "../types";
 import RankingRankBadge from "./RankingRankBadge.vue";
+import PlayerName from "./PlayerName.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
 import RankingTrend from "./RankingTrend.vue";
 
-const props = defineProps<{
+defineProps<{
   entry: PublicRankingEntry;
   personalEntry?: RankingEntry;
   expanded: boolean;
@@ -30,28 +26,6 @@ const props = defineProps<{
 defineEmits<{ toggle: [] }>();
 
 const detailId = useId();
-const profileLink = computed(() =>
-  rankingProfilePath(
-    props.personalEntry ?? { profileRef: props.entry.profileRef },
-  ),
-);
-
-function displayMetric(entry: PublicRankingEntry, key: string): string {
-  switch (key) {
-    case RankingSort.SCORE:
-      return entry.score == null ? "—" : formatCount(entry.score);
-    case RankingSort.LEVEL:
-      return String(entry.level);
-    case RankingSort.TOTAL_XP:
-      return formatCount(entry.totalXp);
-    case RankingSort.WIN_RATE:
-      return entry.winRate == null ? "—" : formatWinRate(entry.winRate);
-    case "runs":
-      return entry.runs == null ? "—" : formatCount(entry.runs);
-    default:
-      return entry.sortValue == null ? "—" : formatCount(entry.sortValue);
-  }
-}
 </script>
 
 <template>
@@ -91,14 +65,7 @@ function displayMetric(entry: PublicRankingEntry, key: string): string {
       </UiBadge>
     </th>
     <td>
-      <NuxtLink
-        v-if="profileLink"
-        :to="profileLink"
-        :aria-label="`${entry.playerName?.trim() || 'View profile'} · Player profile for ${entry.heroName}`"
-      >
-        {{ entry.playerName?.trim() || "View profile" }}
-      </NuxtLink>
-      <template v-else>{{ displayPlayerName(entry) }}</template>
+      <PlayerName :entry="entry" :personal-entry="personalEntry" />
     </td>
     <td>{{ HERO_CLASS_LABELS[entry.heroClass] ?? entry.heroClass }}</td>
     <td
@@ -128,7 +95,6 @@ function displayMetric(entry: PublicRankingEntry, key: string): string {
 .ranking-row {
   &--mine {
     background: var(--color-surface-overlay);
-    box-shadow: inset 3px 0 var(--color-accent);
   }
 
   &__rank {

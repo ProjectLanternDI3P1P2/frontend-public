@@ -1,7 +1,6 @@
 # Feature — rules (public site)
 
 **Owner squad:** Player
-**Status:** scaffold — folder shape and ownership agreed, no code yet.
 
 ## Purpose
 
@@ -11,18 +10,13 @@ explicit audience.
 
 ## Routes
 
-_Planned._ Expected to be **static** (ADR-FE-003 default).
+None of its own: `HowToPlay.vue` is a section of the landing page (`/`, static).
+
+## Assets
+
+`app/assets/screens/` holds captures of the game client, 1280 x 800. Take them again when
+its screens change.
 
 ## APIs consumed
 
-_Probably none._ If the copy lives in the page, say so here and skip `api/`
-entirely — do not put content behind the Gateway until the content team
-actually needs to edit it without a deploy.
-
-## Test coverage
-
-_Planned._
-
-## Starting work here
-
-Copy `app/features/_template/` and follow its README.
+None: the copy lives in the component.

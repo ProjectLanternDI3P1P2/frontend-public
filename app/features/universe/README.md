@@ -1,29 +1,34 @@
 # Feature — universe (public site)
 
 **Owner squad:** Player (content), with Dungeon reviewing creature entries.
-**Status:** scaffold — folder shape and ownership agreed, no code yet.
 
 ## Purpose
 
-The game universe as discoverable content: playable heroes and the creatures
-that live on the floors. This is where a curious visitor decides whether the
-game is for them.
+The game universe as discoverable content. This is where a curious visitor decides
+whether the game is for them.
 
 ## Routes
 
-_Planned._ Expected to be **static** (ADR-FE-003 default): this content changes
-with a release, not with a request. Declare it in `routeRules` only if it needs
-anything else, and justify it in `docs/rendering-modes.md`.
+None of its own: the landing page (`/`, static) composes these components.
+
+- `LanternRoom.vue` — a room of the dungeon to play with, drawn on a canvas with the
+  game's own sheets. Open the three chests, the gate rises, walk through it to play.
+  `lanternRoom.ts` holds its rules. A teaser: no run, no fight, no service behind it.
+- `HeroClasses.vue` — the three classes. Their names, descriptions, health and first
+  abilities are copied from the seed of the Player service: change them there first.
+
+## Assets
+
+`app/assets/dungeon/` holds copies of the game client's sheets (ADR-FE-007 accepts the
+duplication): `atlas-violet`, `objects` and `props` as they are, `wall`, `floor` and
+`ladder` cut from the atlas, and one `hero-<class>` sheet per class, flattened from the
+Mana Seed layers (48 x 48 cells; rows south, north, east, west; four cells on guard, then
+four walking).
 
 ## APIs consumed
 
-_Planned._ Read at build time during prerendering, which means the routes must
-stay public, cacheable and free of personal data.
+None.
 
 ## Test coverage
 
-_Planned._
-
-## Starting work here
-
-Copy `app/features/_template/` and follow its README.
+`tests/lanternRoom.spec.ts`: every chest and the gate can be reached.

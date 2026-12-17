@@ -226,7 +226,6 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    border-left: var(--space-1) solid var(--color-border-strong);
     background-color: var(--color-surface-base);
   }
 

@@ -19,6 +19,13 @@ describe("public shell", () => {
     cy.request("/").its("body").should("contain", "Project Lantern");
   });
 
+  it("leads to the game", () => {
+    cy.visit("/");
+    cy.contains("main a", "Play now")
+      .should("have.attr", "href")
+      .and("match", /\/game\/$/);
+  });
+
   it("has no detectable accessibility violation", () => {
     cy.visit("/");
     cy.get("main#main").should("be.visible");
