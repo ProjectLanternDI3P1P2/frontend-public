@@ -8,6 +8,7 @@ import type {
   LeaderboardApi,
   PlayerHero,
   PlayerProfile,
+  ProfileQuery,
   PublicRankingResponse,
   RankingHeroDetail,
   RankingQuery,
@@ -37,28 +38,31 @@ export function toRankingRequestQuery(
 
 /** Kept framework-free for unit tests; pages go through `useLeaderboardApi()`. */
 export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
+  async function getProfile(
+    path: string,
+    { page, heroId, outcome }: ProfileQuery,
+    signal?: AbortSignal,
+    anonymous = false,
+  ) {
+    return publicProfile(
+      await client.get<PlayerProfile>(path, {
+        ...(anonymous ? { token: null } : {}),
+        query: { page, ...(heroId ? { heroId } : {}), ...(outcome ? { outcome } : {}) },
+        signal,
+      }),
+    );
+  }
+
   return {
-    async getOwnProfileRef(signal) {
-      const result = await client.get<{
-        profileRef?: string;
-        publicHandle: string | null;
-      }>("leaderboard/players/me/profile", { signal });
-      return result.profileRef ?? result.publicHandle;
+    getOwnProfile(query, signal) {
+      return getProfile("leaderboard/players/me/profile", query, signal);
     },
-    async getPlayerProfile(reference, { heroId, outcome, page }, signal) {
-      return publicProfile(
-        await client.get<PlayerProfile>(
-          `leaderboard/public/players/${encodeURIComponent(reference)}`,
-          {
-            token: null,
-            query: {
-              page,
-              ...(heroId ? { heroId } : {}),
-              ...(outcome ? { outcome } : {}),
-            },
-            signal,
-          },
-        ),
+    getPlayerProfile(reference, query, signal) {
+      return getProfile(
+        `leaderboard/public/players/${encodeURIComponent(reference)}`,
+        query,
+        signal,
+        true,
       );
     },
 

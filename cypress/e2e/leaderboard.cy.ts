@@ -77,31 +77,30 @@ describe("leaderboard in a production build", () => {
       .should("deep.equal", { outcome: "victory", page: "1" });
     cy.location("search").should("eq", "?outcome=victory");
     cy.contains(".runs", "+340 XP").should("be.visible");
+    cy.get("#confirm-account-deletion").should("not.exist");
   });
 
-  it("resolves the private shortcut only in the signed-in browser then loads public history without a token", () => {
+  it("opens the signed-in player's profile and deletion controls from Account", () => {
     const { token, visit } = rankingSession();
-    cy.intercept("GET", "/api/leaderboard/v1/players/me/profile", (req) => {
-      expect(req.headers.authorization).to.equal(`Bearer ${token}`);
-      req.reply({ fixture: "public-profile.json" });
-    }).as("mine");
     cy.intercept(
       {
         method: "GET",
-        pathname: "/api/leaderboard/v1/public/players/gateway-12345678",
+        pathname: "/api/leaderboard/v1/players/me/profile",
       },
       (req) => {
-        expect(req.headers).not.to.have.property("authorization");
+        expect(req.headers.authorization).to.equal(`Bearer ${token}`);
         req.reply({ fixture: "public-profile.json" });
       },
-    ).as("history");
-    visit("/leaderboard/players/me?heroId=ranking-hero");
+    ).as("mine");
+    visit("/");
+    cy.get('header a[href="/account"]').click();
+    cy.location("pathname").should("eq", "/account");
     cy.wait("@mine");
-    cy.wait("@history")
-      .its("request.query.heroId")
-      .should("eq", "ranking-hero");
-    cy.location("pathname").should("eq", "/profiles/gateway-12345678");
     cy.get("h1").should("have.text", "Gateway player");
+    cy.get('label[for="confirm-account-deletion"]').should("be.visible");
+    cy.get("#history-outcome").select("victory");
+    cy.wait("@mine").its("request.query.outcome").should("eq", "victory");
+    cy.location("search").should("eq", "?outcome=victory");
   });
 
   it("returns uncached 404 and 503 profile pages", () => {

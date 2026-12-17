@@ -196,7 +196,7 @@ export interface ProfileQuery {
 }
 
 export interface LeaderboardApi {
-  getOwnProfileRef(signal?: AbortSignal): Promise<string | null>;
+  getOwnProfile(query: ProfileQuery, signal?: AbortSignal): Promise<PlayerProfile>;
   getPlayerProfile(
     playerId: string,
     query: ProfileQuery,

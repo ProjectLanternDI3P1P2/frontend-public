@@ -22,8 +22,8 @@ Anyone can follow a player name to `/profiles/{ref}`. Published rankings carry
 `profileRef` for linked heroes. A missing reference leaves the name as text.
 The server reads `GET /api/leaderboard/v1/public/players/{ref}` without a token,
 including when a viewer is signed in. UUID and legacy links redirect to the
-public handle when available. The private **My profile** shortcut resolves
-`me` in the browser and opens the same public view.
+public handle when available. **Account** in the site navigation shows the same
+profile interface for the signed-in player using the authenticated `me` endpoint.
 
 Profiles show active heroes, all-time ranks, XP, wins and bosses. History
 includes 20 runs per page with completion date, outcome, final floor and XP.

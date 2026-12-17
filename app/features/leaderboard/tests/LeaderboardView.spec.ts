@@ -216,9 +216,7 @@ describe("the unified leaderboard", () => {
     expect(board.findAll("table")).toHaveLength(1);
     expect(board.text()).toContain("My ranked hero");
     expect(board.text()).toContain("Jump to my rank");
-    expect(board.get('a[href="/leaderboard/players/me"]').text()).toBe(
-      "My profile",
-    );
+    expect(board.text()).not.toContain("My profile");
     const statisticsLink = board.get('a[href="/leaderboard/statistics"]');
     expect(statisticsLink.text()).toBe("My hero statistics");
     expect(statisticsLink.attributes("href")).toBe("/leaderboard/statistics");
@@ -239,9 +237,7 @@ describe("the unified leaderboard", () => {
     expect(board.get('a[href="/profiles/p-1?heroId=hero-1"]').text()).toBe(
       "View full run history",
     );
-    expect(board.get('table a[href="/leaderboard/players/me"]').text()).toBe(
-      "Player 80",
-    );
+    expect(board.find('a[href="/leaderboard/players/me"]').exists()).toBe(false);
 
     expect(board.find("#statistics-hero").exists()).toBe(false);
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
