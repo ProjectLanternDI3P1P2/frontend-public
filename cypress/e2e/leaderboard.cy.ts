@@ -81,9 +81,9 @@ describe("leaderboard in a production build", () => {
 
   it("resolves the private shortcut only in the signed-in browser then loads public history without a token", () => {
     const { token, visit } = rankingSession();
-    cy.intercept("GET", "/api/leaderboard/v1/players/me/profile", (req) => {
+    cy.intercept("POST", "/api/player/v1/me/profile", (req) => {
       expect(req.headers.authorization).to.equal(`Bearer ${token}`);
-      req.reply({ fixture: "public-profile.json" });
+      req.reply({ publicHandle: "gateway-12345678" });
     }).as("mine");
     cy.intercept(
       {
@@ -102,6 +102,43 @@ describe("leaderboard in a production build", () => {
       .should("eq", "ranking-hero");
     cy.location("pathname").should("eq", "/profiles/gateway-12345678");
     cy.get("h1").should("have.text", "Gateway player");
+  });
+
+  it("opens My profile on first sign-in without visiting hero statistics", () => {
+    const { token, visit } = rankingSession();
+    cy.intercept("GET", "/api/player/v1/me/heroes", { body: [] }).as("roster");
+    cy.intercept("POST", "/api/player/v1/me/profile", (req) => {
+      expect(req.headers.authorization).to.equal(`Bearer ${token}`);
+      req.reply({ publicHandle: "new-12345678" });
+    }).as("firstVisit");
+    cy.intercept(
+      {
+        method: "GET",
+        pathname: "/api/leaderboard/v1/public/players/new-12345678",
+      },
+      (req) => {
+        expect(req.headers).not.to.have.property("authorization");
+        req.reply({
+          displayName: "New player",
+          publicHandle: "new-12345678",
+          newGamePlusLevel: 0,
+          completedSessionCount: 0,
+          heroes: [],
+          runs: [],
+          page: 1,
+          pageSize: 20,
+          totalCount: 0,
+          isDemo: false,
+        });
+      },
+    );
+    visit("/leaderboard/players/me");
+    cy.wait("@firstVisit");
+    cy.location("pathname").should("eq", "/profiles/new-12345678");
+    cy.get("h1").should("have.text", "New player");
+    cy.contains("No active heroes.").should("be.visible");
+    cy.contains("No runs recorded yet.").should("be.visible");
+    cy.get("@roster.all").should("have.length", 0);
   });
 
   it("returns uncached 404 and 503 profile pages", () => {

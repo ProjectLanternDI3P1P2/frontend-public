@@ -68,6 +68,27 @@ it("shows heroes and full history without a session and resets pagination when f
   page.unmount();
 });
 
+it("opens a first profile with no heroes or history", () => {
+  const page = mount(PlayerProfileView, {
+    props: {
+      profile: {
+        ...profile,
+        newGamePlusLevel: 0,
+        completedSessionCount: 0,
+        heroes: [],
+        runs: [],
+        totalCount: 0,
+      },
+      query: parseProfileQuery({}),
+      loading: false,
+    },
+  });
+  expect(page.get("h1").text()).toBe("Ari");
+  expect(page.text()).toContain("No active heroes.");
+  expect(page.text()).toContain("No runs recorded yet.");
+  page.unmount();
+});
+
 it("keeps the session and extra response fields out of public requests and HTML", async () => {
   const fetchImpl = vi
     .fn<typeof fetch>()
@@ -79,7 +100,9 @@ it("keeps the session and extra response fields out of public requests and HTML"
         runs: profile.runs.map((run) => ({ ...run, sessionId: "private" })),
       }),
     )
-    .mockResolvedValueOnce(Response.json(profile));
+    .mockResolvedValueOnce(
+      Response.json({ publicHandle: profile.publicHandle }),
+    );
   const api = createLeaderboardApi(
     createGatewayClient({
       baseUrl: "https://test.invalid",
@@ -102,8 +125,10 @@ it("keeps the session and extra response fields out of public requests and HTML"
   );
   expect(await api.getOwnProfileRef()).toBe("ari-12345678");
   expect(fetchImpl.mock.calls[1]?.[0]).toBe(
-    "https://test.invalid/api/leaderboard/v1/players/me/profile",
+    "https://test.invalid/api/player/v1/me/profile",
   );
+  expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe("POST");
+  expect(fetchImpl.mock.calls[1]?.[1]?.body).toBeUndefined();
   expect(fetchImpl.mock.calls[1]?.[1]?.headers).toHaveProperty(
     "Authorization",
     "Bearer signed-in",
