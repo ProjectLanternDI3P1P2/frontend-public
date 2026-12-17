@@ -156,6 +156,13 @@ function reload(): void {
         </UiIconButton>
         <NuxtLink
           v-if="player"
+          to="/leaderboard/players/me"
+          class="leaderboard__statistics-link"
+        >
+          My profile
+        </NuxtLink>
+        <NuxtLink
+          v-if="player"
           to="/leaderboard/statistics"
           class="leaderboard__statistics-link"
         >
@@ -177,11 +184,7 @@ function reload(): void {
       @change="change"
     />
 
-    <MyRank
-      v-if="showRanking && me.length"
-      :heroes="me"
-      :aria-busy="loading"
-    />
+    <MyRank v-if="showRanking && me.length" :heroes="me" :aria-busy="loading" />
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
       <p v-if="showTable" class="leaderboard__meta">

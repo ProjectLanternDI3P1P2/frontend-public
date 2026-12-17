@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useId } from "vue";
+import { rankingProfilePath } from "../profileRules";
+import { computed, useId } from "vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import {
   displayPlayerName,
@@ -18,7 +19,7 @@ import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
 import RankingTrend from "./RankingTrend.vue";
 
-defineProps<{
+const props = defineProps<{
   entry: PublicRankingEntry;
   personalEntry?: RankingEntry;
   expanded: boolean;
@@ -29,6 +30,11 @@ defineProps<{
 defineEmits<{ toggle: [] }>();
 
 const detailId = useId();
+const profileLink = computed(() =>
+  rankingProfilePath(
+    props.personalEntry ?? { profileRef: props.entry.profileRef },
+  ),
+);
 
 function displayMetric(entry: PublicRankingEntry, key: string): string {
   switch (key) {
@@ -86,11 +92,11 @@ function displayMetric(entry: PublicRankingEntry, key: string): string {
     </th>
     <td>
       <NuxtLink
-        v-if="personalEntry?.playerId"
-        :to="`/leaderboard/players/${encodeURIComponent(personalEntry.playerId)}`"
-        :aria-label="`${personalEntry.playerName?.trim() || 'View profile'} · Player profile for ${entry.heroName}`"
+        v-if="profileLink"
+        :to="profileLink"
+        :aria-label="`${entry.playerName?.trim() || 'View profile'} · Player profile for ${entry.heroName}`"
       >
-        {{ personalEntry.playerName?.trim() || "View profile" }}
+        {{ entry.playerName?.trim() || "View profile" }}
       </NuxtLink>
       <template v-else>{{ displayPlayerName(entry) }}</template>
     </td>

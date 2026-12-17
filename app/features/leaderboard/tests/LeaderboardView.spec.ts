@@ -100,6 +100,21 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("links anonymous visitors by public handle without opening private hero details", () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard(
+      undefined,
+      ranking({
+        entries: [
+          entry(1, null, { profileRef: "ari-12345678", playerName: "Ari" }),
+        ],
+      }),
+    );
+    expect(board.get('a[href="/profiles/ari-12345678"]').text()).toBe("Ari");
+    expect(board.find(".ranking-row__detail-toggle").exists()).toBe(false);
+    board.unmount();
+  });
+
   it("applies filters, sort and refresh to the anonymous query", async () => {
     const api = apiStub();
     useLeaderboardApi.mockReturnValue(api);
@@ -145,7 +160,10 @@ describe("the unified leaderboard", () => {
     expect(board.findAll("table")).toHaveLength(1);
     expect(board.text()).toContain("My ranked hero");
     expect(board.text()).toContain("Jump to my rank");
-    const statisticsLink = board.get(".leaderboard__statistics-link");
+    expect(board.get('a[href="/leaderboard/players/me"]').text()).toBe(
+      "My profile",
+    );
+    const statisticsLink = board.get('a[href="/leaderboard/statistics"]');
     expect(statisticsLink.text()).toBe("My hero statistics");
     expect(statisticsLink.attributes("href")).toBe("/leaderboard/statistics");
     expect(api.getRanking).toHaveBeenCalledTimes(1);
@@ -161,13 +179,11 @@ describe("the unified leaderboard", () => {
     expect(board.text()).toContain("Win rate");
     expect(board.text()).toContain("Last 4 runs");
     expect(board.text()).toContain("Floor 4");
-    expect(board.get('a[href="/leaderboard/players/p-1"]').text()).toBe(
-      "Player 1",
+    expect(board.get('a[href="/profiles/p-1"]').text()).toBe("Player 1");
+    expect(board.get('a[href="/profiles/p-1?heroId=hero-1"]').text()).toBe(
+      "View full run history",
     );
-    expect(
-      board.get('a[href="/leaderboard/players/p-1?heroId=hero-1"]').text(),
-    ).toBe("View full run history");
-    expect(board.get('a[href="/leaderboard/players/me"]').text()).toBe(
+    expect(board.get('table a[href="/leaderboard/players/me"]').text()).toBe(
       "Player 80",
     );
 

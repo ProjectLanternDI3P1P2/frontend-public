@@ -141,6 +141,9 @@ export function apiStub(
   > = {},
 ): LeaderboardApiMock {
   return {
+    getOwnProfileRef: vi
+      .fn<LeaderboardApi["getOwnProfileRef"]>()
+      .mockResolvedValue(null),
     getPlayerProfile: vi
       .fn<LeaderboardApi["getPlayerProfile"]>()
       .mockRejectedValue(new Error("not stubbed")),

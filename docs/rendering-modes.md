@@ -38,9 +38,13 @@ makes the caching strategy part of the decision, not an afterthought.
 | -------------- | ------------------------------------ | ------------------------------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `/leaderboard` | SSR with client-side personalization | Ranking entries change as runs are consolidated. | Visitors get the ranking in the initial HTML. | Request-time rendering keeps each URL page current. Only anonymous table fields enter the HTML and Nuxt payload. | Verify raw HTML for pages 1 and 2, then sign in and open statistics in a browser. |
 
-`/leaderboard/players/:playerId` renders an uncached shell for each dynamic URL.
-Only the signed-in browser fetches the player profile and history. Check that the
-HTML contains no run data and that signing out removes the profile.
+`/profiles/:ref` renders the public roster and history on the server. These
+pages use `no-store` to avoid stale history and withdrawn profiles. The HTML
+and Nuxt payload contain only public fields. Verify a direct anonymous request,
+a filtered URL, a missing player (404) and a service outage (503).
+
+`/leaderboard/players/:playerId` redirects old links with their history filters.
+The `me` alias renders an uncached shell. Only a signed-in browser resolves it.
 
 `/rankings` redirects to `/leaderboard`.
 

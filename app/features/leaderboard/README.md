@@ -14,12 +14,15 @@ Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`
 
 The browser uses `NUXT_PUBLIC_API_GATEWAY_URL` for both public and signed-in requests. Set `NUXT_API_GATEWAY_SERVER_URL` when the browser uses a relative URL or the Nuxt server reaches the Gateway at a different address.
 
-Signed-in players can open a player's name at `/leaderboard/players/{playerId}`.
-The `me` alias opens their own profile. The expanded hero row links to the same
-page with `?heroId=…` and focuses that hero's history. Profiles show all active
-heroes, all-time ranks and 20 completed runs per page, newest first. Changing
-hero or outcome starts at page 1. The floor is the final dungeon floor for the
-party. XP is the sum of recorded combat credits for the selected hero in that run.
+Anyone can follow a player name to `/profiles/{ref}`. Published rankings carry
+`profileRef` for linked heroes. A missing reference leaves the name as text.
+The server reads `GET /api/leaderboard/v1/public/players/{ref}` without a token,
+including when a viewer is signed in. UUID and legacy links redirect to the
+public handle when available. The private **My profile** shortcut resolves
+`me` in the browser and opens the same public view.
 
-The browser calls `GET /api/leaderboard/v1/players/{playerId}/profile` after
-authentication and discards results on navigation or session changes.
+Profiles show active heroes, all-time ranks, XP, wins and bosses. History
+includes 20 runs per page with completion date, outcome, final floor and XP.
+The URL preserves `heroId`, `outcome` and `page`. Changing either filter
+starts at page 1. Unknown or removed profiles return 404. On a service failure,
+the page returns 503 and offers a retry without exposing upstream details.
