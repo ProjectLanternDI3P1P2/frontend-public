@@ -49,6 +49,8 @@ npm run dev
 | `npm run test:e2e`                  | Cypress against a running server               |
 
 `GET /healthz` returns app name, version, commit and build time.
+`public/robots.txt` and `public/sitemap.xml` are static and name the production origin
+(`https://groupe7.diiage.org`): update both if the domain changes or a page becomes indexable.
 
 For the production-build Cypress suite, start `node .output/server/index.mjs`
 with `NUXT_API_GATEWAY_SERVER_URL=http://127.0.0.1:3101`, then run
