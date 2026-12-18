@@ -68,6 +68,27 @@ it("shows heroes and full history without a session and resets pagination when f
   page.unmount();
 });
 
+it("opens a first profile with no heroes or history", () => {
+  const page = mount(PlayerProfileView, {
+    props: {
+      profile: {
+        ...profile,
+        newGamePlusLevel: 0,
+        completedSessionCount: 0,
+        heroes: [],
+        runs: [],
+        totalCount: 0,
+      },
+      query: parseProfileQuery({}),
+      loading: false,
+    },
+  });
+  expect(page.get("h1").text()).toBe("Ari");
+  expect(page.text()).toContain("No active heroes.");
+  expect(page.text()).toContain("No runs recorded yet.");
+  page.unmount();
+});
+
 it("keeps the session and extra response fields out of public requests and HTML", async () => {
   const fetchImpl = vi
     .fn<typeof fetch>()
@@ -104,6 +125,7 @@ it("keeps the session and extra response fields out of public requests and HTML"
   expect(fetchImpl.mock.calls[1]?.[0]).toBe(
     "https://test.invalid/api/leaderboard/v1/players/me/profile?page=2&heroId=hero-1&outcome=victory",
   );
+  expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe("GET");
   expect(fetchImpl.mock.calls[1]?.[1]?.headers).toHaveProperty(
     "Authorization",
     "Bearer signed-in",

@@ -18,6 +18,7 @@ import { publicProfile } from "../profileRules";
 import { RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
+import { GatewayError } from "~/shared/utils/gateway";
 
 const RANKING_HEROES = "leaderboard/heroes";
 
@@ -54,8 +55,18 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
   }
 
   return {
-    getOwnProfile(query, signal) {
-      return getProfile("leaderboard/players/me/profile", query, signal);
+    async getOwnProfile(query, signal) {
+      const path = "leaderboard/players/me/profile";
+      try {
+        return await getProfile(path, query, signal);
+      } catch (error) {
+        if (!(error instanceof GatewayError) || error.status !== 404 || query.heroId) {
+          throw error;
+        }
+      }
+
+      await client.post<{ publicHandle: string }>("player/me/profile", undefined, { signal });
+      return getProfile(path, query, signal);
     },
     getPlayerProfile(reference, query, signal) {
       return getProfile(

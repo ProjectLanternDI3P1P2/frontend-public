@@ -103,6 +103,49 @@ describe("leaderboard in a production build", () => {
     cy.location("search").should("eq", "?outcome=victory");
   });
 
+  it("opens Account on first sign-in without visiting hero statistics", () => {
+    const { token, visit } = rankingSession();
+    let profileExists = false;
+    cy.intercept("GET", "/api/player/v1/me/heroes", { body: [] }).as("roster");
+    cy.intercept("POST", "/api/player/v1/me/profile", (req) => {
+      expect(req.headers.authorization).to.equal(`Bearer ${token}`);
+      profileExists = true;
+      req.reply({ publicHandle: "new-12345678" });
+    }).as("firstVisit");
+    cy.intercept(
+      {
+        method: "GET",
+        pathname: "/api/leaderboard/v1/players/me/profile",
+      },
+      (req) => {
+        expect(req.headers.authorization).to.equal(`Bearer ${token}`);
+        if (!profileExists) {
+          req.reply(404);
+          return;
+        }
+        req.reply({
+          displayName: "New player",
+          publicHandle: "new-12345678",
+          newGamePlusLevel: 0,
+          completedSessionCount: 0,
+          heroes: [],
+          runs: [],
+          page: 1,
+          pageSize: 20,
+          totalCount: 0,
+          isDemo: false,
+        });
+      },
+    );
+    visit("/leaderboard/players/me");
+    cy.wait("@firstVisit");
+    cy.location("pathname").should("eq", "/account");
+    cy.get("h1").should("have.text", "New player");
+    cy.contains("No active heroes.").should("be.visible");
+    cy.contains("No runs recorded yet.").should("be.visible");
+    cy.get("@roster.all").should("have.length", 0);
+  });
+
   it("returns uncached 404 and 503 profile pages", () => {
     for (const [ref, status, title] of [
       ["unknown", 404, "Player not found"],

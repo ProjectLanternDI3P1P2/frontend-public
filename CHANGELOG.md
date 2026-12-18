@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.7.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.6.1...v0.7.0) (2026-12-18)
+
+
+### Added
+
+* **seo:** list the game in the sitemap and stop disallowing /game/ ([b1dfb3f](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b1dfb3f53368cf322ba154a8267f7a7953d01a80))
+* **seo:** serve robots.txt and sitemap.xml from the public site ([d4bf0a0](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d4bf0a006a5da39bf67a4dc014865a31e56aad1e))
+* **seo:** serve robots.txt and sitemap.xml from the public site ([d0ee737](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d0ee737d025fff4f0ec63e456d30b568e969f450))
+
+
+### Fixed
+
+* **profile:** open My profile on first sign-in without a hero ([13d8d9d](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/13d8d9dd75c12760aaa23ed9eddd4f5636e1f46b))
+* **profile:** open My profile on first sign-in without a hero ([95adce8](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/95adce80b59dc8bfbe35b99a02f34f06f7df1dc5))
+
+
+### Changed
+
+* **seo:** serve robots.txt and sitemap.xml as static files ([95e9427](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/95e9427d51d547506a39452e96c7a0ca69fafc1e))
+
 ## [0.6.1](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.6.0...v0.6.1) (2026-12-17)
 
 
