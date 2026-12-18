@@ -70,7 +70,7 @@ async function changeSession() {
           </span>
           <UiButton
             v-if="isAuthenticated"
-            to="/accout"
+            to="/account"
             :variant="ButtonVariant.GHOST"
             :size="ButtonSize.SM"
           >
