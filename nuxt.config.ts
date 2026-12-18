@@ -27,6 +27,7 @@ export default defineNuxtConfig({
     // to serve, indexable, readable before JavaScript runs, and it survives the
     // API Gateway being unavailable.
     "/": { prerender: true },
+    "/account": { prerender: true },
     "/demo": { prerender: true },
     "/demo/actions": { prerender: true },
     "/demo/display": { prerender: true },

@@ -69,6 +69,14 @@ async function changeSession() {
             {{ user.username }}
           </span>
           <UiButton
+            v-if="isAuthenticated"
+            to="/account"
+            :variant="ButtonVariant.GHOST"
+            :size="ButtonSize.SM"
+          >
+            Account
+          </UiButton>
+          <UiButton
             :variant="ButtonVariant.GHOST"
             :size="ButtonSize.SM"
             :disabled="!canSignIn"
