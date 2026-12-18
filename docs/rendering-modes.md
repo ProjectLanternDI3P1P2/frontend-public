@@ -51,6 +51,10 @@ The `me` alias renders an uncached shell. Only a signed-in browser resolves it.
 `/leaderboard/statistics` is prerendered as a page shell. The browser requests
 the hero roster and statistics after Keycloak establishes a session.
 
+`/account` is also prerendered as a shell. Only a signed-in browser fetches the
+player's roster and history from Leaderboard and renders the deletion form for the
+authenticated Player endpoint. No account data is included in the generated HTML.
+
 `/demo` and its child routes intentionally follow the static default: their
 component examples contain no request-specific data and remain usable when the
 API Gateway is unavailable.

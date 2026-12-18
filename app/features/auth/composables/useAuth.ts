@@ -27,5 +27,9 @@ export function useAuth() {
     keycloak.clearToken();
   }
 
-  return { ready, canSignIn, isAuthenticated, user, login, logout };
+  function clearSession() {
+    auth?.keycloak.value?.clearToken();
+  }
+
+  return { ready, canSignIn, isAuthenticated, user, login, logout, clearSession };
 }

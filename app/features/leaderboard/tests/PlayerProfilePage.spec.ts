@@ -100,9 +100,7 @@ it("keeps the session and extra response fields out of public requests and HTML"
         runs: profile.runs.map((run) => ({ ...run, sessionId: "private" })),
       }),
     )
-    .mockResolvedValueOnce(
-      Response.json({ publicHandle: profile.publicHandle }),
-    );
+    .mockResolvedValueOnce(Response.json(profile));
   const api = createLeaderboardApi(
     createGatewayClient({
       baseUrl: "https://test.invalid",
@@ -123,12 +121,11 @@ it("keeps the session and extra response fields out of public requests and HTML"
   expect(fetchImpl.mock.calls[0]?.[1]?.headers).not.toHaveProperty(
     "Authorization",
   );
-  expect(await api.getOwnProfileRef()).toBe("ari-12345678");
+  expect(await api.getOwnProfile(query)).toEqual(profile);
   expect(fetchImpl.mock.calls[1]?.[0]).toBe(
-    "https://test.invalid/api/player/v1/me/profile",
+    "https://test.invalid/api/leaderboard/v1/players/me/profile?page=2&heroId=hero-1&outcome=victory",
   );
-  expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe("POST");
-  expect(fetchImpl.mock.calls[1]?.[1]?.body).toBeUndefined();
+  expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe("GET");
   expect(fetchImpl.mock.calls[1]?.[1]?.headers).toHaveProperty(
     "Authorization",
     "Bearer signed-in",
@@ -149,9 +146,7 @@ it("keeps only supported history filters and stable profile links", () => {
   expect(
     rankingProfilePath({ profileRef: "Alix-12345678", playerId: "me" }),
   ).toBe("/profiles/alix-12345678");
-  expect(rankingProfilePath({ playerId: "me" })).toBe(
-    "/leaderboard/players/me",
-  );
+  expect(rankingProfilePath({ playerId: "me" })).toBeNull();
   expect(rankingProfilePath({ profileRef: null })).toBeNull();
   expect(validProfileRef("00000000-0000-0000-0000-000000000001")).toBe(true);
   for (const ref of ["ME", "..", "a/b", "a".repeat(33), ""])

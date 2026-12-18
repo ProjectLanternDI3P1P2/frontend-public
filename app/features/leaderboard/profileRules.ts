@@ -22,7 +22,6 @@ export function rankingProfilePath(entry: {
   playerId?: RankingEntry["playerId"];
 }): string | null {
   const ref = entry.profileRef ?? entry.playerId;
-  if (ref === "me") return "/leaderboard/players/me";
   return ref && validProfileRef(ref) ? profilePath(ref) : null;
 }
 

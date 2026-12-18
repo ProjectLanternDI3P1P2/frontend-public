@@ -77,47 +77,52 @@ describe("leaderboard in a production build", () => {
       .should("deep.equal", { outcome: "victory", page: "1" });
     cy.location("search").should("eq", "?outcome=victory");
     cy.contains(".runs", "+340 XP").should("be.visible");
+    cy.get("#confirm-account-deletion").should("not.exist");
   });
 
-  it("resolves the private shortcut only in the signed-in browser then loads public history without a token", () => {
+  it("opens the signed-in player's profile and deletion controls from Account", () => {
     const { token, visit } = rankingSession();
-    cy.intercept("POST", "/api/player/v1/me/profile", (req) => {
-      expect(req.headers.authorization).to.equal(`Bearer ${token}`);
-      req.reply({ publicHandle: "gateway-12345678" });
-    }).as("mine");
     cy.intercept(
       {
         method: "GET",
-        pathname: "/api/leaderboard/v1/public/players/gateway-12345678",
+        pathname: "/api/leaderboard/v1/players/me/profile",
       },
       (req) => {
-        expect(req.headers).not.to.have.property("authorization");
+        expect(req.headers.authorization).to.equal(`Bearer ${token}`);
         req.reply({ fixture: "public-profile.json" });
       },
-    ).as("history");
-    visit("/leaderboard/players/me?heroId=ranking-hero");
+    ).as("mine");
+    visit("/");
+    cy.get('header a[href="/account"]').click();
+    cy.location("pathname").should("eq", "/account");
     cy.wait("@mine");
-    cy.wait("@history")
-      .its("request.query.heroId")
-      .should("eq", "ranking-hero");
-    cy.location("pathname").should("eq", "/profiles/gateway-12345678");
     cy.get("h1").should("have.text", "Gateway player");
+    cy.get('label[for="confirm-account-deletion"]').should("be.visible");
+    cy.get("#history-outcome").select("victory");
+    cy.wait("@mine").its("request.query.outcome").should("eq", "victory");
+    cy.location("search").should("eq", "?outcome=victory");
   });
 
-  it("opens My profile on first sign-in without visiting hero statistics", () => {
+  it("opens Account on first sign-in without visiting hero statistics", () => {
     const { token, visit } = rankingSession();
+    let profileExists = false;
     cy.intercept("GET", "/api/player/v1/me/heroes", { body: [] }).as("roster");
     cy.intercept("POST", "/api/player/v1/me/profile", (req) => {
       expect(req.headers.authorization).to.equal(`Bearer ${token}`);
+      profileExists = true;
       req.reply({ publicHandle: "new-12345678" });
     }).as("firstVisit");
     cy.intercept(
       {
         method: "GET",
-        pathname: "/api/leaderboard/v1/public/players/new-12345678",
+        pathname: "/api/leaderboard/v1/players/me/profile",
       },
       (req) => {
-        expect(req.headers).not.to.have.property("authorization");
+        expect(req.headers.authorization).to.equal(`Bearer ${token}`);
+        if (!profileExists) {
+          req.reply(404);
+          return;
+        }
         req.reply({
           displayName: "New player",
           publicHandle: "new-12345678",
@@ -134,7 +139,7 @@ describe("leaderboard in a production build", () => {
     );
     visit("/leaderboard/players/me");
     cy.wait("@firstVisit");
-    cy.location("pathname").should("eq", "/profiles/new-12345678");
+    cy.location("pathname").should("eq", "/account");
     cy.get("h1").should("have.text", "New player");
     cy.contains("No active heroes.").should("be.visible");
     cy.contains("No runs recorded yet.").should("be.visible");

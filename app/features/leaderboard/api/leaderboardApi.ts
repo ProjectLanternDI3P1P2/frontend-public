@@ -8,6 +8,7 @@ import type {
   LeaderboardApi,
   PlayerHero,
   PlayerProfile,
+  ProfileQuery,
   PublicRankingResponse,
   RankingHeroDetail,
   RankingQuery,
@@ -17,6 +18,7 @@ import { publicProfile } from "../profileRules";
 import { RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
+import { GatewayError } from "~/shared/utils/gateway";
 
 const RANKING_HEROES = "leaderboard/heroes";
 
@@ -37,29 +39,41 @@ export function toRankingRequestQuery(
 
 /** Kept framework-free for unit tests; pages go through `useLeaderboardApi()`. */
 export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
+  async function getProfile(
+    path: string,
+    { page, heroId, outcome }: ProfileQuery,
+    signal?: AbortSignal,
+    anonymous = false,
+  ) {
+    return publicProfile(
+      await client.get<PlayerProfile>(path, {
+        ...(anonymous ? { token: null } : {}),
+        query: { page, ...(heroId ? { heroId } : {}), ...(outcome ? { outcome } : {}) },
+        signal,
+      }),
+    );
+  }
+
   return {
-    async getOwnProfileRef(signal) {
-      const { publicHandle } = await client.post<{ publicHandle: string }>(
-        "player/me/profile",
-        undefined,
-        { signal },
-      );
-      return publicHandle;
+    async getOwnProfile(query, signal) {
+      const path = "leaderboard/players/me/profile";
+      try {
+        return await getProfile(path, query, signal);
+      } catch (error) {
+        if (!(error instanceof GatewayError) || error.status !== 404 || query.heroId) {
+          throw error;
+        }
+      }
+
+      await client.post<{ publicHandle: string }>("player/me/profile", undefined, { signal });
+      return getProfile(path, query, signal);
     },
-    async getPlayerProfile(reference, { heroId, outcome, page }, signal) {
-      return publicProfile(
-        await client.get<PlayerProfile>(
-          `leaderboard/public/players/${encodeURIComponent(reference)}`,
-          {
-            token: null,
-            query: {
-              page,
-              ...(heroId ? { heroId } : {}),
-              ...(outcome ? { outcome } : {}),
-            },
-            signal,
-          },
-        ),
+    getPlayerProfile(reference, query, signal) {
+      return getProfile(
+        `leaderboard/public/players/${encodeURIComponent(reference)}`,
+        query,
+        signal,
+        true,
       );
     },
 
