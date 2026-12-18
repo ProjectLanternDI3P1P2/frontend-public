@@ -39,11 +39,12 @@ export function toRankingRequestQuery(
 export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
   return {
     async getOwnProfileRef(signal) {
-      const result = await client.get<{
-        profileRef?: string;
-        publicHandle: string | null;
-      }>("leaderboard/players/me/profile", { signal });
-      return result.profileRef ?? result.publicHandle;
+      const { publicHandle } = await client.post<{ publicHandle: string }>(
+        "player/me/profile",
+        undefined,
+        { signal },
+      );
+      return publicHandle;
     },
     async getPlayerProfile(reference, { heroId, outcome, page }, signal) {
       return publicProfile(
