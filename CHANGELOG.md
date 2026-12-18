@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.7.0...v0.7.1) (2026-12-18)
+
+
+### Fixed
+
+* **player:** modification chemin + secret ([b3c86e7](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b3c86e75536cd3bc36a961ca7918cc1e00b38f75))
+
 ## [0.7.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.6.1...v0.7.0) (2026-12-18)
 
 
