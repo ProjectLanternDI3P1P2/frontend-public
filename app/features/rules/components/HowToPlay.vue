@@ -40,7 +40,7 @@ const STAGES = [
   <section id="how-to-play" class="how-to-play" aria-labelledby="how-title">
     <div class="layout-container">
       <h2 id="how-title" class="how-to-play__title">Four floors down</h2>
-      <ol class="how-to-play__stages" role="list">
+      <ol class="how-to-play__stages">
         <li
           v-for="stage in STAGES"
           :key="stage.title"
@@ -75,6 +75,10 @@ const STAGES = [
 
   // The ladder of the dungeon links the floors.
   &__stages {
+    // Not `none`: Safari would stop announcing the list.
+    list-style-type: "";
+    margin: 0;
+    padding: 0;
     display: grid;
     gap: var(--space-7);
 
