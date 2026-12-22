@@ -57,13 +57,10 @@ const profile = computed<PlayerProfile | null>((previous) =>
   loading.value ? (previous ?? null) : (data.value?.profile ?? null),
 );
 const missing = computed(() => data.value?.code === 404);
-const title = computed(() =>
-  profile.value
-    ? `${profile.value.displayName} — player profile`
-    : missing.value
-      ? "Player not found"
-      : "Player profile unavailable",
-);
+const title = computed(() => {
+  if (profile.value) return `${profile.value.displayName} — player profile`;
+  return missing.value ? "Player not found" : "Player profile unavailable";
+});
 const canonical = computed(
   () =>
     new URL(profilePath(profile.value?.publicHandle || reference), url.origin)
