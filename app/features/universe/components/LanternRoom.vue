@@ -519,7 +519,7 @@ onBeforeUnmount(() => cleanUp?.());
       A small playable room. Use the arrow keys to walk. Stand next to the three
       chests to open them, then walk through the gate to start the game.
     </p>
-    <p class="lantern-room__message" role="status">{{ message }}</p>
+    <p class="lantern-room__message" aria-live="polite" aria-atomic="true">{{ message }}</p>
   </div>
 </template>
 
