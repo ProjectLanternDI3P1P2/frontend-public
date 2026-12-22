@@ -133,18 +133,18 @@ function reset(): void {
 const progress = (movedAt: number, now: number) =>
   reduced ? 1 : Math.min((now - movedAt) / STEP_MS, 1);
 
+/** The row of the hero sheet for a step: down, up, right, left. */
+function facingRow(from: Tile, to: Tile): number {
+  if (to.y > from.y) return 0;
+  if (to.y < from.y) return 1;
+  return to.x > from.x ? 2 : 3;
+}
+
 function stepTo(tile: Tile, now: number): void {
   hero.from = hero.at;
   hero.at = tile;
   hero.movedAt = now;
-  hero.facing =
-    tile.y > hero.from.y
-      ? 0
-      : tile.y < hero.from.y
-        ? 1
-        : tile.x > hero.from.x
-          ? 2
-          : 3;
+  hero.facing = facingRow(hero.from, tile);
 }
 
 function arrive(now: number): void {
