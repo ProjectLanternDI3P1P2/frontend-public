@@ -521,7 +521,7 @@ onBeforeUnmount(() => cleanUp?.());
         inlineSize: `${size.width * scale}px`,
         blockSize: `${size.height * scale}px`,
       }"
-      aria-hidden="true"
+      role="presentation"
       @pointerdown="onPointer"
     />
     <p id="lantern-room-help" class="visually-hidden">
