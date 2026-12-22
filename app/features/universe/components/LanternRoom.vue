@@ -230,6 +230,12 @@ function onKeydown(event: KeyboardEvent): void {
 
 // --- Drawing --------------------------------------------------------------------------
 
+/** The frame of the gate, from closed (0) to raised (4). */
+function gateFrameAt(now: number): number {
+  if (!gateOpen.value) return 0;
+  return reduced ? 4 : Math.min(Math.floor((now - gateOpenedAt) / 160), 4);
+}
+
 function draw(now: number): void {
   const context = canvas.value?.getContext("2d");
   if (!context || !ready) return;
@@ -283,11 +289,7 @@ function draw(now: number): void {
 
   // On the wall.
   const gate = px(room.gate);
-  const gateFrame = gateOpen.value
-    ? reduced
-      ? 4
-      : Math.min(Math.floor((now - gateOpenedAt) / 160), 4)
-    : 0;
+  const gateFrame = gateFrameAt(now);
   BANNERS.forEach((banner, index) => {
     const at = px({ x: room.gate.x + (index ? 2.6 : -3.4), y: -3 });
     put("props", banner, at.x, at.y - 4);
