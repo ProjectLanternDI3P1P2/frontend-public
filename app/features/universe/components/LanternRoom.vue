@@ -88,13 +88,19 @@ function load(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Screen pixels per art pixel, by width of the room. */
+function scaleFor(width: number): number {
+  if (width >= 1800) return 5;
+  if (width >= 1280) return 4;
+  return width >= 640 ? 3 : 2;
+}
+
 /** Fits the room to the element: whole pixels only, so that the art stays crisp. */
 function fit(): void {
   const box = root.value?.getBoundingClientRect();
   if (!box?.width) return;
   const wide = box.width >= 1024;
-  if (wide) scale.value = box.width >= 1800 ? 5 : box.width >= 1280 ? 4 : 3;
-  else scale.value = box.width >= 640 ? 3 : 2;
+  scale.value = scaleFor(box.width);
   size.width = Math.ceil(box.width / scale.value);
   size.height = Math.ceil(box.height / scale.value);
   // On a wide screen the text has the left of the wall, the room the right.
