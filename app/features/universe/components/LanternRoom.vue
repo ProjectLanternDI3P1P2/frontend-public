@@ -366,7 +366,8 @@ function draw(now: number): void {
         heroAt.y - 27,
       ),
   });
-  standing.sort((a, b) => a.depth - b.depth).forEach(({ paint }) => paint());
+  standing.sort((a, b) => a.depth - b.depth);
+  standing.forEach(({ paint }) => paint());
 
   light(context, heroAt, still);
 }
