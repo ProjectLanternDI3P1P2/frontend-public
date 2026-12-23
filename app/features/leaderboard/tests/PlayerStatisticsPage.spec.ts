@@ -84,6 +84,8 @@ it.each([
   ["lobbies_joined", false],
   ["lobbies_joined", true],
   ["dungeons_started", false],
+  ["runs_solo", false],
+  ["runs_in_party", false],
   ["games_completed", false],
   ["dungeons_completed", false],
 ])("displays a reported %s zero (demo %s)", async (key, isDemo) => {
@@ -120,6 +122,30 @@ it.each([
   } finally {
     page.unmount();
   }
+});
+
+it("shows the six all-time counters without inventing complementary statistics", async () => {
+  const api = apiStub();
+  const values = {
+    lobbies_joined: 40,
+    games_completed: 28,
+    dungeons_started: 30,
+    dungeons_completed: 9,
+    runs_solo: 30,
+    runs_in_party: 0,
+  };
+  api.getHeroStatistics.mockResolvedValue(heroStatistics({
+    statistics: Object.entries(values).map(([key, value]) => ({ key, value })),
+  }));
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroStatisticsView, { props: { heroId: "hero-1" } });
+  await flushPromises();
+  expect(view.findAll("[data-statistic]")).toHaveLength(6);
+  expect(view.get(".consolidation-status").text()).toContain("All time");
+  for (const [key, value] of Object.entries(values)) {
+    expect(view.get(`[data-statistic="${key}"] .ui-stat__value`).text()).toBe(String(value));
+  }
+  view.unmount();
 });
 
 it("keeps the previous match visible until the next complete result arrives", async () => {

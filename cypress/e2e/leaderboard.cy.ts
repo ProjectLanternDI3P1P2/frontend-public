@@ -76,7 +76,14 @@ describe("leaderboard in a production build", () => {
       .its("request.query")
       .should("deep.equal", { outcome: "victory", page: "1" });
     cy.location("search").should("eq", "?outcome=victory");
+    cy.get("#history-party").select("group");
+    cy.wait("@profile")
+      .its("request.query")
+      .should("deep.equal", { outcome: "victory", party: "group", page: "1" });
+    cy.location("search").should("eq", "?outcome=victory&party=group");
     cy.contains(".runs", "+340 XP").should("be.visible");
+    cy.contains(".runs", "Group of 3").should("be.visible");
+    cy.contains(".runs a", "Rune").should("have.attr", "href", "/profiles/bea-12345678");
     cy.get("#confirm-account-deletion").should("not.exist");
   });
 

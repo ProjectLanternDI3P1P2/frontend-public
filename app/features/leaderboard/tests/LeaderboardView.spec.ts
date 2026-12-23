@@ -171,6 +171,35 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("reports score coverage for the current publication without recomputing scores", async () => {
+    const api = apiStub();
+    const boss = {
+      key: "bosses_killed",
+      label: "Bosses killed",
+      sortable: false,
+      counted: true,
+      multiplier: 5,
+      covered: false,
+    };
+    const catalogue = [...ranking().catalogue, boss, { ...boss, key: "other", label: "Other", counted: false }];
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard(undefined, ranking({
+      catalogue,
+      consolidatedAt: null,
+      entries: [entry(1, null, { score: 12345 })],
+    }));
+    expect(board.get(".leaderboard__coverage").text()).toBe("Partial score · Unavailable inputs — Bosses killed");
+    expect(board.get(".leaderboard__meta").text()).toContain("Update time unknown");
+    expect(board.get('[data-statistic="score"]').text()).toBe("12,345");
+    api.getRanking.mockResolvedValue(ranking({
+      catalogue: [{ ...boss, covered: true }],
+    }));
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    expect(board.find(".leaderboard__coverage").exists()).toBe(false);
+    board.unmount();
+  });
+
   it("applies filters, sort and refresh to the anonymous query", async () => {
     const api = apiStub();
     useLeaderboardApi.mockReturnValue(api);

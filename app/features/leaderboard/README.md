@@ -4,13 +4,16 @@
 
 The site compares `consolidatedAt` across pages. If another ranking is published while a visitor or a signed-in player is browsing, the requested page stays visible. A notice explains that heroes may have moved between pages. **Back to page 1** starts again with the current ranking and keeps the selected class, period, search and sort.
 
-The API publishes a `catalogue` with each ranking. Only `sortable` keys appear in the selector. The information panel shows the current `counted` statistics and their multipliers. Each row displays the published `score` separately from `totalXp`. When a new counter is sortable, the table uses the catalogue label and the row's `sortValue`. The client preserves the server's ordering and sends shared sort links to the API for validation. A rejected sort returns HTTP 400 and the page offers a return to the default ranking.
+The API publishes a `catalogue` with each ranking. Only `sortable` keys appear in the selector. The information panel shows the current `counted` statistics and their multipliers. Each row displays the published `score` separately from `totalXp`. When a new counter is sortable, the table uses the catalogue label and the row's `sortValue`. A counted component with `covered: false` marks the displayed score as partial and lists the unavailable inputs. The client preserves the server's ordering and sends shared sort links to the API for validation. A rejected sort returns HTTP 400 and the page offers a return to the default ranking.
 
 Once Keycloak establishes a session in the browser, the same table reads `GET /api/leaderboard/v1/heroes` with the access token and the same query. The response highlights the player's heroes and pins their off-page ranks. Hero details load when a row is expanded. Changing or ending the session discards the personal view.
 
 **My Rank** shows the rank, published score and level of each hero in the signed-in response's `me` list, including heroes already on the current page. It uses the order and ranks returned for the current filters and sort. The card shares the table's response and requires no additional requests. It is absent for visitors and for players with no matching hero.
 
-Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page groups recorded values and labels demonstration data.
+Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page shows the all-time scope, consolidation time and demo status. It
+keeps explicit zeroes for all six projected counters (`lobbies_joined`,
+`games_completed`, `dungeons_started`, `dungeons_completed`, `runs_solo`,
+`runs_in_party`). A missing key stays hidden.
 
 The browser uses `NUXT_PUBLIC_API_GATEWAY_URL` for both public and signed-in requests. Set `NUXT_API_GATEWAY_SERVER_URL` when the browser uses a relative URL or the Nuxt server reaches the Gateway at a different address.
 
@@ -29,7 +32,12 @@ If no profile exists on the first visit, the browser calls
 the signed-in profile, even when the player has no heroes or runs.
 
 Profiles show active heroes, all-time ranks, XP, wins and bosses. History
-includes 20 runs per page with completion date, outcome, final floor and XP.
-The URL preserves `heroId`, `outcome` and `page`. Changing either filter
+includes 20 runs per page with completion date, outcome, final floor, XP
+and starting party size. Only teammates with a public handle appear by name.
+The profile and hero detail use `bossesCovered` to distinguish a confirmed
+zero from unavailable boss statistics. Legacy responses with no coverage
+flag show a zero as unknown.
+The URL preserves `heroId`, `outcome`, `party` (`solo` or `group`) and `page`.
+The server filters before pagination. Changing a filter
 starts at page 1. Unknown or removed profiles return 404. On a service failure,
 the page returns 503 and offers a retry without exposing upstream details.

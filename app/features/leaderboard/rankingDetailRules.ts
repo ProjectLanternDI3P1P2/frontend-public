@@ -18,6 +18,13 @@ export function formatNumber(value: number): string {
   return formatCount(Number.isFinite(value) ? value : 0);
 }
 
+/** An uncovered boss counter cannot establish that the hero defeated none. */
+export function formatBossCount(value: number, covered?: boolean): string {
+  if (covered === false) return "Unavailable";
+  if (covered === undefined && value === 0) return "Unknown";
+  return formatNumber(value);
+}
+
 /** Progress inside the level, clamped to 0..100 (whole percent). */
 export function xpPercent(xpIntoLevel: number, xpForNextLevel: number): number {
   if (!Number.isFinite(xpIntoLevel) || !Number.isFinite(xpForNextLevel))

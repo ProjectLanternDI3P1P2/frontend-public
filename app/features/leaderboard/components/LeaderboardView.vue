@@ -9,6 +9,7 @@ import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
 import {
   hasNarrowingFilters,
   pageCount,
+  periodLabel,
   pinnedHeroes,
   podiumEntries,
   rankedCountLabel,
@@ -42,9 +43,15 @@ const status = computed(() =>
 );
 const details = computed(() => (player.value ? personal.ranking.value : null));
 const catalogue = computed(() => ranking.value?.catalogue ?? []);
+const scoreRules = computed(() => catalogue.value.filter((rule) => rule.counted));
+const unavailable = computed(() =>
+  scoreRules.value
+    .filter((rule) => rule.covered === false)
+    .map((rule) => rule.label)
+    .join(", "),
+);
 const scoreFormula = computed(() =>
-  catalogue.value
-    .filter((rule) => rule.counted)
+  scoreRules.value
     .map((rule) =>
       rule.multiplier === 1 ? rule.label : `${rule.label} × ${rule.multiplier}`,
     )
@@ -174,7 +181,7 @@ function reload(): void {
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
         <span v-if="scoreFormula" class="leaderboard__formula">
-          <strong>Score</strong> = {{ scoreFormula }}
+          <strong>{{ unavailable ? "Scoring rules" : "Score" }}</strong> = {{ scoreFormula }}
         </span>
       </p>
     </header>
@@ -190,11 +197,16 @@ function reload(): void {
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
       <p v-if="showTable" class="leaderboard__meta">
+        {{ periodLabel(ranking?.period ?? query.period, seasonLabel) }} ·
         {{ rankedCountLabel(totalCount) }}
         <template v-if="ranking?.consolidatedAt">
           · Updated
           <RankingDateTime :value="ranking.consolidatedAt" />
         </template>
+        <template v-else> · Update time unknown</template>
+        <span v-if="unavailable" class="leaderboard__coverage">
+          Partial score · Unavailable inputs — {{ unavailable }}
+        </span>
       </p>
       <div class="leaderboard__actions">
         <UiButton
@@ -328,6 +340,12 @@ function reload(): void {
   &__formula {
     display: block;
     margin-block-start: var(--space-2);
+  }
+
+  &__coverage {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--color-text-highlight);
   }
 
   &__actions {

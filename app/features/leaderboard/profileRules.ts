@@ -3,6 +3,7 @@ import {
   type PlayerProfile,
   type ProfileQuery,
   type RankingEntry,
+  type RankingRun,
 } from "./types";
 
 export function validProfileRef(value: string): boolean {
@@ -32,17 +33,46 @@ export function parseProfileQuery(raw: Record<string, unknown>): ProfileQuery {
       typeof raw.heroId === "string" && raw.heroId.length <= 128
         ? raw.heroId
         : "",
+    party: raw.party === "solo" || raw.party === "group" ? raw.party : "",
     outcome:
       Object.values(RunOutcome).find((item) => item === raw.outcome) ?? "",
     page: Number.isInteger(page) && page > 0 && page <= 2147483647 ? page : 1,
   };
 }
 
-export function profileQueryParams({ heroId, outcome, page }: ProfileQuery) {
+export function profileQueryParams({ heroId, outcome, party, page }: ProfileQuery) {
   return {
     ...(heroId ? { heroId } : {}),
     ...(outcome ? { outcome } : {}),
+    ...(party ? { party } : {}),
     ...(page > 1 ? { page: String(page) } : {}),
+  };
+}
+
+// Only public handles identify teammates. Never promote legacy player IDs to links.
+export function publicRun({
+  heroId,
+  outcome,
+  finalFloor,
+  xp,
+  endedAt,
+  partySize,
+  teammates,
+}: RankingRun): RankingRun {
+  return {
+    heroId,
+    outcome,
+    finalFloor,
+    xp,
+    endedAt,
+    partySize,
+    teammates: teammates
+      ?.filter(({ publicHandle }) =>
+        typeof publicHandle === "string" &&
+        publicHandle.length <= 32 &&
+        validProfileRef(publicHandle),
+      )
+      .map(({ heroName, publicHandle }) => ({ heroName, publicHandle })),
   };
 }
 
@@ -50,6 +80,7 @@ export function profileQueryParams({ heroId, outcome, page }: ProfileQuery) {
 export function publicProfile(raw: PlayerProfile): PlayerProfile {
   return {
     displayName: raw.displayName,
+    bossesCovered: raw.bossesCovered,
     publicHandle: raw.publicHandle,
     newGamePlusLevel: raw.newGamePlusLevel,
     completedSessionCount: raw.completedSessionCount,
@@ -80,12 +111,6 @@ export function publicProfile(raw: PlayerProfile): PlayerProfile {
         bossesDefeated,
       }),
     ),
-    runs: raw.runs.map(({ heroId, outcome, finalFloor, xp, endedAt }) => ({
-      heroId,
-      outcome,
-      finalFloor,
-      xp,
-      endedAt,
-    })),
+    runs: raw.runs.map(publicRun),
   };
 }

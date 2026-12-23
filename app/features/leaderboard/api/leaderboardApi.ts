@@ -14,7 +14,7 @@ import type {
   RankingQuery,
   RankingResponse,
 } from "../types";
-import { publicProfile } from "../profileRules";
+import { publicProfile, publicRun } from "../profileRules";
 import { RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
@@ -41,14 +41,19 @@ export function toRankingRequestQuery(
 export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
   async function getProfile(
     path: string,
-    { page, heroId, outcome }: ProfileQuery,
+    { page, heroId, outcome, party }: ProfileQuery,
     signal?: AbortSignal,
     anonymous = false,
   ) {
     return publicProfile(
       await client.get<PlayerProfile>(path, {
         ...(anonymous ? { token: null } : {}),
-        query: { page, ...(heroId ? { heroId } : {}), ...(outcome ? { outcome } : {}) },
+        query: {
+          page,
+          ...(heroId ? { heroId } : {}),
+          ...(outcome ? { outcome } : {}),
+          ...(party ? { party } : {}),
+        },
         signal,
       }),
     );
@@ -102,14 +107,15 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       });
     },
 
-    getRankingHeroDetail(
+    async getRankingHeroDetail(
       heroId: string,
       signal?: AbortSignal,
     ): Promise<RankingHeroDetail> {
-      return client.get<RankingHeroDetail>(
+      const detail = await client.get<RankingHeroDetail>(
         `${RANKING_HEROES}/${encodeURIComponent(heroId)}`,
         { signal },
       );
+      return { ...detail, lastRuns: detail.lastRuns.map(publicRun) };
     },
 
     async getPublicRanking(

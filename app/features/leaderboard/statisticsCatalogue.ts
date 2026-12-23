@@ -24,22 +24,38 @@ export const STATISTICS_CATALOGUE: readonly StatisticDefinition[] = [
   },
   {
     key: "games_completed",
+    showWhenZero: true,
     label: "Games completed",
     category: StatisticCategory.GAMES,
   },
   {
     key: "lobbies_joined",
+    showWhenZero: true,
     label: "Lobbies joined",
     category: StatisticCategory.GAMES,
   },
   // dungeon.*
   {
     key: "dungeons_started",
+    showWhenZero: true,
     label: "Dungeons started",
     category: StatisticCategory.DUNGEON,
   },
   {
+    key: "runs_solo",
+    showWhenZero: true,
+    label: "Solo runs",
+    category: StatisticCategory.DUNGEON,
+  },
+  {
+    key: "runs_in_party",
+    showWhenZero: true,
+    label: "Group runs",
+    category: StatisticCategory.DUNGEON,
+  },
+  {
     key: "dungeons_completed",
+    showWhenZero: true,
     label: "Dungeons won",
     category: StatisticCategory.DUNGEON,
   },

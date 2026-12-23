@@ -25,6 +25,7 @@ const absoluteDate = computed(() =>
 
 <template>
   <p class="consolidation-status">
+    <span>All time</span>
     <time
       v-if="consolidationDate"
       class="consolidation-status__age"

@@ -12,7 +12,7 @@ export interface HeroStatisticsResponse {
   isConsolidating: boolean;
   /** True when these values were seeded for local development. */
   isDemo?: boolean;
-  /** Missing keys mean 0. */
+  /** Only explicitly reported counters are safe to display, including zero. */
   statistics: HeroStatisticValue[];
 }
 
@@ -45,6 +45,8 @@ export interface RankingStatistic {
   sortable: boolean;
   counted: boolean;
   multiplier: number;
+  /** Earlier catalogues did not report coverage. */
+  covered?: boolean;
 }
 
 export enum RankingStatus {
@@ -124,7 +126,15 @@ export interface RankingResponse {
   me: RankingEntry[]; // tous les héros du joueur courant correspondant aux filtres (peut être vide)
 }
 
+export interface RunTeammate {
+  heroName: string;
+  publicHandle: string;
+}
+
 export interface RankingRun {
+  /** Initial roster size, including heroes who left. Older responses omit it. */
+  partySize?: number;
+  teammates?: RunTeammate[];
   outcome: RunOutcome;
   heroId: string;
   finalFloor: number;
@@ -141,6 +151,7 @@ export interface RankingHeroDetail {
   createdAt: string;
   xpIntoLevel: number;
   xpForNextLevel: number;
+  bossesCovered?: boolean;
   lastRuns: RankingRun[]; // au plus 4, le plus récent d'abord
   bossesDefeated: number;
   deepestFloor: number;
@@ -177,6 +188,7 @@ export interface ProfileHero {
 }
 
 export interface PlayerProfile {
+  bossesCovered?: boolean;
   displayName: string;
   publicHandle: string | null;
   newGamePlusLevel: number;
@@ -190,6 +202,7 @@ export interface PlayerProfile {
 }
 
 export interface ProfileQuery {
+  party: "" | "solo" | "group";
   heroId: string;
   outcome: RunOutcome | "";
   page: number;
@@ -234,6 +247,7 @@ export interface StatisticDefinition {
   key: string;
   label: string;
   category: StatisticCategory;
+  showWhenZero?: boolean;
 }
 
 /** A catalogue statistic with its cumulated value, ready to display. */
