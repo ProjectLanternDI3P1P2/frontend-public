@@ -4,6 +4,7 @@ import { computed, useId } from "vue";
 import { useRankingHeroDetail } from "../composables/useRankingHeroDetail";
 import { formatRelativeTime, formatWinRate } from "../leaderboardRules";
 import {
+  formatBossCount,
   formatDate,
   formatNumber,
   formatXpGain,
@@ -13,6 +14,7 @@ import {
   xpPercent,
 } from "../rankingDetailRules";
 import { LoadStatus, RunOutcome, type RankingEntry } from "../types";
+import RunParty from "./RunParty.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import UiProgressBar from "~/shared/ui/UiProgressBar.vue";
@@ -77,9 +79,10 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         <div class="ranking-row-detail__fact">
           <dt>Created</dt>
           <dd>
-            <time :datetime="detail.createdAt">{{
+            <time v-if="detail.createdAt" :datetime="detail.createdAt">{{
               formatDate(detail.createdAt)
             }}</time>
+            <span v-else>Unavailable</span>
           </dd>
         </div>
       </dl>
@@ -114,6 +117,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
                   :size="BadgeSize.SM"
                   >{{ RUN_OUTCOME_LABELS[run.outcome] ?? run.outcome }}</UiBadge
                 >
+                <RunParty :run="run" />
                 <span>Floor {{ run.finalFloor }}</span>
                 <span>{{ formatXpGain(run.xp) }}</span>
                 <time
@@ -135,7 +139,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         <div class="ranking-row-detail__stats">
           <UiStat
             label="Bosses defeated"
-            :value="formatNumber(detail.bossesDefeated)"
+            :value="formatBossCount(detail.bossesDefeated, detail.bossesCovered)"
           />
           <UiStat
             label="Deepest floor"

@@ -56,10 +56,14 @@ function mountBoard(
 afterEach(() => vi.resetAllMocks());
 
 describe("the unified leaderboard", () => {
-  it("explains the displayed comparison and distinguishes new heroes from missing history", async () => {
+  it.each([
+    [RankingPeriod.ALL_TIME, "the previous all-time publication"],
+    [RankingPeriod.WEEK, "the previous publication for this week"],
+    [RankingPeriod.SEASON, "the previous publication for this season"],
+  ] as const)("explains the %s comparison and distinguishes new heroes from missing history", async (period, reference) => {
     useLeaderboardApi.mockReturnValue(apiStub());
     const board = mountBoard(
-      { ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK },
+      { ...DEFAULT_RANKING_STATE, period },
       {
         ...ranking({
           entries: [
@@ -69,18 +73,44 @@ describe("the unified leaderboard", () => {
           ],
           totalCount: 3,
         }),
-        period: RankingPeriod.WEEK,
+        period,
       },
     );
     const trends = board.findAll(".ranking-trend");
     expect(trends.map((trend) => trend.text())).toEqual(["▲ 3", "NEW", "—"]);
-    expect(trends[0]?.attributes("title")).toContain("the end of last week");
+    expect(trends[0]?.attributes("title")).toContain(reference);
     expect(trends[2]?.attributes("title")).toBe(
       "No previous ranking available",
     );
 
-    await board.get("select#ranking-period").setValue(RankingPeriod.SEASON);
-    expect(trends[0]?.attributes("title")).toContain("the end of last week");
+    expect(board.get(".ranking-trend + .visually-hidden").text()).toContain(reference);
+    board.unmount();
+  });
+
+  it("shows boundaries and coverage even for an unpublished week", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const periodInfo = {
+      kind: RankingPeriod.WEEK,
+      startAt: "2026-03-23T00:00:00Z",
+      endAt: "2026-03-30T00:00:00Z",
+      complete: false,
+    };
+    const board = mountBoard({ ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK },
+      { ...ranking({ periodInfo, entries: [], totalCount: 0 }), period: RankingPeriod.WEEK });
+    expect(board.get(".leaderboard__meta").text()).toContain("Partial period coverage");
+    const dates = board.findAll(".leaderboard__window time");
+    expect(dates.map((date) => date.attributes("datetime"))).toEqual([periodInfo.startAt, periodInfo.endAt]);
+    expect(board.text()).toContain("No heroes are ranked for this period yet.");
+    board.unmount();
+  });
+
+  it("hides lifetime rows while the next period is loading", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard();
+    expect(board.text()).toContain("Hero 1");
+    await board.get("select#ranking-period").setValue(RankingPeriod.WEEK);
+    await flushPromises();
+    expect(board.text()).not.toContain("Hero 1");
     board.unmount();
   });
 
@@ -171,6 +201,35 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("reports score coverage for the current publication without recomputing scores", async () => {
+    const api = apiStub();
+    const boss = {
+      key: "bosses_killed",
+      label: "Bosses killed",
+      sortable: false,
+      counted: true,
+      multiplier: 5,
+      covered: false,
+    };
+    const catalogue = [...ranking().catalogue, boss, { ...boss, key: "other", label: "Other", counted: false }];
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard(undefined, ranking({
+      catalogue,
+      consolidatedAt: null,
+      entries: [entry(1, null, { score: 12345 })],
+    }));
+    expect(board.get(".leaderboard__coverage").text()).toBe("Partial score · Unavailable inputs — Bosses killed");
+    expect(board.get(".leaderboard__meta").text()).toContain("Update time unknown");
+    expect(board.get('[data-statistic="score"]').text()).toBe("12,345");
+    api.getRanking.mockResolvedValue(ranking({
+      catalogue: [{ ...boss, covered: true }],
+    }));
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    expect(board.find(".leaderboard__coverage").exists()).toBe(false);
+    board.unmount();
+  });
+
   it("applies filters, sort and refresh to the anonymous query", async () => {
     const api = apiStub();
     useLeaderboardApi.mockReturnValue(api);
@@ -250,6 +309,30 @@ describe("the unified leaderboard", () => {
     expect(board.text()).not.toContain("My ranked hero");
     expect(board.text()).toContain("Hero 1");
     expect(api.getRanking).toHaveBeenCalledTimes(1);
+    board.unmount();
+  });
+
+  it.each([
+    { isDemo: false, createdAt: null },
+    { isDemo: true, createdAt: "2026-03-04T10:00:00Z" },
+  ])("shows only a recorded creation date (demo $isDemo)", async (detail) => {
+    const api = apiStub();
+    api.getRankingHeroDetail.mockResolvedValue(heroDetail(detail));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    await board.get("button[data-hero-id='hero-1']").trigger("click");
+    await flushPromises();
+
+    const facts = board.get(".ranking-row-detail__facts");
+    if (detail.createdAt) {
+      expect(facts.get("time").attributes("datetime")).toBe(detail.createdAt);
+      expect(board.get(".ranking-row-detail__subtitle").text()).toContain("Demo");
+    } else {
+      expect(facts.text()).toContain("CreatedUnavailable");
+      expect(facts.find("time").exists()).toBe(false);
+    }
     board.unmount();
   });
 

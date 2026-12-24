@@ -49,7 +49,7 @@ The `me` alias renders an uncached shell. Only a signed-in browser resolves it.
 `/rankings` redirects to `/leaderboard`.
 
 `/leaderboard/statistics` is prerendered as a page shell. The browser requests
-the hero roster and statistics after Keycloak establishes a session.
+the hero roster, statistics and achievements after Keycloak establishes a session.
 
 `/account` is also prerendered as a shell. Only a signed-in browser fetches the
 player's roster and history from Leaderboard and renders the deletion form for the

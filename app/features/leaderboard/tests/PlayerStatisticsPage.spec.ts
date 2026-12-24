@@ -53,6 +53,7 @@ it("loads the selected hero on the statistics page only while signed in", async 
     expect(page.text()).toContain("Sign in to view your heroes");
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
 
+    expect(api.getHeroAchievements).not.toHaveBeenCalled();
     user.value = { id: "player-1", username: "demo" };
     await flushPromises();
     expect(api.listPlayerHeroes).toHaveBeenCalledOnce();
@@ -62,6 +63,8 @@ it("loads the selected hero on the statistics page only while signed in", async 
       expect.anything(),
     );
 
+    expect(api.getHeroAchievements).toHaveBeenCalledWith("selected", expect.anything());
+    const firstRequest = api.getHeroAchievements.mock.calls[0]?.[1];
     await page.get("select#statistics-hero").setValue("first");
     await flushPromises();
     expect(api.getHeroStatistics).toHaveBeenLastCalledWith(
@@ -71,8 +74,13 @@ it("loads the selected hero on the statistics page only while signed in", async 
     );
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(true);
 
+    expect(firstRequest?.aborted).toBe(true);
+    expect(api.getHeroAchievements).toHaveBeenLastCalledWith("first", expect.anything());
+    const secondRequest = api.getHeroAchievements.mock.calls[1]?.[1];
     user.value = null;
     await flushPromises();
+    expect(secondRequest?.aborted).toBe(true);
+    expect(page.find(".achievements").exists()).toBe(false);
     expect(page.find("#statistics-hero").exists()).toBe(false);
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(false);
   } finally {
@@ -84,6 +92,8 @@ it.each([
   ["lobbies_joined", false],
   ["lobbies_joined", true],
   ["dungeons_started", false],
+  ["runs_solo", false],
+  ["runs_in_party", false],
   ["games_completed", false],
   ["dungeons_completed", false],
 ])("displays a reported %s zero (demo %s)", async (key, isDemo) => {
@@ -120,6 +130,30 @@ it.each([
   } finally {
     page.unmount();
   }
+});
+
+it("shows the six all-time counters without inventing complementary statistics", async () => {
+  const api = apiStub();
+  const values = {
+    lobbies_joined: 40,
+    games_completed: 28,
+    dungeons_started: 30,
+    dungeons_completed: 9,
+    runs_solo: 30,
+    runs_in_party: 0,
+  };
+  api.getHeroStatistics.mockResolvedValue(heroStatistics({
+    statistics: Object.entries(values).map(([key, value]) => ({ key, value })),
+  }));
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroStatisticsView, { props: { heroId: "hero-1" } });
+  await flushPromises();
+  expect(view.findAll("[data-statistic]")).toHaveLength(6);
+  expect(view.get(".consolidation-status").text()).toContain("All time");
+  for (const [key, value] of Object.entries(values)) {
+    expect(view.get(`[data-statistic="${key}"] .ui-stat__value`).text()).toBe(String(value));
+  }
+  view.unmount();
 });
 
 it("keeps the previous match visible until the next complete result arrives", async () => {

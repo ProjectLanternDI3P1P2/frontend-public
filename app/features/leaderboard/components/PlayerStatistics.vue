@@ -4,6 +4,7 @@ import UiSelect from "~/shared/ui/UiSelect.vue";
 import { useLeaderboardApi } from "../api/leaderboardApi";
 import { describeLoadError } from "../composables/loadError";
 import { LoadStatus, type PlayerHero } from "../types";
+import HeroAchievements from "./HeroAchievements.vue";
 import HeroStatisticsView from "./HeroStatisticsView.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 
@@ -58,6 +59,10 @@ onScopeDispose(() => controller.abort());
         :options="options"
       />
       <HeroStatisticsView :key="selectedHeroId" :hero-id="selectedHeroId" />
+      <HeroAchievements
+        :key="`achievements-${selectedHeroId}`"
+        :hero-id="selectedHeroId"
+      />
     </template>
   </div>
 </template>
