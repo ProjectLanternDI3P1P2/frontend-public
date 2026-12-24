@@ -4,6 +4,7 @@
  * The backend owns the hero ranking contract at `/api/leaderboard/v1`.
  */
 import type {
+  HeroAchievementsResponse,
   HeroStatisticsResponse,
   LeaderboardApi,
   PlayerHero,
@@ -15,12 +16,21 @@ import type {
   RankingResponse,
 } from "../types";
 import { publicProfile, publicRun } from "../profileRules";
-import { RankingSort } from "../types";
+import { RankingPeriod, RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
 import { GatewayError } from "~/shared/utils/gateway";
 
 const RANKING_HEROES = "leaderboard/heroes";
+
+// During a rolling upgrade, an older server may answer every filter with lifetime rows.
+function checkPeriod(
+  requested: RankingPeriod,
+  response: RankingResponse | PublicRankingResponse,
+) {
+  if ((response.periodInfo?.kind ?? RankingPeriod.ALL_TIME) !== requested)
+    throw new Error("Ranking period unavailable");
+}
 
 /** `class` is left out for "all classes" (`null`), `search` when blank. */
 export function toRankingRequestQuery(
@@ -65,12 +75,20 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       try {
         return await getProfile(path, query, signal);
       } catch (error) {
-        if (!(error instanceof GatewayError) || error.status !== 404 || query.heroId) {
+        if (
+          !(error instanceof GatewayError) ||
+          error.status !== 404 ||
+          query.heroId
+        ) {
           throw error;
         }
       }
 
-      await client.post<{ publicHandle: string }>("player/me/profile", undefined, { signal });
+      await client.post<{ publicHandle: string }>(
+        "player/me/profile",
+        undefined,
+        { signal },
+      );
       return getProfile(path, query, signal);
     },
     getPlayerProfile(reference, query, signal) {
@@ -86,6 +104,41 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       return client.get<PlayerHero[]>("player/me/heroes", { signal });
     },
 
+    async getHeroAchievements(heroId, signal) {
+      const { items, asOf } = await client.get<HeroAchievementsResponse>(
+        `leaderboard/players/me/heroes/${encodeURIComponent(heroId)}/achievements`,
+        { signal, cache: "no-store" },
+      );
+      return {
+        asOf,
+        items: items.map(
+          ({
+            achievementId,
+            version,
+            label,
+            statKey,
+            target,
+            value,
+            complete,
+            grantedAt,
+            retired,
+            unlockRate,
+          }) => ({
+            achievementId,
+            version,
+            label,
+            statKey,
+            target,
+            value,
+            complete,
+            grantedAt,
+            retired,
+            unlockRate,
+          }),
+        ),
+      };
+    },
+
     getHeroStatistics(
       playerId: string,
       heroId: string,
@@ -97,14 +150,17 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       );
     },
 
-    getRanking(
+    async getRanking(
       query: RankingQuery,
       signal?: AbortSignal,
     ): Promise<RankingResponse> {
-      return client.get<RankingResponse>(RANKING_HEROES, {
+      const ranking = await client.get<RankingResponse>(RANKING_HEROES, {
         query: toRankingRequestQuery(query),
         signal,
+        cache: "no-store",
       });
+      checkPeriod(query.period, ranking);
+      return ranking;
     },
 
     async getRankingHeroDetail(
@@ -122,12 +178,31 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       query: RankingQuery,
       signal?: AbortSignal,
     ): Promise<PublicRankingResponse> {
-      const { catalogue, consolidatedAt, season, totalCount, entries } =
-        await client.get<PublicRankingResponse>("leaderboard/public", {
+      const ranking = await client.get<PublicRankingResponse>(
+        "leaderboard/public",
+        {
           query: toRankingRequestQuery(query),
           signal,
-        });
+        },
+      );
+      checkPeriod(query.period, ranking);
+      const {
+        catalogue,
+        consolidatedAt,
+        season,
+        totalCount,
+        entries,
+        periodInfo,
+      } = ranking;
       return {
+        ...(periodInfo && {
+          periodInfo: {
+            kind: periodInfo.kind,
+            startAt: periodInfo.startAt,
+            endAt: periodInfo.endAt,
+            complete: periodInfo.complete,
+          },
+        }),
         catalogue,
         consolidatedAt,
         season,

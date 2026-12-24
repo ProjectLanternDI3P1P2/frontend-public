@@ -15,7 +15,7 @@ import {
   rankedCountLabel,
   withChange,
 } from "../rankingViewRules";
-import { LoadStatus } from "../types";
+import { LoadStatus, RankingPeriod } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import LeaderboardPodium from "./LeaderboardPodium.vue";
 import LeaderboardTable from "./LeaderboardTable.vue";
@@ -73,8 +73,12 @@ const seasonLabel = computed(
 const totalCount = computed(() => ranking.value?.totalCount ?? 0);
 const loading = computed(() => status.value === LoadStatus.LOADING);
 const showRanking = computed(
-  () => !!ranking.value && status.value !== LoadStatus.ERROR,
+  () =>
+    !!ranking.value &&
+    (ranking.value.period ?? ranking.value.periodInfo?.kind ?? RankingPeriod.ALL_TIME) === query.value.period &&
+    status.value !== LoadStatus.ERROR,
 );
+const periodInfo = computed(() => showRanking.value ? ranking.value?.periodInfo : undefined);
 const showTable = computed(() => showRanking.value && entries.value.length > 0);
 const table = ref<InstanceType<typeof LeaderboardTable> | null>(null);
 const steps = ref<InstanceType<typeof LeaderboardPodium> | null>(null);
@@ -196,7 +200,7 @@ function reload(): void {
     <MyRank v-if="showRanking && me.length" :heroes="me" :aria-busy="loading" />
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
-      <p v-if="showTable" class="leaderboard__meta">
+      <p v-if="showTable || periodInfo" class="leaderboard__meta">
         {{ periodLabel(ranking?.period ?? query.period, seasonLabel) }} ·
         {{ rankedCountLabel(totalCount) }}
         <template v-if="ranking?.consolidatedAt">
@@ -204,6 +208,15 @@ function reload(): void {
           <RankingDateTime :value="ranking.consolidatedAt" />
         </template>
         <template v-else> · Update time unknown</template>
+        <span v-if="periodInfo?.startAt" class="leaderboard__window">
+          From <RankingDateTime :value="periodInfo.startAt" />
+          <template v-if="periodInfo.endAt">
+            until <RankingDateTime :value="periodInfo.endAt" /> (exclusive)
+          </template>
+        </span>
+        <span v-if="periodInfo?.complete === false" class="leaderboard__coverage">
+          Partial period coverage
+        </span>
         <span v-if="unavailable" class="leaderboard__coverage">
           Partial score · Unavailable inputs — {{ unavailable }}
         </span>
@@ -230,7 +243,7 @@ function reload(): void {
     </div>
 
     <LeaderboardLoadState
-      :loading="loading && !ranking"
+      :loading="loading && !showRanking"
       loading-label="Loading leaderboard…"
       :failed="status === LoadStatus.ERROR"
       :error="
@@ -340,6 +353,10 @@ function reload(): void {
   &__formula {
     display: block;
     margin-block-start: var(--space-2);
+  }
+
+  &__window {
+    display: block;
   }
 
   &__coverage {

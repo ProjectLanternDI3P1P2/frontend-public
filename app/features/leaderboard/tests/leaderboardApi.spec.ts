@@ -49,10 +49,17 @@ describe("leaderboard API", () => {
         isNew: true,
       });
       const { season, consolidatedAt, catalogue } = ranking();
+      const periodInfo = {
+        kind: RankingPeriod.WEEK,
+        startAt: "2026-03-23T00:00:00Z",
+        endAt: "2026-03-30T00:00:00Z",
+        complete: true,
+      };
       const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
         Response.json({
           catalogue,
           season,
+          periodInfo: { ...periodInfo, privateEvidence: "private" },
           consolidatedAt,
           totalCount: 92,
           page: 2,
@@ -90,6 +97,7 @@ describe("leaderboard API", () => {
       expect(result).toEqual({
         catalogue,
         season,
+        periodInfo,
         consolidatedAt,
         totalCount: 92,
         page: 2,
@@ -112,4 +120,50 @@ describe("leaderboard API", () => {
       });
     },
   );
+});
+
+it.each(["getRanking", "getPublicRanking"] as const)(
+  "rejects an unconfirmed week from %s",
+  async (method) => {
+    const api = createLeaderboardApi(
+      createGatewayClient({
+        baseUrl: "/",
+        apiVersion: "v1",
+        fetchImpl: async () => Response.json(ranking()),
+      }),
+    );
+    await expect(
+      api[method]({ ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK }),
+    ).rejects.toThrow("Ranking period unavailable");
+  },
+);
+
+it("limits achievement data to the authenticated hero and strips private fields", async () => {
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      evidenceId: "private",
+      asOf: null,
+      items: [{ label: "Welcome", evidence: "private", playerId: "private" }],
+    }),
+  );
+  const api = createLeaderboardApi(
+    createGatewayClient({
+      baseUrl: "/",
+      apiVersion: "v1",
+      getToken: () => "session",
+      fetchImpl,
+    }),
+  );
+  const signal = new AbortController().signal;
+  const result = await api.getHeroAchievements("hero/one", signal);
+  expect(fetchImpl).toHaveBeenCalledWith(
+    "/api/leaderboard/v1/players/me/heroes/hero%2Fone/achievements",
+    expect.objectContaining({
+      signal,
+      cache: "no-store",
+      headers: expect.objectContaining({ Authorization: "Bearer session" }),
+    }),
+  );
+  expect(result.items[0]?.label).toBe("Welcome");
+  expect(JSON.stringify(result)).not.toContain("private");
 });

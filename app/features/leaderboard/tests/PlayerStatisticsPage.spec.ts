@@ -53,6 +53,7 @@ it("loads the selected hero on the statistics page only while signed in", async 
     expect(page.text()).toContain("Sign in to view your heroes");
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
 
+    expect(api.getHeroAchievements).not.toHaveBeenCalled();
     user.value = { id: "player-1", username: "demo" };
     await flushPromises();
     expect(api.listPlayerHeroes).toHaveBeenCalledOnce();
@@ -62,6 +63,8 @@ it("loads the selected hero on the statistics page only while signed in", async 
       expect.anything(),
     );
 
+    expect(api.getHeroAchievements).toHaveBeenCalledWith("selected", expect.anything());
+    const firstRequest = api.getHeroAchievements.mock.calls[0]?.[1];
     await page.get("select#statistics-hero").setValue("first");
     await flushPromises();
     expect(api.getHeroStatistics).toHaveBeenLastCalledWith(
@@ -71,8 +74,13 @@ it("loads the selected hero on the statistics page only while signed in", async 
     );
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(true);
 
+    expect(firstRequest?.aborted).toBe(true);
+    expect(api.getHeroAchievements).toHaveBeenLastCalledWith("first", expect.anything());
+    const secondRequest = api.getHeroAchievements.mock.calls[1]?.[1];
     user.value = null;
     await flushPromises();
+    expect(secondRequest?.aborted).toBe(true);
+    expect(page.find(".achievements").exists()).toBe(false);
     expect(page.find("#statistics-hero").exists()).toBe(false);
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(false);
   } finally {

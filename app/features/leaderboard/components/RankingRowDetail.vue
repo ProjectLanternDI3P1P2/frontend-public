@@ -79,9 +79,10 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         <div class="ranking-row-detail__fact">
           <dt>Created</dt>
           <dd>
-            <time :datetime="detail.createdAt">{{
+            <time v-if="detail.createdAt" :datetime="detail.createdAt">{{
               formatDate(detail.createdAt)
             }}</time>
+            <span v-else>Unavailable</span>
           </dd>
         </div>
       </dl>
