@@ -97,3 +97,29 @@ it("recovers independently and hides technical failure details", async () => {
   expect(api.getHeroStatistics).not.toHaveBeenCalled();
   view.unmount();
 });
+
+it("explains specialised conditions while keeping unpublished statistic keys private", async () => {
+  const api = apiStub();
+  api.getHeroAchievements.mockResolvedValue({
+    asOf,
+    items: [
+      { ...goal, statKey: "podium_finishes", target: 1 },
+      {
+        ...goal,
+        achievementId: "second",
+        statKey: "wins_with_same_teammate",
+        target: 5,
+      },
+      { ...goal, achievementId: "future", statKey: "underlying_private_field" },
+    ],
+  });
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroAchievements, { props: { heroId: "selected" } });
+  await flushPromises();
+  expect(view.text()).toContain(
+    "Global top-three finishes at season end · Reach 1",
+  );
+  expect(view.text()).toContain("Wins with the same teammate · Reach 5");
+  expect(view.text()).not.toContain("underlying_private_field");
+  view.unmount();
+});

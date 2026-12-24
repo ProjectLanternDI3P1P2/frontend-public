@@ -13,13 +13,29 @@ const api = useLeaderboardApi({ authenticated: true });
 const result = ref<HeroAchievementsResponse>();
 const failed = ref(false);
 const controller = new AbortController();
-const statistics = new Map(
-  STATISTICS_CATALOGUE.map(({ key, label }) => [key, label]),
-);
-statistics.set("total-xp", "Total XP");
-statistics.set("level", "Level");
-statistics.set("bosses_killed", "Bosses killed");
-statistics.set("secondary_bosses_killed", "Secondary bosses killed");
+const statistics = new Map<string, string>([
+  ...STATISTICS_CATALOGUE.map(({ key, label }) => [key, label] as const),
+  ["total-xp", "Total XP"],
+  ["level", "Level"],
+  ["max_levels_per_award", "Levels gained from one XP award"],
+  ["best_run_xp", "XP earned in one run"],
+  ["best_win_streak", "Consecutive dungeon wins"],
+  ["recovery_wins", "Wins immediately after a defeat"],
+  ["solo_wins", "Solo dungeon wins"],
+  ["party_wins", "Group dungeon wins"],
+  ["full_party_wins", "Group wins with everyone standing"],
+  ["last_survivor_wins", "Wins as the last survivor"],
+  ["winning_teammates", "Different teammates you have won with"],
+  ["wins_with_same_teammate", "Wins with the same teammate"],
+  ["hosted_wins", "Wins as the party host"],
+  ["highest_difficulty_won", "Highest dungeon difficulty won"],
+  ["above_level_wins", "Wins above your starting level"],
+  ["bosses_killed", "Bosses killed"],
+  ["secondary_bosses_killed", "Secondary bosses killed"],
+  ["monster_types_defeated", "Different monster types defeated"],
+  ["one_hp_wins", "Combat wins with one HP left"],
+  ["podium_finishes", "Global top-three finishes at season end"],
+]);
 const rate = new Intl.NumberFormat("en-GB", {
   style: "percent",
   maximumFractionDigits: 2,
