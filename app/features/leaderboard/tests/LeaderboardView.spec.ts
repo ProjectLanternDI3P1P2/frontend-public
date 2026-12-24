@@ -84,6 +84,33 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it("shows boundaries and coverage even for an unpublished week", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const periodInfo = {
+      kind: RankingPeriod.WEEK,
+      startAt: "2026-03-23T00:00:00Z",
+      endAt: "2026-03-30T00:00:00Z",
+      complete: false,
+    };
+    const board = mountBoard({ ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK },
+      { ...ranking({ periodInfo, entries: [], totalCount: 0 }), period: RankingPeriod.WEEK });
+    expect(board.get(".leaderboard__meta").text()).toContain("Partial period coverage");
+    const dates = board.findAll(".leaderboard__window time");
+    expect(dates.map((date) => date.attributes("datetime"))).toEqual([periodInfo.startAt, periodInfo.endAt]);
+    expect(board.text()).toContain("No heroes are ranked for this period yet.");
+    board.unmount();
+  });
+
+  it("hides lifetime rows while the next period is loading", async () => {
+    useLeaderboardApi.mockReturnValue(apiStub());
+    const board = mountBoard();
+    expect(board.text()).toContain("Hero 1");
+    await board.get("select#ranking-period").setValue(RankingPeriod.WEEK);
+    await flushPromises();
+    expect(board.text()).not.toContain("Hero 1");
+    board.unmount();
+  });
+
   it("stands the first three on the podium and goes on with the fourth in the table", async () => {
     useLeaderboardApi.mockReturnValue(apiStub());
     const board = mountBoard(undefined, ranking());

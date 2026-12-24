@@ -16,6 +16,24 @@ export interface HeroStatisticsResponse {
   statistics: HeroStatisticValue[];
 }
 
+export interface HeroAchievement {
+  achievementId: string;
+  version: number;
+  label: string;
+  statKey: string;
+  target: number;
+  value: number | null;
+  complete: boolean;
+  grantedAt: string | null;
+  retired: boolean;
+  unlockRate: number | null;
+}
+
+export interface HeroAchievementsResponse {
+  items: HeroAchievement[];
+  asOf: string | null;
+}
+
 export interface HeroStatisticValue {
   key: string;
   value: number;
@@ -31,6 +49,13 @@ export enum RankingPeriod {
   SEASON = "season",
   WEEK = "week",
 }
+export interface RankingPeriodInfo {
+  kind: RankingPeriod;
+  startAt: string | null;
+  endAt: string | null;
+  complete: boolean;
+}
+
 /** Special presentation formats. The published catalogue controls the available sorts. */
 export enum RankingSort {
   SCORE = "score",
@@ -114,6 +139,7 @@ export interface RankingSeason {
 
 // GET leaderboard/heroes?class&period&search&sort&page&pageSize
 export interface RankingResponse {
+  periodInfo?: RankingPeriodInfo;
   catalogue: RankingStatistic[];
   consolidatedAt: string | null;
   status: RankingStatus;
@@ -161,6 +187,7 @@ export interface RankingHeroDetail {
 
 // GET leaderboard/public
 export interface PublicRankingResponse {
+  periodInfo?: RankingPeriodInfo;
   catalogue: RankingStatistic[];
   consolidatedAt: string | null;
   season: RankingSeason;
@@ -216,6 +243,10 @@ export interface LeaderboardApi {
     signal?: AbortSignal,
   ): Promise<PlayerProfile>;
   listPlayerHeroes(signal?: AbortSignal): Promise<PlayerHero[]>;
+  getHeroAchievements(
+    heroId: string,
+    signal?: AbortSignal,
+  ): Promise<HeroAchievementsResponse>;
   getHeroStatistics(
     playerId: string,
     heroId: string,
