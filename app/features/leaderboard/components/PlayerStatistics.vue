@@ -9,6 +9,12 @@ import HeroStatisticsExplorer from "./HeroStatisticsExplorer.vue";
 import HeroStatisticsView from "./HeroStatisticsView.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 
+const achievementsFirst = ref(false);
+const panels = computed(() =>
+  achievementsFirst.value
+    ? [HeroAchievements, HeroStatisticsView, HeroStatisticsExplorer]
+    : [HeroStatisticsView, HeroStatisticsExplorer, HeroAchievements],
+);
 const api = useLeaderboardApi({ authenticated: true });
 const heroes = ref<PlayerHero[]>([]);
 const status = ref(LoadStatus.LOADING);
@@ -24,6 +30,11 @@ async function load(): Promise<void> {
   try {
     const roster = await api.listPlayerHeroes(controller.signal);
     if (controller.signal.aborted) return;
+    // Nuxt restores the full URL after hydration. Read it when the roster
+    // arrives so later in-page anchor clicks do not reorder the panels.
+    const { searchParams, hash } = new URL(window.location.href);
+    achievementsFirst.value =
+      searchParams.get("section") === "achievements" || hash === "#achievement-title";
     heroes.value = roster;
     selectedHeroId.value =
       roster.find(({ isSelected }) => isSelected)?.id ?? roster[0]?.id ?? "";
@@ -65,13 +76,10 @@ onScopeDispose(() => controller.abort());
           <a href="#achievement-title">Achievements</a>
         </nav>
       </div>
-      <HeroStatisticsView :key="selectedHeroId" :hero-id="selectedHeroId" />
-      <HeroStatisticsExplorer
-        :key="`explorer-${selectedHeroId}`"
-        :hero-id="selectedHeroId"
-      />
-      <HeroAchievements
-        :key="`achievements-${selectedHeroId}`"
+      <component
+        :is="panel"
+        v-for="(panel, index) in panels"
+        :key="`${index}-${selectedHeroId}`"
         :hero-id="selectedHeroId"
       />
     </template>

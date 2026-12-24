@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { AuthUser } from "~/features/auth/types";
 import { GatewayError } from "~/shared/utils/gateway";
 import HeroStatisticsView from "../components/HeroStatisticsView.vue";
-import type { HeroStatisticsResponse } from "../types";
+import type { HeroStatisticsResponse, PlayerHero } from "../types";
 import PlayerStatisticsPage from "~/pages/leaderboard/statistics.vue";
 import { apiStub, heroStatistics } from "./fixtures/leaderboardFixtures";
 
@@ -17,6 +17,7 @@ vi.mock("~/features/auth/composables/useAuth", () => ({ useAuth }));
 vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
 
 afterEach(() => {
+  window.history.replaceState(null, "", "/");
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -66,6 +67,8 @@ it("loads the selected hero on the statistics page only while signed in", async 
 
     expect(api.getHeroAchievements).toHaveBeenCalledWith("selected", expect.anything());
     expect(api.getHeroExplorer).toHaveBeenCalledWith("selected", 1, expect.anything());
+    expect(page.get("#statistics-explorer, #achievement-title").attributes("id"))
+      .toBe("statistics-explorer");
     const firstCatalogue = api.getHeroExplorer.mock.calls[0]?.[2];
     const firstRequest = api.getHeroAchievements.mock.calls[0]?.[1];
     await page.get("select#statistics-hero").setValue("first");
@@ -94,6 +97,47 @@ it("loads the selected hero on the statistics page only while signed in", async 
     page.unmount();
   }
 });
+
+it.each(["?section=achievements", "#achievement-title"])(
+  "puts achievements first after sign-in and roster loading for %s", async (suffix) => {
+    window.history.replaceState(null, "", "/leaderboard/statistics");
+    vi.stubGlobal("useSeoMeta", vi.fn());
+    const user = ref<AuthUser | null>(null);
+    useAuth.mockReturnValue({ ready: ref(true), user });
+    const roster = Promise.withResolvers<PlayerHero[]>();
+    const api = apiStub();
+    api.listPlayerHeroes.mockReturnValue(roster.promise);
+    api.getHeroAchievements.mockResolvedValue({
+      asOf: null,
+      items: [{
+        achievementId: "dungeons_completed", version: 1, label: "Retour victorieux",
+        statKey: "dungeons_completed", target: 1, value: 0, complete: true,
+        retired: false, grantedAt: null, unlockRate: null,
+      }],
+    });
+    useLeaderboardApi.mockReturnValue(api);
+    const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
+    try {
+      expect(api.listPlayerHeroes).not.toHaveBeenCalled();
+      user.value = { id: "player-1", username: "demo" };
+      await flushPromises();
+      expect(page.text()).toContain("Loading your heroes");
+      expect(api.getHeroAchievements).not.toHaveBeenCalled();
+      // Nuxt restores the full address after hydrating the prerendered page.
+      window.history.replaceState(null, "", "/leaderboard/statistics" + suffix);
+      roster.resolve([{ id: "selected", name: "Aria", isSelected: true }]);
+      await flushPromises();
+      expect(page.get(".player-statistics__toolbar + *").classes()).toContain("achievements");
+      expect(page.get(".achievements__list").text()).toContain("Victorious return");
+      expect(page.findAll("#achievement-title")).toHaveLength(1);
+      expect(page.find(".consolidation-status").exists()).toBe(true);
+      expect(page.find("#statistics-explorer").exists()).toBe(true);
+      expect(api.getHeroAchievements).toHaveBeenCalledOnce();
+    } finally {
+      page.unmount();
+    }
+  },
+);
 
 it.each([
   ["combats_won", false],
