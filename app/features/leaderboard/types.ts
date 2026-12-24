@@ -174,7 +174,8 @@ export interface RankingHeroDetail {
   heroClass: HeroClass;
   level: number;
   ngTier: number;
-  createdAt: string;
+  /** Only a recorded creation date, never the first observed activity. */
+  createdAt: string | null;
   xpIntoLevel: number;
   xpForNextLevel: number;
   bossesCovered?: boolean;

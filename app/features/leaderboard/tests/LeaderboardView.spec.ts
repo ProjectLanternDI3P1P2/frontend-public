@@ -312,6 +312,30 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
+  it.each([
+    { isDemo: false, createdAt: null },
+    { isDemo: true, createdAt: "2026-03-04T10:00:00Z" },
+  ])("shows only a recorded creation date (demo $isDemo)", async (detail) => {
+    const api = apiStub();
+    api.getRankingHeroDetail.mockResolvedValue(heroDetail(detail));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    await board.get("button[data-hero-id='hero-1']").trigger("click");
+    await flushPromises();
+
+    const facts = board.get(".ranking-row-detail__facts");
+    if (detail.createdAt) {
+      expect(facts.get("time").attributes("datetime")).toBe(detail.createdAt);
+      expect(board.get(".ranking-row-detail__subtitle").text()).toContain("Demo");
+    } else {
+      expect(facts.text()).toContain("CreatedUnavailable");
+      expect(facts.find("time").exists()).toBe(false);
+    }
+    board.unmount();
+  });
+
   it("shows each personal rank once, including heroes already on the page", async () => {
     const api = apiStub();
     const first = entry(12, "me", { score: 6849, level: 3 });
