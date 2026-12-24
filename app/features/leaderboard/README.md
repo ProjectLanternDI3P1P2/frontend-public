@@ -4,6 +4,8 @@
 
 Weekly periods begin at 00:00 UTC on Monday. Seasons follow UTC calendar quarters. Both anonymous and authenticated views require matching `periodInfo.kind` for these windows. The page shows the exact `startAt` and exclusive `endAt` in the viewer’s timezone after hydration, flags incomplete coverage and leaves unpublished periods empty. Only the all-time view accepts legacy responses without period metadata.
 
+Rank movements compare successive publications of the same period under the same rules. When there is no comparable publication, the trend is unavailable.
+
 The site compares `consolidatedAt` across pages. If another ranking is published while a visitor or a signed-in player is browsing, the requested page stays visible. A notice explains that heroes may have moved between pages. **Back to page 1** starts again with the current ranking and keeps the selected class, period, search and sort.
 
 The API publishes a `catalogue` with each ranking. Only `sortable` keys appear in the selector. The information panel shows the current `counted` statistics and their multipliers. Each row displays the published `score` separately from `totalXp`. When a new counter is sortable, the table uses the catalogue label and the row's `sortValue`. A counted component with `covered: false` marks the displayed score as partial and lists the unavailable inputs. The client preserves the server's ordering and sends shared sort links to the API for validation. A rejected sort returns HTTP 400 and the page offers a return to the default ranking.

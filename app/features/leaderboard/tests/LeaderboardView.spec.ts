@@ -56,10 +56,14 @@ function mountBoard(
 afterEach(() => vi.resetAllMocks());
 
 describe("the unified leaderboard", () => {
-  it("explains the displayed comparison and distinguishes new heroes from missing history", async () => {
+  it.each([
+    [RankingPeriod.ALL_TIME, "the previous all-time publication"],
+    [RankingPeriod.WEEK, "the previous publication for this week"],
+    [RankingPeriod.SEASON, "the previous publication for this season"],
+  ] as const)("explains the %s comparison and distinguishes new heroes from missing history", async (period, reference) => {
     useLeaderboardApi.mockReturnValue(apiStub());
     const board = mountBoard(
-      { ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK },
+      { ...DEFAULT_RANKING_STATE, period },
       {
         ...ranking({
           entries: [
@@ -69,18 +73,17 @@ describe("the unified leaderboard", () => {
           ],
           totalCount: 3,
         }),
-        period: RankingPeriod.WEEK,
+        period,
       },
     );
     const trends = board.findAll(".ranking-trend");
     expect(trends.map((trend) => trend.text())).toEqual(["▲ 3", "NEW", "—"]);
-    expect(trends[0]?.attributes("title")).toContain("the end of last week");
+    expect(trends[0]?.attributes("title")).toContain(reference);
     expect(trends[2]?.attributes("title")).toBe(
       "No previous ranking available",
     );
 
-    await board.get("select#ranking-period").setValue(RankingPeriod.SEASON);
-    expect(trends[0]?.attributes("title")).toContain("the end of last week");
+    expect(board.get(".ranking-trend + .visually-hidden").text()).toContain(reference);
     board.unmount();
   });
 
