@@ -11,9 +11,9 @@ const props = defineProps<{
 }>();
 
 const reference: Record<RankingPeriod, string> = {
-  [RankingPeriod.ALL_TIME]: "the previous global ranking",
-  [RankingPeriod.WEEK]: "the end of last week",
-  [RankingPeriod.SEASON]: "the end of last season",
+  [RankingPeriod.ALL_TIME]: "the previous all-time publication",
+  [RankingPeriod.WEEK]: "the previous publication for this week",
+  [RankingPeriod.SEASON]: "the previous publication for this season",
 };
 const trend = computed(() => formatRankDelta(props.delta, props.isNew));
 const name = computed(() => {

@@ -12,8 +12,26 @@ export interface HeroStatisticsResponse {
   isConsolidating: boolean;
   /** True when these values were seeded for local development. */
   isDemo?: boolean;
-  /** Missing keys mean 0. */
+  /** Only explicitly reported counters are safe to display, including zero. */
   statistics: HeroStatisticValue[];
+}
+
+export interface HeroAchievement {
+  achievementId: string;
+  version: number;
+  label: string;
+  statKey: string;
+  target: number;
+  value: number | null;
+  complete: boolean;
+  grantedAt: string | null;
+  retired: boolean;
+  unlockRate: number | null;
+}
+
+export interface HeroAchievementsResponse {
+  items: HeroAchievement[];
+  asOf: string | null;
 }
 
 export interface HeroStatisticValue {
@@ -31,6 +49,13 @@ export enum RankingPeriod {
   SEASON = "season",
   WEEK = "week",
 }
+export interface RankingPeriodInfo {
+  kind: RankingPeriod;
+  startAt: string | null;
+  endAt: string | null;
+  complete: boolean;
+}
+
 /** Special presentation formats. The published catalogue controls the available sorts. */
 export enum RankingSort {
   SCORE = "score",
@@ -45,6 +70,8 @@ export interface RankingStatistic {
   sortable: boolean;
   counted: boolean;
   multiplier: number;
+  /** Earlier catalogues did not report coverage. */
+  covered?: boolean;
 }
 
 export enum RankingStatus {
@@ -112,6 +139,7 @@ export interface RankingSeason {
 
 // GET leaderboard/heroes?class&period&search&sort&page&pageSize
 export interface RankingResponse {
+  periodInfo?: RankingPeriodInfo;
   catalogue: RankingStatistic[];
   consolidatedAt: string | null;
   status: RankingStatus;
@@ -124,7 +152,15 @@ export interface RankingResponse {
   me: RankingEntry[]; // tous les héros du joueur courant correspondant aux filtres (peut être vide)
 }
 
+export interface RunTeammate {
+  heroName: string;
+  publicHandle: string;
+}
+
 export interface RankingRun {
+  /** Initial roster size, including heroes who left. Older responses omit it. */
+  partySize?: number;
+  teammates?: RunTeammate[];
   outcome: RunOutcome;
   heroId: string;
   finalFloor: number;
@@ -138,9 +174,11 @@ export interface RankingHeroDetail {
   heroClass: HeroClass;
   level: number;
   ngTier: number;
-  createdAt: string;
+  /** Only a recorded creation date, never the first observed activity. */
+  createdAt: string | null;
   xpIntoLevel: number;
   xpForNextLevel: number;
+  bossesCovered?: boolean;
   lastRuns: RankingRun[]; // au plus 4, le plus récent d'abord
   bossesDefeated: number;
   deepestFloor: number;
@@ -150,6 +188,7 @@ export interface RankingHeroDetail {
 
 // GET leaderboard/public
 export interface PublicRankingResponse {
+  periodInfo?: RankingPeriodInfo;
   catalogue: RankingStatistic[];
   consolidatedAt: string | null;
   season: RankingSeason;
@@ -177,6 +216,7 @@ export interface ProfileHero {
 }
 
 export interface PlayerProfile {
+  bossesCovered?: boolean;
   displayName: string;
   publicHandle: string | null;
   newGamePlusLevel: number;
@@ -190,6 +230,7 @@ export interface PlayerProfile {
 }
 
 export interface ProfileQuery {
+  party: "" | "solo" | "group";
   heroId: string;
   outcome: RunOutcome | "";
   page: number;
@@ -203,6 +244,10 @@ export interface LeaderboardApi {
     signal?: AbortSignal,
   ): Promise<PlayerProfile>;
   listPlayerHeroes(signal?: AbortSignal): Promise<PlayerHero[]>;
+  getHeroAchievements(
+    heroId: string,
+    signal?: AbortSignal,
+  ): Promise<HeroAchievementsResponse>;
   getHeroStatistics(
     playerId: string,
     heroId: string,
@@ -234,6 +279,7 @@ export interface StatisticDefinition {
   key: string;
   label: string;
   category: StatisticCategory;
+  showWhenZero?: boolean;
 }
 
 /** A catalogue statistic with its cumulated value, ready to display. */

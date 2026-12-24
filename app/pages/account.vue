@@ -75,9 +75,9 @@ async function deleteAccount() {
     await api.deleteAccount();
     deleted.value = true;
     clearSession();
-  } catch (failure) {
+  } catch (error_) {
     error.value =
-      failure instanceof GatewayError && failure.status === 409
+      error_ instanceof GatewayError && error_.status === 409
         ? "End or abandon all open game sessions before deleting your account."
         : "We could not confirm deletion. You can safely retry.";
   } finally {

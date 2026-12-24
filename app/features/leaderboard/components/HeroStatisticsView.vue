@@ -10,20 +10,13 @@ const props = defineProps<{ heroId: string }>();
 const { status, groups, consolidation, isDemo, errorMessage, retry } =
   useHeroStatistics("me", () => props.heroId);
 
-const profileCounters = new Set([
-  "lobbies_joined",
-  "games_completed",
-  "dungeons_started",
-  "dungeons_completed",
-]);
-
 const recordedGroups = computed(() =>
   groups.value
     .map((group) => ({
       ...group,
       statistics: group.statistics.filter(
-        ({ key, value, reportedZero }) =>
-          value !== 0 || (reportedZero && profileCounters.has(key)),
+        ({ showWhenZero, value, reportedZero }) =>
+          value !== 0 || (reportedZero && showWhenZero),
       ),
     }))
     .filter(({ statistics }) => statistics.length),
@@ -49,6 +42,6 @@ const recordedGroups = computed(() =>
       v-if="recordedGroups.length"
       :groups="recordedGroups"
     />
-    <p v-else>No activity recorded for this hero yet.</p>
+    <p v-else>No statistics available for this hero yet.</p>
   </template>
 </template>
