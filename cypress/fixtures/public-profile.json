@@ -19,6 +19,10 @@
   "runs": [
     {
       "outcome": "victory",
+      "partySize": 3,
+      "teammates": [
+        { "heroName": "Rune", "publicHandle": "bea-12345678" }
+      ],
       "heroId": "ranking-hero",
       "finalFloor": 4,
       "xp": 340,

@@ -6,12 +6,14 @@ import UiSelect from "~/shared/ui/UiSelect.vue";
 import UiStat, { StatTone } from "~/shared/ui/UiStat.vue";
 import { formatWinRate } from "../leaderboardRules";
 import {
+  formatBossCount,
   formatNumber,
   formatXpGain,
   RUN_OUTCOME_LABELS,
 } from "../rankingDetailRules";
 import { RunOutcome, type PlayerProfile, type ProfileQuery } from "../types";
 
+import RunParty from "./RunParty.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingPagination from "./RankingPagination.vue";
 import RankingRankBadge from "./RankingRankBadge.vue";
@@ -33,6 +35,11 @@ const heroOptions = computed(() => [
     value: hero.heroId,
   })),
 ]);
+const parties = [
+  { label: "All runs", value: "" },
+  { label: "Solo", value: "solo" },
+  { label: "Group", value: "group" },
+];
 const outcomes = [
   { label: "All outcomes", value: "" },
   ...Object.entries(RUN_OUTCOME_LABELS).map(([value, label]) => ({
@@ -104,7 +111,9 @@ onMounted(() => {
               <dt>Dungeons completed</dt>
               <dd>{{ formatNumber(hero.victories) }}</dd>
               <dt>Bosses defeated</dt>
-              <dd>{{ formatNumber(hero.bossesDefeated) }}</dd>
+              <dd>
+                {{ formatBossCount(hero.bossesDefeated, profile.bossesCovered) }}
+              </dd>
             </dl>
           </UiPanel>
         </li>
@@ -121,6 +130,15 @@ onMounted(() => {
           @update:model-value="load({ heroId: $event, page: 1 })"
         />
         <UiSelect
+          id="history-party"
+          label="Party at start"
+          :options="parties"
+          :model-value="query.party"
+          @update:model-value="
+            load({ party: $event as ProfileQuery['party'], page: 1 })
+          "
+        />
+        <UiSelect
           id="history-outcome"
           label="Outcome"
           :options="outcomes"
@@ -133,7 +151,7 @@ onMounted(() => {
 
       <p v-if="!profile.totalCount && !loading">
         {{
-          query.heroId || query.outcome
+          query.heroId || query.outcome || query.party
             ? "No runs match these filters."
             : "No runs recorded yet."
         }}
@@ -141,9 +159,12 @@ onMounted(() => {
       <ol v-if="profile.runs.length" class="runs" :aria-busy="loading">
         <li v-for="(run, index) in profile.runs" :key="index">
           <RankingDateTime :value="run.endedAt" />
-          <strong>{{
-            profile.heroes.find((hero) => hero.heroId === run.heroId)?.name
-          }}</strong>
+          <div class="run-hero">
+            <strong>{{
+              profile.heroes.find((hero) => hero.heroId === run.heroId)?.name
+            }}</strong>
+            <RunParty :run="run" />
+          </div>
           <UiBadge :tone="tones[run.outcome]">{{
             RUN_OUTCOME_LABELS[run.outcome]
           }}</UiBadge>
@@ -236,9 +257,13 @@ dd,
 .runs[aria-busy="true"] {
   visibility: hidden;
 }
+.run-hero {
+  display: grid;
+  gap: var(--space-1);
+}
 .runs li {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 0.6fr 0.7fr;
+  grid-template-columns: 1.4fr 1.6fr 1fr 0.6fr 0.7fr;
   align-items: center;
   gap: var(--space-2);
   background: var(--color-surface-raised);

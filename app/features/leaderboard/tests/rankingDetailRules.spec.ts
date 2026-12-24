@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatBossCount,
   formatDate,
   formatNumber,
   formatXpGain,
@@ -20,6 +21,13 @@ describe("rankingDetailRules", () => {
     expect(xpPercent(-10, 3000)).toBe(0);
     expect(xpPercent(10, 0)).toBe(0);
     expect(xpPercent(Number.NaN, 100)).toBe(0);
+  });
+
+  it("distinguishes confirmed zero, no coverage and legacy responses", () => {
+    expect(formatBossCount(0, true)).toBe("0");
+    expect(formatBossCount(0, false)).toBe("Unavailable");
+    expect(formatBossCount(0)).toBe("Unknown");
+    expect(formatBossCount(3)).toBe("3");
   });
 
   it("formats XP and counts", () => {
