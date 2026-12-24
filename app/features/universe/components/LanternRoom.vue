@@ -88,13 +88,19 @@ function load(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Screen pixels per art pixel, by width of the room. */
+function scaleFor(width: number): number {
+  if (width >= 1800) return 5;
+  if (width >= 1280) return 4;
+  return width >= 640 ? 3 : 2;
+}
+
 /** Fits the room to the element: whole pixels only, so that the art stays crisp. */
 function fit(): void {
   const box = root.value?.getBoundingClientRect();
   if (!box?.width) return;
   const wide = box.width >= 1024;
-  if (wide) scale.value = box.width >= 1800 ? 5 : box.width >= 1280 ? 4 : 3;
-  else scale.value = box.width >= 640 ? 3 : 2;
+  scale.value = scaleFor(box.width);
   size.width = Math.ceil(box.width / scale.value);
   size.height = Math.ceil(box.height / scale.value);
   // On a wide screen the text has the left of the wall, the room the right.
@@ -127,18 +133,18 @@ function reset(): void {
 const progress = (movedAt: number, now: number) =>
   reduced ? 1 : Math.min((now - movedAt) / STEP_MS, 1);
 
+/** The row of the hero sheet for a step: down, up, right, left. */
+function facingRow(from: Tile, to: Tile): number {
+  if (to.y > from.y) return 0;
+  if (to.y < from.y) return 1;
+  return to.x > from.x ? 2 : 3;
+}
+
 function stepTo(tile: Tile, now: number): void {
   hero.from = hero.at;
   hero.at = tile;
   hero.movedAt = now;
-  hero.facing =
-    tile.y > hero.from.y
-      ? 0
-      : tile.y < hero.from.y
-        ? 1
-        : tile.x > hero.from.x
-          ? 2
-          : 3;
+  hero.facing = facingRow(hero.from, tile);
 }
 
 function arrive(now: number): void {
@@ -224,6 +230,12 @@ function onKeydown(event: KeyboardEvent): void {
 
 // --- Drawing --------------------------------------------------------------------------
 
+/** The frame of the gate, from closed (0) to raised (4). */
+function gateFrameAt(now: number): number {
+  if (!gateOpen.value) return 0;
+  return reduced ? 4 : Math.min(Math.floor((now - gateOpenedAt) / 160), 4);
+}
+
 function draw(now: number): void {
   const context = canvas.value?.getContext("2d");
   if (!context || !ready) return;
@@ -277,11 +289,7 @@ function draw(now: number): void {
 
   // On the wall.
   const gate = px(room.gate);
-  const gateFrame = gateOpen.value
-    ? reduced
-      ? 4
-      : Math.min(Math.floor((now - gateOpenedAt) / 160), 4)
-    : 0;
+  const gateFrame = gateFrameAt(now);
   BANNERS.forEach((banner, index) => {
     const at = px({ x: room.gate.x + (index ? 2.6 : -3.4), y: -3 });
     put("props", banner, at.x, at.y - 4);
@@ -358,7 +366,8 @@ function draw(now: number): void {
         heroAt.y - 27,
       ),
   });
-  standing.sort((a, b) => a.depth - b.depth).forEach(({ paint }) => paint());
+  standing.sort((a, b) => a.depth - b.depth);
+  standing.forEach(({ paint }) => paint());
 
   light(context, heroAt, still);
 }
@@ -512,14 +521,14 @@ onBeforeUnmount(() => cleanUp?.());
         inlineSize: `${size.width * scale}px`,
         blockSize: `${size.height * scale}px`,
       }"
-      aria-hidden="true"
+      role="presentation"
       @pointerdown="onPointer"
     />
     <p id="lantern-room-help" class="visually-hidden">
       A small playable room. Use the arrow keys to walk. Stand next to the three
       chests to open them, then walk through the gate to start the game.
     </p>
-    <p class="lantern-room__message" role="status">{{ message }}</p>
+    <p class="lantern-room__message" aria-live="polite" aria-atomic="true">{{ message }}</p>
   </div>
 </template>
 

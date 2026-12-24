@@ -84,7 +84,7 @@ defineExpose({ focusHero });
 
 <template>
   <section class="podium" aria-label="Podium">
-    <ol ref="list" class="podium__steps" role="list">
+    <ol ref="list" class="podium__steps">
       <li
         v-for="({ entry, personal }, index) in heroes"
         :key="entry.heroId"
@@ -172,6 +172,10 @@ defineExpose({ focusHero });
 
   // Two rows shared by the three places: the hall, then what is written under it.
   &__steps {
+    // Not `none`: Safari would stop announcing the list.
+    list-style-type: "";
+    margin: 0;
+    padding: 0;
     display: grid;
     grid-template: auto auto / repeat(3, minmax(0, 1fr));
 

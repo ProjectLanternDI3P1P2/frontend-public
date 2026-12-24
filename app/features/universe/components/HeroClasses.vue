@@ -45,7 +45,7 @@ const CLASSES = [
 
     <div class="hero-classes__hall">
       <div class="layout-container">
-        <ul class="hero-classes__list" role="list">
+        <ul class="hero-classes__list">
           <li
             v-for="heroClass in CLASSES"
             :key="heroClass.name"
@@ -117,6 +117,10 @@ const CLASSES = [
   }
 
   &__list {
+    // Not `none`: Safari would stop announcing the list.
+    list-style-type: "";
+    margin: 0;
+    padding: 0;
     display: grid;
     gap: var(--space-6);
 
