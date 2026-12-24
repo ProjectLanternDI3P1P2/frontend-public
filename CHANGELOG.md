@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.8.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.7.1...v0.8.0) (2026-12-24)
+
+
+### Added
+
+* **leaderboard:** afficher les périodes et les succès personnels ([2653ea3](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/2653ea3f62df753be473f9426f086d8f13c0a255))
+* **leaderboard:** describe all published achievement conditions ([6ababa5](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/6ababa50a82e838175c9609750967bc89b82521e))
+* **leaderboard:** show group history and statistics coverage (lot A) ([d4c2234](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d4c22340dea23896e4ec2e36c8792d05d0975748))
+* **leaderboard:** show personal achievements and confirmed ranking periods ([fe7ae08](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/fe7ae080d0bf7ffc7c259981201aff556ffcba80))
+* **leaderboard:** show score coverage, solo and group counters and party history ([5298109](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/5298109997378635bcef6417cf2e0b841b66d41b))
+
+
+### Fixed
+
+* clear the open SonarCloud issues ([26fbdd4](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/26fbdd4d0f735c2164fae5f0343846ea6fd0c9e8))
+* **leaderboard:** compare rank changes to the previous publication ([04e6757](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/04e675784fbb198b0bb07783c2c86c0160e4223d))
+* **leaderboard:** distinguish missing hero creation dates from activity ([1f08651](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/1f086512ec8b383e83bf3df1bb1b8b78d646a847))
+
+
+### Changed
+
+* **account:** follow the naming convention of caught errors ([5cacafd](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/5cacafdde5fa01e27ae24ae985420803f812d1e3))
+* **home:** announce the room messages with a live region ([60f9fea](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/60f9fea0e51961afde3b2c7e2bd458f872114e98))
+* **home:** drop the redundant list role of the hero classes ([5381cf8](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/5381cf83ab51bb5497b3417d0e7ed4011dbb2404))
+* **home:** extract the frame of the gate from the drawing ([d51f5a2](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d51f5a2d8f074f9555006132e5adafef17048c13))
+* **home:** mark the canvas as presentational instead of hiding it ([bcef31b](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/bcef31b29d2b34eb4aca24df706da8720ade9d13))
+* **home:** name the facing row of the hero instead of nesting ternaries ([9c32fdd](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/9c32fddf4609e0c25366208f802e021076c84ec8))
+* **home:** name the scale of the room instead of nesting ternaries ([0f45cbf](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0f45cbf0d621cfcdf43e5e68e4671061e9964814))
+* **home:** sort what stands in the room in its own statement ([0b6ffd0](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0b6ffd0d99ff6854d56d28fd0ad4d6c6aa5ae12c))
+* **leaderboard:** drop the redundant list role of the podium ([14325f8](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/14325f88ab6cd2e43246d5d1064a535945d9f979))
+* **profile:** build the page title without nested ternaries ([aea8532](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/aea8532fdb713d3462ed25618dae66c8b54d8066))
+* **rules:** drop the redundant list role of the stages ([410ba16](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/410ba163c33ff5011ae4bcfd3fe80860f387e98d))
+
 ## [0.7.1](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.7.0...v0.7.1) (2026-12-18)
 
 
