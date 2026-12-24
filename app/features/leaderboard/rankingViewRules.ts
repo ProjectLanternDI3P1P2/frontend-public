@@ -107,7 +107,7 @@ export function displayMetric(entry: PublicRankingEntry, key: string): string {
     case RankingSort.SCORE:
       return entry.score == null ? "—" : formatCount(entry.score);
     case RankingSort.LEVEL:
-      return String(entry.level);
+      return formatCount(entry.level);
     case RankingSort.TOTAL_XP:
       return formatCount(entry.totalXp);
     case RankingSort.WIN_RATE:

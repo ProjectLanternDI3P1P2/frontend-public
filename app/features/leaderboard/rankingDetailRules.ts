@@ -13,23 +13,23 @@ export const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
 
 export const NO_RUN_YET = "No run yet";
 
-/** 1234 → "1,234" (same locale as the statistics); not a number → "0". */
-export function formatNumber(value: number): string {
-  return formatCount(Number.isFinite(value) ? value : 0);
+/** 1234 → "1,234" (same locale as the statistics); missing values stay unavailable. */
+export function formatNumber(value: number | null | undefined): string {
+  return value == null || !Number.isFinite(value) ? "Unavailable" : formatCount(value);
 }
 
 /** An uncovered boss counter cannot establish that the hero defeated none. */
-export function formatBossCount(value: number, covered?: boolean): string {
+export function formatBossCount(value: number | null, covered?: boolean): string {
   if (covered === false) return "Unavailable";
   if (covered === undefined && value === 0) return "Unknown";
   return formatNumber(value);
 }
 
 /** Progress inside the level, clamped to 0..100 (whole percent). */
-export function xpPercent(xpIntoLevel: number, xpForNextLevel: number): number {
+export function xpPercent(xpIntoLevel: number, xpForNextLevel: number): number | null {
   if (!Number.isFinite(xpIntoLevel) || !Number.isFinite(xpForNextLevel))
-    return 0;
-  if (xpForNextLevel <= 0) return 0;
+    return null;
+  if (xpForNextLevel <= 0 || xpIntoLevel < 0) return null;
   const ratio = Math.min(1, Math.max(0, xpIntoLevel / xpForNextLevel));
   return ratio === 1 ? 100 : Math.min(99, Math.round(ratio * 100));
 }
@@ -42,10 +42,10 @@ export function formatXpProgress(
   return `${formatNumber(xpIntoLevel)} / ${formatNumber(xpForNextLevel)} XP`;
 }
 
-/** "+120 XP" for a gain, "0 XP" otherwise. */
-export function formatXpGain(xp: number): string {
-  const value = Number.isFinite(xp) ? xp : 0;
-  return `${value > 0 ? "+" : ""}${formatNumber(value)} XP`;
+/** Distinguish an explicit zero from missing XP. */
+export function formatXpGain(xp: number | null): string {
+  if (xp == null || !Number.isFinite(xp)) return "XP unavailable";
+  return `${xp > 0 ? "+" : ""}${formatNumber(xp)} XP`;
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {

@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { onMounted, onScopeDispose, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { GatewayError } from "~/shared/utils/gateway";
+import {
+  achievementConditions,
+  achievementSummary,
+  achievementTitle,
+  validRate,
+} from "../achievementRules";
+import { useHeroPanelRefresh, REQUEST_TIMEOUT_MS } from "../composables/useHeroPanelRefresh";
 import { useLeaderboardApi } from "../api/leaderboardApi";
-import { STATISTICS_CATALOGUE } from "../statisticsCatalogue";
 import { formatCount } from "../statisticsRules";
 import type { HeroAchievementsResponse } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
@@ -12,50 +19,46 @@ const props = defineProps<{ heroId: string }>();
 const api = useLeaderboardApi({ authenticated: true });
 const result = ref<HeroAchievementsResponse>();
 const failed = ref(false);
-const controller = new AbortController();
-const statistics = new Map<string, string>([
-  ...STATISTICS_CATALOGUE.map(({ key, label }) => [key, label] as const),
-  ["total-xp", "Total XP"],
-  ["level", "Level"],
-  ["max_levels_per_award", "Levels gained from one XP award"],
-  ["best_run_xp", "XP earned in one run"],
-  ["best_win_streak", "Consecutive dungeon wins"],
-  ["recovery_wins", "Wins immediately after a defeat"],
-  ["solo_wins", "Solo dungeon wins"],
-  ["party_wins", "Group dungeon wins"],
-  ["full_party_wins", "Group wins with everyone standing"],
-  ["last_survivor_wins", "Wins as the last survivor"],
-  ["winning_teammates", "Different teammates you have won with"],
-  ["wins_with_same_teammate", "Wins with the same teammate"],
-  ["hosted_wins", "Wins as the party host"],
-  ["highest_difficulty_won", "Highest dungeon difficulty won"],
-  ["above_level_wins", "Wins above your starting level"],
-  ["bosses_killed", "Bosses killed"],
-  ["secondary_bosses_killed", "Secondary bosses killed"],
-  ["monster_types_defeated", "Different monster types defeated"],
-  ["one_hp_wins", "Combat wins with one HP left"],
-  ["podium_finishes", "Global top-three finishes at season end"],
-]);
+const summary = computed(() => achievementSummary(result.value?.items ?? []));
+let controller: AbortController | null = null;
+let loading = false;
 const rate = new Intl.NumberFormat("en-GB", {
   style: "percent",
   maximumFractionDigits: 2,
 });
 
 async function load() {
+  controller?.abort();
+  const current = new AbortController();
+  controller = current;
+  const timeout = setTimeout(() => current.abort(), REQUEST_TIMEOUT_MS);
   failed.value = false;
+  loading = true;
   try {
-    const response = await api.getHeroAchievements(
-      props.heroId,
-      controller.signal,
-    );
-    if (!controller.signal.aborted) result.value = response;
-  } catch {
-    if (!controller.signal.aborted) failed.value = true;
+    const response = await api.getHeroAchievements(props.heroId, current.signal);
+    if (controller === current) result.value = response;
+  } catch (error) {
+    if (controller !== current) return;
+    if (!(error instanceof GatewayError && error.isOutcomeUncertain)) {
+      result.value = undefined;
+    }
+    failed.value = true;
+  } finally {
+    clearTimeout(timeout);
+    if (controller === current) loading = false;
   }
 }
 
-onMounted(load);
-onScopeDispose(() => controller.abort());
+function cancel() {
+  controller?.abort();
+  controller = null;
+}
+
+watch(() => props.heroId, () => {
+  result.value = undefined;
+  void load();
+});
+useHeroPanelRefresh(load, () => !loading && !!result.value, cancel);
 </script>
 
 <template>
@@ -64,15 +67,34 @@ onScopeDispose(() => controller.abort());
     <LeaderboardLoadState
       :loading="!failed && !result"
       loading-label="Loading achievements…"
-      :failed="failed"
+      :failed="failed && !result"
       error="Your achievements are unavailable right now. Please try again."
       error-title="Achievements could not be loaded"
       @retry="load"
     />
     <template v-if="result">
+      <output v-if="failed" aria-label="Achievements refresh status">
+        Refresh failed. Showing the last available achievements.
+      </output>
       <p v-if="result.asOf" class="achievements__date">
         Progress as of <RankingDateTime :value="result.asOf" />
       </p>
+      <div v-if="result.items.length" class="achievements__summary">
+        <p v-if="summary.active">
+          <strong>{{ summary.unlocked }} of {{ summary.active }} active achievements unlocked</strong>
+          · {{ rate.format(summary.unlocked / summary.active) }} complete
+          · {{ summary.remaining }} remaining
+        </p>
+        <p v-if="summary.retired">Retired achievements unlocked · {{ summary.retired }}</p>
+        <p v-if="summary.latest">
+          Latest unlock · {{ achievementTitle(summary.latest) }}
+          · <RankingDateTime :value="summary.latest.grantedAt" />
+        </p>
+        <p v-if="summary.rarest && summary.rarest.unlockRate != null">
+          Rarest active unlock with a published rate · {{ achievementTitle(summary.rarest) }}
+          ({{ rate.format(summary.rarest.unlockRate) }})
+        </p>
+      </div>
       <p v-if="!result.items.length">
         No achievements are available for this hero yet.
       </p>
@@ -82,24 +104,26 @@ onScopeDispose(() => controller.abort());
           :key="`${item.achievementId}-${item.version}`"
           :class="{ achievements__earned: item.grantedAt }"
         >
-          <h3>{{ item.label }}</h3>
+          <h3>{{ achievementTitle(item) }}</h3>
           <p>
-            {{ statistics.get(item.statKey) ?? "Target" }} · Reach
-            {{ formatCount(item.target) }}
-            <span v-if="item.retired">· Retired</span>
+            <template v-if="achievementConditions.has(item.statKey)">
+              {{ achievementConditions.get(item.statKey) }} · Reach {{ formatCount(item.target) }}
+            </template>
+            <template v-else>Condition unavailable</template>
+            <span v-if="item.retired"> · Retired</span>
           </p>
           <p v-if="item.grantedAt" class="achievements__grant">
             Unlocked <RankingDateTime :value="item.grantedAt" />
           </p>
           <template v-else-if="!item.retired">
-            <template v-if="item.value !== null">
+            <template v-if="item.value != null && Number.isFinite(item.value)">
               <p>
                 Progress {{ formatCount(item.value) }} /
                 {{ formatCount(item.target) }}
               </p>
               <progress
                 v-if="item.target > 0"
-                :aria-label="item.label"
+                :aria-label="achievementTitle(item)"
                 :value="Math.min(item.value, item.target)"
                 :max="item.target"
               />
@@ -109,7 +133,7 @@ onScopeDispose(() => controller.abort());
           <p v-if="!item.complete" class="achievements__coverage">
             Partial data coverage
           </p>
-          <p v-if="item.unlockRate !== null" class="achievements__rate">
+          <p v-if="validRate(item.unlockRate)" class="achievements__rate">
             Unlocked by {{ rate.format(item.unlockRate) }} of heroes
           </p>
         </li>
@@ -129,6 +153,12 @@ onScopeDispose(() => controller.abort());
   &__rate {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+  &__summary {
+    display: grid;
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+    overflow-wrap: anywhere;
   }
   &__list {
     display: grid;

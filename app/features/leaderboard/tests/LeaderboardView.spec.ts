@@ -292,10 +292,9 @@ describe("the unified leaderboard", () => {
     expect(board.text()).toContain("Win rate");
     expect(board.text()).toContain("Last 4 runs");
     expect(board.text()).toContain("Floor 4");
-    expect(board.get('a[href="/profiles/p-1"]').text()).toBe("Player 1");
-    expect(board.get('a[href="/profiles/p-1?heroId=hero-1"]').text()).toBe(
-      "View full run history",
-    );
+    expect(board.text()).toContain("Player 1");
+    expect(board.find('a[href^="/profiles/p-1"]').exists()).toBe(false);
+    expect(board.text()).not.toContain("View full run history");
     expect(board.find('a[href="/leaderboard/players/me"]').exists()).toBe(false);
 
     expect(board.find("#statistics-hero").exists()).toBe(false);
@@ -325,14 +324,53 @@ describe("the unified leaderboard", () => {
     await board.get("button[data-hero-id='hero-1']").trigger("click");
     await flushPromises();
 
-    const facts = board.get(".ranking-row-detail__facts");
+    const facts = board.findAll(".ranking-row-detail__facts")[1]!;
     if (detail.createdAt) {
       expect(facts.get("time").attributes("datetime")).toBe(detail.createdAt);
-      expect(board.get(".ranking-row-detail__subtitle").text()).toContain("Demo");
+      expect(board.get(".ranking-row-detail__runs").text()).toContain("Demo");
     } else {
       expect(facts.text()).toContain("CreatedUnavailable");
       expect(facts.find("time").exists()).toBe(false);
     }
+    board.unmount();
+  });
+
+  it("separates the weekly figures from the hero career and only links a public handle", async () => {
+    const api = apiStub();
+    const response = ranking({
+      periodInfo: {
+        kind: RankingPeriod.WEEK,
+        startAt: "2026-03-16T00:00:00Z",
+        endAt: "2026-03-23T00:00:00Z",
+        complete: true,
+      },
+      entries: [entry(1, "private", { profileRef: "ari-12345678" })],
+      totalCount: 1,
+    });
+    api.getRanking.mockResolvedValue(response);
+    api.getRankingHeroDetail.mockResolvedValue(heroDetail({ ngTier: null, xpForNextLevel: 0 }));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard({ ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK });
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    await board.get("button[data-hero-id='hero-1']").trigger("click");
+    await flushPromises();
+
+    const detail = board.get(".ranking-row-detail");
+    expect(detail.findAll("h2").map((title) => title.text())).toEqual([
+      "Ranking · This week", "Hero career · All time",
+    ]);
+    const [period, career] = detail.findAll("dl");
+    expect(period?.text()).toContain("Win rate");
+    expect(period?.text()).not.toContain("Current level");
+    expect(career?.text()).toContain("Current level12");
+    expect(career?.text()).toContain("NG+ tierUnavailable");
+    expect(detail.text()).toContain("XP progress unavailable");
+    expect(detail.text()).not.toContain("0% to level");
+    expect(detail.get('a[href="/profiles/ari-12345678?heroId=hero-1"]').text()).toBe(
+      "View full run history",
+    );
+    expect(detail.html()).not.toContain("private");
     board.unmount();
   });
 

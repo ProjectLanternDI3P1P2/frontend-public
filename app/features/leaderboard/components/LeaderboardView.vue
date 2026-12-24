@@ -214,6 +214,9 @@ function reload(): void {
             until <RankingDateTime :value="periodInfo.endAt" /> (exclusive)
           </template>
         </span>
+        <span v-if="query.period !== RankingPeriod.ALL_TIME" class="leaderboard__window">
+          Hero levels show career progress. XP, wins and activity cover the selected period.
+        </span>
         <span v-if="periodInfo?.complete === false" class="leaderboard__coverage">
           Partial period coverage
         </span>

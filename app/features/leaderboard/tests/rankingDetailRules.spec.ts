@@ -18,9 +18,9 @@ describe("rankingDetailRules", () => {
     expect(xpPercent(24_999, 25_000)).toBe(99);
     expect(xpPercent(3000, 3000)).toBe(100);
     expect(xpPercent(5000, 3000)).toBe(100);
-    expect(xpPercent(-10, 3000)).toBe(0);
-    expect(xpPercent(10, 0)).toBe(0);
-    expect(xpPercent(Number.NaN, 100)).toBe(0);
+    expect(xpPercent(-10, 3000)).toBeNull();
+    expect(xpPercent(10, 0)).toBeNull();
+    expect(xpPercent(Number.NaN, 100)).toBeNull();
   });
 
   it("distinguishes confirmed zero, no coverage and legacy responses", () => {
@@ -34,7 +34,9 @@ describe("rankingDetailRules", () => {
     expect(formatXpProgress(1200, 3000)).toBe("1,200 / 3,000 XP");
     expect(formatXpGain(340)).toBe("+340 XP");
     expect(formatXpGain(0)).toBe("0 XP");
-    expect(formatNumber(Number.NaN)).toBe("0");
+    expect(formatNumber(Number.NaN)).toBe("Unavailable");
+    expect(formatNumber(null)).toBe("Unavailable");
+    expect(formatXpGain(null)).toBe("XP unavailable");
   });
 
   it("formatDate reads a UTC day and 'Unknown' for missing or invalid dates", () => {

@@ -87,7 +87,7 @@ const detailId = useId();
     :id="detailId"
     class="ranking-row__detail"
   >
-    <td :colspan="columnCount"><RankingRowDetail :entry="personalEntry" /></td>
+    <td :colspan="columnCount"><RankingRowDetail :period="period" :entry="personalEntry" /></td>
   </tr>
 </template>
 

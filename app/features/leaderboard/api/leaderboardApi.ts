@@ -11,17 +11,29 @@ import type {
   PlayerProfile,
   ProfileQuery,
   PublicRankingResponse,
+  RankingEntry,
   RankingHeroDetail,
   RankingQuery,
   RankingResponse,
 } from "../types";
-import { publicProfile, publicRun } from "../profileRules";
+import { publicProfile, publicRun, validProfileRef } from "../profileRules";
 import { RankingPeriod, RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
 import { GatewayError } from "~/shared/utils/gateway";
 
 const RANKING_HEROES = "leaderboard/heroes";
+
+// During a rolling upgrade the gateway can still return a private account ID.
+function safeEntry(entry: RankingEntry): RankingEntry {
+  return {
+    ...entry,
+    playerId: entry.playerId === "me" ? "me" : null,
+    profileRef: entry.profileRef && validProfileRef(entry.profileRef)
+      ? entry.profileRef
+      : null,
+  };
+}
 
 // During a rolling upgrade, an older server may answer every filter with lifetime rows.
 function checkPeriod(
@@ -58,6 +70,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     return publicProfile(
       await client.get<PlayerProfile>(path, {
         ...(anonymous ? { token: null } : {}),
+        cache: "no-store",
         query: {
           page,
           ...(heroId ? { heroId } : {}),
@@ -146,7 +159,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     ): Promise<HeroStatisticsResponse> {
       return client.get<HeroStatisticsResponse>(
         `leaderboard/players/${encodeURIComponent(playerId)}/heroes/${encodeURIComponent(heroId)}/statistics`,
-        { signal },
+        { signal, cache: "no-store" },
       );
     },
 
@@ -160,7 +173,11 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
         cache: "no-store",
       });
       checkPeriod(query.period, ranking);
-      return ranking;
+      return {
+        ...ranking,
+        entries: ranking.entries.map(safeEntry),
+        me: ranking.me.map(safeEntry),
+      };
     },
 
     async getRankingHeroDetail(
@@ -169,9 +186,13 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     ): Promise<RankingHeroDetail> {
       const detail = await client.get<RankingHeroDetail>(
         `${RANKING_HEROES}/${encodeURIComponent(heroId)}`,
-        { signal },
+        { signal, cache: "no-store" },
       );
-      return { ...detail, lastRuns: detail.lastRuns.map(publicRun) };
+      return {
+        ...detail,
+        playerId: detail.playerId === "me" ? "me" : null,
+        lastRuns: detail.lastRuns.map(publicRun),
+      };
     },
 
     async getPublicRanking(
@@ -238,7 +259,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             score,
             sortValue,
             playerName,
-            ...(profileRef ? { profileRef } : {}),
+            ...(profileRef && validProfileRef(profileRef) ? { profileRef } : {}),
             ...(query.sort === RankingSort.WIN_RATE ? { runs, winRate } : {}),
             ...(query.sort === RankingSort.LAST_ACTIVITY
               ? { lastActivityAt }

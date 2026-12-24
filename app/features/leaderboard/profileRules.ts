@@ -8,9 +8,9 @@ import {
 
 export function validProfileRef(value: string): boolean {
   return (
+    typeof value === "string" &&
     value.toLowerCase() !== "me" &&
-    (/^[a-z0-9-]{1,32}$/i.test(value) ||
-      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value))
+    /^[a-z0-9-]{1,32}$/i.test(value)
   );
 }
 
@@ -22,7 +22,7 @@ export function rankingProfilePath(entry: {
   profileRef?: string | null;
   playerId?: RankingEntry["playerId"];
 }): string | null {
-  const ref = entry.profileRef ?? entry.playerId;
+  const ref = entry.profileRef;
   return ref && validProfileRef(ref) ? profilePath(ref) : null;
 }
 
@@ -65,12 +65,14 @@ export function publicRun({
     finalFloor,
     xp,
     endedAt,
-    partySize,
+    partySize:
+      partySize == null || (Number.isSafeInteger(partySize) && partySize > 0)
+        ? partySize
+        : null,
     teammates: teammates
       ?.filter(({ publicHandle }) =>
         typeof publicHandle === "string" &&
-        publicHandle.length <= 32 &&
-        validProfileRef(publicHandle),
+        validProfileRef(publicHandle) && partySize != null && partySize > 1,
       )
       .map(({ heroName, publicHandle }) => ({ heroName, publicHandle })),
   };
@@ -81,7 +83,7 @@ export function publicProfile(raw: PlayerProfile): PlayerProfile {
   return {
     displayName: raw.displayName,
     bossesCovered: raw.bossesCovered,
-    publicHandle: raw.publicHandle,
+    publicHandle: raw.publicHandle && validProfileRef(raw.publicHandle) ? raw.publicHandle : null,
     newGamePlusLevel: raw.newGamePlusLevel,
     completedSessionCount: raw.completedSessionCount,
     isDemo: raw.isDemo,

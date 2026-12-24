@@ -17,9 +17,13 @@ Once Keycloak establishes a session in the browser, the same table reads `GET /a
 Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page shows the all-time scope, consolidation time and demo status. It
 keeps explicit zeroes for all six projected counters (`lobbies_joined`,
 `games_completed`, `dungeons_started`, `dungeons_completed`, `runs_solo`,
-`runs_in_party`). A missing key stays hidden.
+`runs_in_party`). A missing or invalid value stays hidden. This also applies to newly published counters in the local display catalogue.
 
-The same private page reads `GET /api/leaderboard/v1/players/me/heroes/{heroId}/achievements` separately. It shows the published condition, progress when measured, coverage and unlock rate when available. `grantedAt` identifies an earned achievement. A retired or replaced rule retains the original award and date. The browser requests these data only after authentication, bypasses the HTTP cache, discards unneeded fields such as evidence and cancels outstanding requests on hero or account changes. A failed request can be retried independently.
+The same private page reads `GET /api/leaderboard/v1/players/me/heroes/{heroId}/achievements` separately. It shows the published condition, progress when measured, coverage and unlock rate when available. `grantedAt` identifies an earned achievement. A retired or replaced rule retains the original award and date. The browser requests these data only after authentication, bypasses the HTTP cache, discards unneeded fields such as evidence and cancels outstanding requests on hero or account changes. A failed request can be retried independently. Both panels poll every 30 seconds in a visible tab and on return to it. An access denial clears the previous private data. A transient failure leaves the last successful response visible with a warning.
+
+Achievement summaries count active rule versions returned by the API. Retired grants remain visible outside the completion denominator. The latest grant uses its actual date. The rarest active grant uses only published rates from the current response. The initial 23 rules have English titles keyed by definition and version. Future versions retain their server label. A condition without a known translation is marked unavailable. An unknown metric key is never printed.
+
+The expanded row separates runs, win rate and activity for the selected period from career progress, the latest four runs, highest floor and boss totals. The level is a career value. The ranking page dates its publication and period, while individual runs carry their own end dates. A missing NG+ tier, unknown party size or unavailable XP target remains unknown.
 
 The browser uses `NUXT_PUBLIC_API_GATEWAY_URL` for both public and signed-in requests. Set `NUXT_API_GATEWAY_SERVER_URL` when the browser uses a relative URL or the Nuxt server reaches the Gateway at a different address.
 
@@ -30,8 +34,8 @@ the table.
 Anyone can follow a player name to `/profiles/{ref}`. Published rankings carry
 `profileRef` for linked heroes. A missing reference leaves the name as text.
 The server reads `GET /api/leaderboard/v1/public/players/{ref}` without a token,
-including when a viewer is signed in. UUID and legacy links redirect to the
-public handle when available. **Account** in the site navigation shows the same
+including when a viewer is signed in. Links use public handles only.
+UUIDs are rejected before the request and never used for canonical links. **Account** in the site navigation shows the same
 profile interface for the signed-in player using the authenticated `me` endpoint.
 If no profile exists on the first visit, the browser calls
 `POST /api/player/v1/me/profile` to create the player record before reloading
