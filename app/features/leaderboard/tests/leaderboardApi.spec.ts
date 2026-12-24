@@ -167,3 +167,23 @@ it("limits achievement data to the authenticated hero and strips private fields"
   expect(result.items[0]?.label).toBe("Welcome");
   expect(JSON.stringify(result)).not.toContain("private");
 });
+
+it("drops private identifiers from legacy authenticated rankings and preserves the ownership marker", async () => {
+  const privateId = "00000000-0000-0000-0000-000000000001";
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    fetchImpl: vi.fn().mockResolvedValue(Response.json(ranking({
+      entries: [
+        entry(1, privateId, { profileRef: privateId }),
+        entry(2, privateId, { profileRef: "ari-12345678" }),
+      ],
+      me: [entry(3, "me")],
+    }))),
+  }));
+  const result = await api.getRanking(DEFAULT_RANKING_STATE);
+  expect(JSON.stringify(result)).not.toContain(privateId);
+  expect(result.entries[0]?.profileRef).toBeNull();
+  expect(result.entries[1]?.profileRef).toBe("ari-12345678");
+  expect(result.me[0]?.playerId).toBe("me");
+});

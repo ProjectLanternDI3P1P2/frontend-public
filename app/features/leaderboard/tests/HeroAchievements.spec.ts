@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
+import { GatewayError } from "~/shared/utils/gateway";
 import HeroAchievements from "../components/HeroAchievements.vue";
 import type { HeroAchievement } from "../types";
 import { apiStub } from "./fixtures/leaderboardFixtures";
@@ -8,7 +9,11 @@ const { useLeaderboardApi } = vi.hoisted(() => ({
   useLeaderboardApi: vi.fn(),
 }));
 vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+});
 
 const goal: HeroAchievement = {
   achievementId: "private-id",
@@ -121,5 +126,87 @@ it("explains specialised conditions while keeping unpublished statistic keys pri
   );
   expect(view.text()).toContain("Wins with the same teammate · Reach 5");
   expect(view.text()).not.toContain("underlying_private_field");
+  expect(view.text()).toContain("Condition unavailable");
+  view.unmount();
+});
+
+it("summarises active grants, keeps retired history separate and localises the published titles", async () => {
+  const api = apiStub();
+  api.getHeroAchievements.mockResolvedValue({
+    asOf,
+    items: [
+      { ...goal, achievementId: "dungeons_completed", version: 1, label: "Retour victorieux", grantedAt: "2026-01-03T11:00:00Z" },
+      { ...goal, achievementId: "retired", retired: true, unlockRate: 0.001, grantedAt: "2026-01-02T11:00:00Z" },
+      { ...goal, achievementId: "later", label: "Later grant", grantedAt: "2026-01-04T11:00:00Z", unlockRate: null },
+      { ...goal, achievementId: "threshold", value: 10 },
+      { ...goal, achievementId: "unknown", complete: false, value: null },
+    ],
+  });
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroAchievements, { props: { heroId: "selected" } });
+  await flushPromises();
+  const summary = view.get(".achievements__summary").text();
+  expect(summary).toContain("2 of 4 active achievements unlocked");
+  expect(summary).toContain("50% complete");
+  expect(summary).toContain("2 remaining");
+  expect(summary).toContain("Retired achievements unlocked · 1");
+  expect(summary).toContain("Latest unlock · Later grant");
+  expect(summary).toContain("Victorious return (12.5%)");
+  expect(view.text()).not.toContain("Retour victorieux");
+  view.unmount();
+});
+
+it("refreshes visible grants, skips concurrent requests and clears stale private data on revocation", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const api = apiStub();
+  const response = { items: [goal], asOf };
+  const pending = Promise.withResolvers<typeof response>();
+  api.getHeroAchievements
+    .mockResolvedValueOnce(response)
+    .mockReturnValueOnce(pending.promise)
+    .mockRejectedValueOnce(new GatewayError(503, { code: "DOWN", message: "Offline" }))
+    .mockRejectedValueOnce(new GatewayError(403, { code: "DENIED", message: "Forbidden" }));
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroAchievements, { props: { heroId: "selected" } });
+  try {
+    await flushPromises();
+    hidden.mockReturnValue(true);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(api.getHeroAchievements).toHaveBeenCalledOnce();
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(api.getHeroAchievements).toHaveBeenCalledTimes(2);
+    pending.resolve({ ...response, items: [{ ...goal, grantedAt: asOf }] });
+    await flushPromises();
+    expect(view.get(".achievements__grant").text()).toContain("Unlocked");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(view.text()).toContain("Refresh failed");
+    expect(view.text()).toContain(goal.label);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(view.text()).not.toContain(goal.label);
+    expect(view.text()).toContain("Achievements could not be loaded");
+  } finally {
+    view.unmount();
+  }
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(api.getHeroAchievements).toHaveBeenCalledTimes(4);
+});
+
+it("ignores an earlier hero's delayed response", async () => {
+  const api = apiStub();
+  const pending = Promise.withResolvers<{ asOf: string; items: HeroAchievement[] }>();
+  api.getHeroAchievements
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce({ asOf, items: [] });
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroAchievements, { props: { heroId: "first" } });
+  await view.setProps({ heroId: "other" });
+  pending.resolve({ asOf, items: [goal] });
+  await flushPromises();
+  expect(view.text()).not.toContain(goal.label);
+  expect(view.text()).toContain("No achievements");
+  expect(api.getHeroAchievements.mock.calls[0]?.[1]?.aborted).toBe(true);
   view.unmount();
 });

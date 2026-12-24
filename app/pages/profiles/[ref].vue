@@ -43,7 +43,7 @@ if (import.meta.server) {
   setResponseStatus(event, data.value?.code ?? 503);
 }
 
-// UUID links and old mixed-case handles converge on the same shareable page.
+// Canonical links only use a handle returned by the public profile endpoint.
 const handle = data.value?.profile?.publicHandle;
 if (handle && validProfileRef(handle) && reference !== handle.toLowerCase()) {
   await navigateTo(
@@ -61,24 +61,26 @@ const title = computed(() => {
   if (profile.value) return `${profile.value.displayName} — player profile`;
   return missing.value ? "Player not found" : "Player profile unavailable";
 });
-const canonical = computed(
-  () =>
-    new URL(profilePath(profile.value?.publicHandle || reference), url.origin)
-      .href,
-);
+const canonical = computed(() => {
+  const ref = profile.value?.publicHandle;
+  return ref ? new URL(profilePath(ref), url.origin).href : undefined;
+});
 useSeoMeta({
   title,
-  description: () =>
-    profile.value
-      ? `${profile.value.displayName} · New Game+ ${profile.value.newGamePlusLevel} · ${profile.value.heroes.length} heroes. View ranks, victories and run history.`
-      : undefined,
+  description: () => {
+    const current = profile.value;
+    if (!current) return undefined;
+    const ng = current.newGamePlusLevel;
+    const tier = ng == null ? "" : ` · New Game+ ${ng}`;
+    return `${current.displayName}${tier} · ${current.heroes.length} heroes. View ranks, victories and run history.`;
+  },
   robots: () =>
-    profile.value && !profile.value.isDemo ? "index,follow" : "noindex",
+    canonical.value && !profile.value?.isDemo ? "index,follow" : "noindex",
   ogTitle: title,
   ogType: "profile",
   ogUrl: canonical,
 });
-useHead({ link: () => [{ rel: "canonical", href: canonical.value }] });
+useHead({ link: () => canonical.value ? [{ rel: "canonical", href: canonical.value }] : [] });
 
 function change(filters: ProfileQuery) {
   return navigateTo({ query: profileQueryParams(filters) }, { replace: true });

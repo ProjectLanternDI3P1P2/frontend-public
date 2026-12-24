@@ -149,7 +149,7 @@ defineExpose({ focusHero });
       </li>
     </ol>
     <div v-if="expanded" :id="detailId" class="podium__detail">
-      <RankingRowDetail :entry="expanded" />
+      <RankingRowDetail :period="period" :entry="expanded" />
     </div>
   </section>
 </template>

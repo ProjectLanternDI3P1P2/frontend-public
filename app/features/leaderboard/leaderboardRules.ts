@@ -95,10 +95,8 @@ const winRateFormat = new Intl.NumberFormat("en-GB", {
 
 /** 0.5432 → "54.3%". */
 export function formatWinRate(winRate: number): string {
-  const ratio = Number.isFinite(winRate)
-    ? Math.min(1, Math.max(0, winRate))
-    : 0;
-  return winRateFormat.format(ratio);
+  if (!Number.isFinite(winRate) || winRate < 0 || winRate > 1) return "—";
+  return winRateFormat.format(winRate);
 }
 
 const SECOND = 1000;

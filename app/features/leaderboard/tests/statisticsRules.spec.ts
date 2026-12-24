@@ -22,7 +22,7 @@ describe("statistics catalogue", () => {
 });
 
 describe("groupHeroStatistics", () => {
-  it("groups every catalogue statistic by category, in catalogue order", () => {
+  it("groups reported catalogue statistics by category, in catalogue order", () => {
     const groups = groupHeroStatistics({
       statistics: [
         { key: "combats_won", value: 4 },
@@ -30,34 +30,26 @@ describe("groupHeroStatistics", () => {
       ],
     });
 
-    expect(groups.map((group) => group.label)).toEqual([
-      "Games",
-      "Dungeon",
-      "Combat",
-      "Rewards",
-    ]);
-    expect(groups.flatMap((group) => group.statistics)).toHaveLength(
-      STATISTICS_CATALOGUE.length,
-    );
+    expect(groups.map((group) => group.label)).toEqual(["Games", "Combat"]);
+    expect(groups.flatMap((group) => group.statistics)).toHaveLength(2);
     const values = Object.fromEntries(
       groups.flatMap((group) => group.statistics).map((s) => [s.key, s.value]),
     );
     expect(values.games_played).toBe(12);
     expect(values.combats_won).toBe(4);
-    expect(values.chests_opened).toBe(0);
+    expect(values.chests_opened).toBeUndefined();
   });
 
-  it("shows 0 for every statistic when the response is empty or absent", () => {
+  it("leaves unavailable statistics absent when the response is empty", () => {
     for (const response of [null, undefined, { statistics: [] }]) {
       const all = groupHeroStatistics(response).flatMap(
         (group) => group.statistics,
       );
-      expect(all).toHaveLength(STATISTICS_CATALOGUE.length);
-      expect(all.every((statistic) => statistic.value === 0)).toBe(true);
+      expect(all).toHaveLength(0);
     }
   });
 
-  it("ignores unknown keys and treats invalid values as 0", () => {
+  it("ignores unknown keys and invalid values", () => {
     const all = groupHeroStatistics({
       statistics: [
         { key: "unknown", value: 9 },
@@ -67,8 +59,7 @@ describe("groupHeroStatistics", () => {
     }).flatMap((group) => group.statistics);
 
     expect(all.some((statistic) => statistic.key === "unknown")).toBe(false);
-    expect(all.find((s) => s.key === "games_played")?.value).toBe(0);
-    expect(all.find((s) => s.key === "rooms_explored")?.value).toBe(0);
+    expect(all).toHaveLength(0);
   });
 });
 

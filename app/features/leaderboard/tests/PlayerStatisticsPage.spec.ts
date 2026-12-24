@@ -89,6 +89,7 @@ it("loads the selected hero on the statistics page only while signed in", async 
 });
 
 it.each([
+  ["combats_won", false],
   ["lobbies_joined", false],
   ["lobbies_joined", true],
   ["dungeons_started", false],

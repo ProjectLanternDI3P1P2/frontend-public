@@ -33,7 +33,7 @@ describe("useHeroStatistics", () => {
     });
   });
 
-  it("is ready with zeros, not empty nor in error, for a hero who never played", async () => {
+  it("shows no counts before a first publication", async () => {
     const api = apiStub({
       getHeroStatistics: vi
         .fn()
@@ -45,11 +45,7 @@ describe("useHeroStatistics", () => {
     await state.load();
 
     expect(state.status.value).toBe(LoadStatus.READY);
-    expect(
-      state.groups.value
-        .flatMap((group) => group.statistics)
-        .every((s) => s.value === 0),
-    ).toBe(true);
+    expect(state.groups.value).toHaveLength(0);
     expect(state.consolidation.value?.label).toBe("Not consolidated yet");
   });
 
@@ -77,6 +73,8 @@ describe("useHeroStatistics", () => {
     await state.load();
     expect(state.status.value).toBe(LoadStatus.ERROR);
     expect(state.errorMessage.value).toBe("Access denied.");
+    expect(state.groups.value).toHaveLength(0);
+    expect(state.consolidation.value).toBeNull();
   });
 
   it("reports a failure, then recovers on retry by reading again", async () => {
@@ -131,6 +129,6 @@ describe("useHeroStatistics", () => {
     resolveFirst(heroStatistics());
     await first;
 
-    expect(state.groups.value[0]?.statistics[0]?.value).toBe(0);
+    expect(state.groups.value).toHaveLength(0);
   });
 });

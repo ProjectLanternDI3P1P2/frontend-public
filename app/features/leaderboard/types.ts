@@ -117,7 +117,7 @@ export interface RankingEntry extends PublicRankingEntry {
   runs: number;
   winRate: number; // 0..1
   lastActivityAt: string | null; // ISO 8601
-  playerId: string | null; // null si joueur supprimé
+  playerId: string | null; // Only the ownership marker "me" survives normalization.
 }
 
 export interface RankingStatusDetail {
@@ -159,7 +159,7 @@ export interface RunTeammate {
 
 export interface RankingRun {
   /** Initial roster size, including heroes who left. Older responses omit it. */
-  partySize?: number;
+  partySize?: number | null;
   teammates?: RunTeammate[];
   outcome: RunOutcome;
   heroId: string;
@@ -173,7 +173,7 @@ export interface RankingHeroDetail {
   heroName: string;
   heroClass: HeroClass;
   level: number;
-  ngTier: number;
+  ngTier: number | null;
   /** Only a recorded creation date, never the first observed activity. */
   createdAt: string | null;
   xpIntoLevel: number;
@@ -219,7 +219,7 @@ export interface PlayerProfile {
   bossesCovered?: boolean;
   displayName: string;
   publicHandle: string | null;
-  newGamePlusLevel: number;
+  newGamePlusLevel: number | null;
   completedSessionCount: number;
   heroes: ProfileHero[];
   runs: RankingRun[];
@@ -279,13 +279,11 @@ export interface StatisticDefinition {
   key: string;
   label: string;
   category: StatisticCategory;
-  showWhenZero?: boolean;
 }
 
 /** A catalogue statistic with its cumulated value, ready to display. */
 export interface HeroStatistic extends StatisticDefinition {
   value: number;
-  reportedZero: boolean;
 }
 
 export interface StatisticGroup {
