@@ -23,6 +23,18 @@ export const achievementConditions = new Map<string, string>([
   ["monster_types_defeated", "Different monster types defeated"],
   ["one_hp_wins", "Combat wins with one HP left"],
   ["podium_finishes", "Global top-three finishes at season end"],
+  ["flawless_combat_wins", "Combat wins without taking damage"],
+  ["no_damage_wins", "Dungeon wins without taking damage"],
+  ["no_consumable_wins", "Dungeon wins without using consumables"],
+  ["max_kills_one_action", "Enemies defeated in a single action"],
+  ["critical_hits", "Critical hits that dealt damage"],
+  ["best_dodge_streak", "Consecutive dodges in one combat"],
+  ["emergency_heals", "Heals on allies at 20% HP or less"],
+  ["ally_healing", "HP restored to allies"],
+  ["secret_rooms", "Secret rooms discovered"],
+  ["full_floors", "Floors with every ordinary room explored"],
+  ["legendary_items", "Legendary items received"],
+  ["distinct_items", "Different item types received"],
 ]);
 
 // The initial server titles are in French. Bind translations to the immutable
@@ -51,6 +63,19 @@ const titles = new Map<string, string>([
   ["monster_types_defeated", "Living bestiary"],
   ["one_hp_wins", "By a breath"],
   ["podium_finishes", "At the top"],
+  ["flawless_combat_wins", "Untouchable"],
+  ["no_damage_wins", "Without a scratch"],
+  ["no_consumable_wins", "Empty pockets"],
+  ["max_kills_one_action", "Area master"],
+  ["critical_hits", "Eagle eye"],
+  ["best_dodge_streak", "Elusive"],
+  ["emergency_heals", "First aid"],
+  ["ally_healing", "Healer"],
+  ["secret_rooms", "Curiosity rewarded"],
+  ["full_floors", "Cartographer"],
+  ["chests_opened", "Treasure hunter"],
+  ["legendary_items", "Legendary find"],
+  ["distinct_items", "Collector"],
 ]);
 
 export function achievementTitle(item: HeroAchievement): string {

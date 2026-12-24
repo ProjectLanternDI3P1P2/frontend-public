@@ -5,6 +5,7 @@ import { useLeaderboardApi } from "../api/leaderboardApi";
 import { describeLoadError } from "../composables/loadError";
 import { LoadStatus, type PlayerHero } from "../types";
 import HeroAchievements from "./HeroAchievements.vue";
+import HeroStatisticsExplorer from "./HeroStatisticsExplorer.vue";
 import HeroStatisticsView from "./HeroStatisticsView.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 
@@ -52,13 +53,23 @@ onScopeDispose(() => controller.abort());
       Create a hero in the game to see their statistics here.
     </p>
     <template v-else-if="status === LoadStatus.READY">
-      <UiSelect
-        id="statistics-hero"
-        v-model="selectedHeroId"
-        label="Hero"
-        :options="options"
-      />
+      <div class="player-statistics__toolbar">
+        <UiSelect
+          id="statistics-hero"
+          v-model="selectedHeroId"
+          label="Hero"
+          :options="options"
+        />
+        <nav aria-label="Hero sections">
+          <a href="#statistics-explorer">All statistics</a>
+          <a href="#achievement-title">Achievements</a>
+        </nav>
+      </div>
       <HeroStatisticsView :key="selectedHeroId" :hero-id="selectedHeroId" />
+      <HeroStatisticsExplorer
+        :key="`explorer-${selectedHeroId}`"
+        :hero-id="selectedHeroId"
+      />
       <HeroAchievements
         :key="`achievements-${selectedHeroId}`"
         :hero-id="selectedHeroId"
@@ -69,10 +80,28 @@ onScopeDispose(() => controller.abort());
 
 <style scoped lang="scss">
 .player-statistics {
+  // Leave space for the sticky site header, including its wrapped mobile layout.
+  --hero-anchor-offset: calc(var(--space-9) + var(--space-6));
+  @include bp.from("lg") {
+    --hero-anchor-offset: calc(var(--space-8) + var(--space-4));
+  }
+
   display: grid;
   gap: var(--space-4);
 
+  min-inline-size: 0;
+  &__toolbar, nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-4);
+  }
+  nav {
+    padding-block: var(--space-2);
+  }
   .ui-select {
+    flex: 1 1 16rem;
+    min-inline-size: 0;
     max-inline-size: 24rem;
   }
 }

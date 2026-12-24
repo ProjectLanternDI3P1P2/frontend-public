@@ -187,3 +187,42 @@ it("drops private identifiers from legacy authenticated rankings and preserves t
   expect(result.entries[1]?.profileRef).toBe("ari-12345678");
   expect(result.me[0]?.playerId).toBe("me");
 });
+
+it("requests one explorer category for the signed-in hero with credentials and no cache", async () => {
+  const response = { heroId: "hero/one", category: 17, asOf: null, items: [] };
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(response));
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    getToken: () => "session",
+    fetchImpl,
+  }));
+  const signal = new AbortController().signal;
+  expect(await api.getHeroExplorer("hero/one", 17, signal)).toEqual(response);
+  expect(fetchImpl).toHaveBeenCalledWith(
+    "/api/leaderboard/v1/players/me/heroes/hero%2Fone/statistics/explorer?category=17&locale=en",
+    expect.objectContaining({
+      signal,
+      cache: "no-store",
+      headers: expect.objectContaining({ Authorization: "Bearer session" }),
+    }),
+  );
+});
+
+it("keeps the private roster out of caches and rejects an overview for another hero", async () => {
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json([{ id: "selected" }]))
+    .mockResolvedValueOnce(Response.json({ heroId: "other", statistics: [] }));
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    getToken: () => "session",
+    fetchImpl,
+  }));
+  expect(await api.listPlayerHeroes()).toEqual([{ id: "selected" }]);
+  expect(fetchImpl).toHaveBeenCalledWith(
+    "/api/player/v1/me/heroes",
+    expect.objectContaining({ cache: "no-store" }),
+  );
+  await expect(api.getHeroStatistics("me", "selected")).rejects.toThrow("Unexpected hero");
+});

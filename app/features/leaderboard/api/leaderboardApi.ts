@@ -5,6 +5,7 @@
  */
 import type {
   HeroAchievementsResponse,
+  HeroExplorerResponse,
   HeroStatisticsResponse,
   LeaderboardApi,
   PlayerHero,
@@ -114,7 +115,14 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     },
 
     listPlayerHeroes(signal?: AbortSignal): Promise<PlayerHero[]> {
-      return client.get<PlayerHero[]>("player/me/heroes", { signal });
+      return client.get<PlayerHero[]>("player/me/heroes", { signal, cache: "no-store" });
+    },
+
+    getHeroExplorer(heroId, category, signal) {
+      return client.get<HeroExplorerResponse>(
+        `leaderboard/players/me/heroes/${encodeURIComponent(heroId)}/statistics/explorer`,
+        { signal, cache: "no-store", query: { category, locale: "en" } },
+      );
     },
 
     async getHeroAchievements(heroId, signal) {
@@ -152,15 +160,17 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       };
     },
 
-    getHeroStatistics(
+    async getHeroStatistics(
       playerId: string,
       heroId: string,
       signal?: AbortSignal,
     ): Promise<HeroStatisticsResponse> {
-      return client.get<HeroStatisticsResponse>(
+      const response = await client.get<HeroStatisticsResponse>(
         `leaderboard/players/${encodeURIComponent(playerId)}/heroes/${encodeURIComponent(heroId)}/statistics`,
         { signal, cache: "no-store" },
       );
+      if (response.heroId !== heroId) throw new Error("Unexpected hero statistics response");
+      return response;
     },
 
     async getRanking(

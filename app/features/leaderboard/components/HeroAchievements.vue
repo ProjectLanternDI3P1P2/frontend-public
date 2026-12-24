@@ -1,64 +1,52 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { GatewayError } from "~/shared/utils/gateway";
+import UiInput, { InputType } from "~/shared/ui/UiInput.vue";
+import UiSelect from "~/shared/ui/UiSelect.vue";
+import { matchesSearch } from "../explorerRules";
 import {
   achievementConditions,
   achievementSummary,
   achievementTitle,
   validRate,
 } from "../achievementRules";
-import { useHeroPanelRefresh, REQUEST_TIMEOUT_MS } from "../composables/useHeroPanelRefresh";
+import { usePrivateHeroPanel } from "../composables/usePrivateHeroPanel";
 import { useLeaderboardApi } from "../api/leaderboardApi";
 import { formatCount } from "../statisticsRules";
-import type { HeroAchievementsResponse } from "../types";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 
 // PlayerStatistics mounts a fresh instance for each selected hero and account.
 const props = defineProps<{ heroId: string }>();
 const api = useLeaderboardApi({ authenticated: true });
-const result = ref<HeroAchievementsResponse>();
-const failed = ref(false);
+const { result, failed, load } = usePrivateHeroPanel(
+  () => props.heroId,
+  (signal) => api.getHeroAchievements(props.heroId, signal),
+);
 const summary = computed(() => achievementSummary(result.value?.items ?? []));
-let controller: AbortController | null = null;
-let loading = false;
 const rate = new Intl.NumberFormat("en-GB", {
   style: "percent",
   maximumFractionDigits: 2,
 });
-
-async function load() {
-  controller?.abort();
-  const current = new AbortController();
-  controller = current;
-  const timeout = setTimeout(() => current.abort(), REQUEST_TIMEOUT_MS);
-  failed.value = false;
-  loading = true;
-  try {
-    const response = await api.getHeroAchievements(props.heroId, current.signal);
-    if (controller === current) result.value = response;
-  } catch (error) {
-    if (controller !== current) return;
-    if (!(error instanceof GatewayError && error.isOutcomeUncertain)) {
-      result.value = undefined;
-    }
-    failed.value = true;
-  } finally {
-    clearTimeout(timeout);
-    if (controller === current) loading = false;
-  }
-}
-
-function cancel() {
-  controller?.abort();
-  controller = null;
-}
-
+const search = ref("");
+const filter = ref("");
+const states = [
+  { label: "All achievements", value: "" },
+  { label: "In progress", value: "active" },
+  { label: "Unlocked", value: "earned" },
+  { label: "Retired", value: "retired" },
+];
+const matches = computed(() => result.value?.items.filter((item) => {
+  const state = item.retired ? "retired" : item.grantedAt ? "earned" : "active";
+  return (!filter.value || filter.value === state) && matchesSearch(
+    search.value,
+    achievementTitle(item),
+    achievementConditions.get(item.statKey) ?? "",
+  );
+}) ?? []);
 watch(() => props.heroId, () => {
-  result.value = undefined;
-  void load();
+  search.value = "";
+  filter.value = "";
 });
-useHeroPanelRefresh(load, () => !loading && !!result.value, cancel);
 </script>
 
 <template>
@@ -95,12 +83,32 @@ useHeroPanelRefresh(load, () => !loading && !!result.value, cancel);
           ({{ rate.format(summary.rarest.unlockRate) }})
         </p>
       </div>
+      <div v-if="result.items.length" class="achievements__controls">
+        <UiInput
+          id="achievement-search"
+          v-model="search"
+          :type="InputType.SEARCH"
+          autocomplete="off"
+          label="Search achievements"
+          placeholder="Title or condition"
+        />
+        <UiSelect
+          id="achievement-state"
+          v-model="filter"
+          label="Status"
+          :options="states"
+        />
+      </div>
+      <output v-if="result.items.length && (search || filter)" aria-label="Matching achievements">
+        {{ matches.length }} of {{ result.items.length }} achievements
+      </output>
       <p v-if="!result.items.length">
         No achievements are available for this hero yet.
       </p>
+      <p v-else-if="!matches.length">No achievements match your search and status.</p>
       <ul v-else class="achievements__list">
         <li
-          v-for="item in result.items"
+          v-for="item in matches"
           :key="`${item.achievementId}-${item.version}`"
           :class="{ achievements__earned: item.grantedAt }"
         >
@@ -144,6 +152,9 @@ useHeroPanelRefresh(load, () => !loading && !!result.value, cancel);
 
 <style scoped lang="scss">
 .achievements {
+  h2 {
+    scroll-margin-block-start: var(--hero-anchor-offset, var(--space-9));
+  }
   h2,
   h3,
   p {
@@ -159,6 +170,12 @@ useHeroPanelRefresh(load, () => !loading && !!result.value, cancel);
     gap: var(--space-2);
     margin-block: var(--space-3);
     overflow-wrap: anywhere;
+  }
+  &__controls {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   }
   &__list {
     display: grid;

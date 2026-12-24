@@ -150,6 +150,14 @@ export function apiStub(
     listPlayerHeroes: vi
       .fn<LeaderboardApi["listPlayerHeroes"]>()
       .mockResolvedValue([]),
+    getHeroExplorer: vi
+      .fn<LeaderboardApi["getHeroExplorer"]>()
+      .mockImplementation(async (heroId, category) => ({
+        heroId,
+        category,
+        asOf: null,
+        items: [],
+      })),
     getHeroAchievements: vi
       .fn<LeaderboardApi["getHeroAchievements"]>()
       .mockResolvedValue({ items: [], asOf: null }),

@@ -210,3 +210,51 @@ it("ignores an earlier hero's delayed response", async () => {
   expect(api.getHeroAchievements.mock.calls[0]?.[1]?.aborted).toBe(true);
   view.unmount();
 });
+
+it("explains all 36 initial definitions and filters by title, condition and unlock state", async () => {
+  const keys = [
+    "dungeons_started", "dungeons_completed", "games_completed", "total-xp", "level",
+    "max_levels_per_award", "best_run_xp", "best_win_streak", "recovery_wins",
+    "solo_wins", "party_wins", "full_party_wins", "last_survivor_wins",
+    "winning_teammates", "wins_with_same_teammate", "hosted_wins", "highest_difficulty_won",
+    "above_level_wins", "bosses_killed", "secondary_bosses_killed", "monster_types_defeated",
+    "one_hp_wins", "podium_finishes", "flawless_combat_wins", "no_damage_wins",
+    "no_consumable_wins", "max_kills_one_action", "critical_hits", "best_dodge_streak",
+    "emergency_heals", "ally_healing", "secret_rooms", "full_floors", "chests_opened",
+    "legendary_items", "distinct_items",
+  ];
+  const api = apiStub();
+  api.getHeroAchievements.mockResolvedValue({
+    asOf,
+    items: keys.map((key) => ({
+      ...goal,
+      version: 1,
+      label: "Untranslated",
+      achievementId: key,
+      statKey: key,
+      grantedAt: key === "critical_hits" ? asOf : null,
+    })),
+  });
+  useLeaderboardApi.mockReturnValue(api);
+  const view = mount(HeroAchievements, { props: { heroId: "selected" } });
+  try {
+    await flushPromises();
+    expect(view.findAll("li")).toHaveLength(36);
+    expect(view.text()).not.toContain("Condition unavailable");
+    expect(view.text()).not.toContain("Untranslated");
+    expect(view.get(".achievements__summary").text()).toContain("1 of 36");
+    await view.get("#achievement-search").setValue("20% HP");
+    expect(view.get("li h3").text()).toBe("First aid");
+    expect(view.get("li").text()).toContain("Progress 3 / 10");
+    await view.get("#achievement-state").setValue("earned");
+    expect(view.text()).toContain("No achievements match");
+    await view.get("#achievement-search").setValue("Eagle eye");
+    expect(view.findAll("li")).toHaveLength(1);
+    expect(view.get("li").text()).toContain("Critical hits that dealt damage");
+    expect(view.get("li").text()).toContain("Unlocked");
+    expect(view.get(".achievements__summary").text()).toContain("1 of 36");
+    expect(api.getHeroAchievements).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+  }
+});

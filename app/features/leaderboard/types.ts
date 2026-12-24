@@ -16,6 +16,32 @@ export interface HeroStatisticsResponse {
   statistics: HeroStatisticValue[];
 }
 
+export type StatisticScope = "hero" | "account" | "wallet";
+export type StatisticUnit = "number" | "ratio" | "seconds" | "date" | "text" | "gold";
+export type StatisticStatus = "available" | "partial" | "unavailable" | "notRequested";
+
+export interface ExplorerDefinition {
+  number: number;
+  category: number;
+  family: string;
+  label: string;
+  scope: StatisticScope;
+  unit: StatisticUnit;
+}
+
+export interface ExplorerItem extends ExplorerDefinition {
+  status: StatisticStatus;
+  values: { label: string | null; value: string }[];
+}
+
+/** All definitions are returned, but only one category contains measurements. */
+export interface HeroExplorerResponse {
+  heroId: string;
+  asOf: string | null;
+  category: number;
+  items: ExplorerItem[];
+}
+
 export interface HeroAchievement {
   achievementId: string;
   version: number;
@@ -244,6 +270,11 @@ export interface LeaderboardApi {
     signal?: AbortSignal,
   ): Promise<PlayerProfile>;
   listPlayerHeroes(signal?: AbortSignal): Promise<PlayerHero[]>;
+  getHeroExplorer(
+    heroId: string,
+    category: number,
+    signal?: AbortSignal,
+  ): Promise<HeroExplorerResponse>;
   getHeroAchievements(
     heroId: string,
     signal?: AbortSignal,
