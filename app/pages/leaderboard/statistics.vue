@@ -19,7 +19,7 @@ useSeoMeta({
 
     <PlayerStatistics v-if="user" :key="user.id" />
     <p v-else-if="ready" class="statistics-page__status">
-      Sign in to view your heroes and their statistics.
+      Sign in to view your heroes, statistics and account achievements.
     </p>
     <output v-else class="statistics-page__status" aria-label="Session status">
       Checking your session…

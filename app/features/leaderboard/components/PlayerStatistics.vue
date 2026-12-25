@@ -4,16 +4,15 @@ import UiSelect from "~/shared/ui/UiSelect.vue";
 import { useLeaderboardApi } from "../api/leaderboardApi";
 import { describeLoadError } from "../composables/loadError";
 import { LoadStatus, type PlayerHero } from "../types";
-import HeroAchievements from "./HeroAchievements.vue";
+import AchievementJournal from "./AchievementJournal.vue";
 import HeroStatisticsExplorer from "./HeroStatisticsExplorer.vue";
 import HeroStatisticsView from "./HeroStatisticsView.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 
 const achievementsFirst = ref(false);
-const panels = computed(() =>
-  achievementsFirst.value
-    ? [HeroAchievements, HeroStatisticsView, HeroStatisticsExplorer]
-    : [HeroStatisticsView, HeroStatisticsExplorer, HeroAchievements],
+const sections = computed(() => achievementsFirst.value
+  ? ["achievements", "statistics"]
+  : ["statistics", "achievements"],
 );
 const api = useLeaderboardApi({ authenticated: true });
 const heroes = ref<PlayerHero[]>([]);
@@ -63,25 +62,27 @@ onScopeDispose(() => controller.abort());
     <p v-if="status === LoadStatus.EMPTY">
       Create a hero in the game to see their statistics here.
     </p>
-    <template v-else-if="status === LoadStatus.READY">
-      <div class="player-statistics__toolbar">
-        <UiSelect
-          id="statistics-hero"
-          v-model="selectedHeroId"
-          label="Hero"
-          :options="options"
-        />
-        <nav aria-label="Hero sections">
-          <a href="#statistics-explorer">All statistics</a>
-          <a href="#achievement-title">Achievements</a>
-        </nav>
-      </div>
-      <component
-        :is="panel"
-        v-for="(panel, index) in panels"
-        :key="`${index}-${selectedHeroId}`"
-        :hero-id="selectedHeroId"
+    <div v-else-if="status === LoadStatus.READY" class="player-statistics__toolbar">
+      <UiSelect
+        id="statistics-hero"
+        v-model="selectedHeroId"
+        label="Hero"
+        :options="options"
       />
+      <nav aria-label="Hero sections">
+        <a href="#statistics-explorer">All statistics</a>
+        <a href="#achievement-title">Achievements</a>
+      </nav>
+    </div>
+    <template v-for="section in sections" :key="section">
+      <AchievementJournal v-if="section === 'achievements'" :hero-id="selectedHeroId" />
+      <template v-else-if="selectedHeroId">
+        <HeroStatisticsView :key="selectedHeroId" :hero-id="selectedHeroId" />
+        <HeroStatisticsExplorer
+          :key="`explorer-${selectedHeroId}`"
+          :hero-id="selectedHeroId"
+        />
+      </template>
     </template>
   </div>
 </template>
@@ -89,7 +90,7 @@ onScopeDispose(() => controller.abort());
 <style scoped lang="scss">
 .player-statistics {
   // Leave space for the sticky site header, including its wrapped mobile layout.
-  --hero-anchor-offset: calc(var(--space-9) + var(--space-6));
+  --hero-anchor-offset: calc(var(--space-9) + var(--space-7));
   @include bp.from("lg") {
     --hero-anchor-offset: calc(var(--space-8) + var(--space-4));
   }

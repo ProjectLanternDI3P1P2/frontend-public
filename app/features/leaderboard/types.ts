@@ -42,6 +42,9 @@ export interface HeroExplorerResponse {
   items: ExplorerItem[];
 }
 
+export type AchievementScope = "hero" | "player";
+
+/** Both private endpoints share this shape. Earlier hero publications omit scope and translations. */
 export interface HeroAchievement {
   achievementId: string;
   version: number;
@@ -53,6 +56,12 @@ export interface HeroAchievement {
   grantedAt: string | null;
   retired: boolean;
   unlockRate: number | null;
+  scope?: AchievementScope;
+  heroClass?: HeroClass | null;
+  labelEn?: string;
+  conditionFr?: string;
+  conditionEn?: string;
+  classProgress?: HeroClass[] | null;
 }
 
 export interface HeroAchievementsResponse {
@@ -279,6 +288,7 @@ export interface LeaderboardApi {
     heroId: string,
     signal?: AbortSignal,
   ): Promise<HeroAchievementsResponse>;
+  getPlayerAchievements(signal?: AbortSignal): Promise<HeroAchievementsResponse>;
   getHeroStatistics(
     playerId: string,
     heroId: string,

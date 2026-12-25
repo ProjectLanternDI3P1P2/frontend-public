@@ -1,7 +1,11 @@
+import { matchesSearch } from "./explorerRules";
+import { HERO_CLASS_LABELS } from "./leaderboardRules";
 import { STATISTICS_CATALOGUE } from "./statisticsCatalogue";
+import { formatCount } from "./statisticsRules";
 import type { HeroAchievement } from "./types";
 
-export const achievementConditions = new Map<string, string>([
+// Compatibility for the original 36 hero rules, before the API translated conditions.
+const achievementConditions = new Map<string, string>([
   ...STATISTICS_CATALOGUE.map(({ key, label }) => [key, label] as const),
   ["total-xp", "Total XP"],
   ["level", "Level"],
@@ -79,12 +83,56 @@ const titles = new Map<string, string>([
 ]);
 
 export function achievementTitle(item: HeroAchievement): string {
-  const title = item.version === 1 ? titles.get(item.achievementId) : null;
-  return title ?? (item.label?.trim() || "Achievement");
+  const legacy = item.scope !== "player" && item.version === 1
+    ? titles.get(item.achievementId)
+    : null;
+  return item.labelEn?.trim() || legacy || item.label?.trim() || "Achievement";
+}
+
+export function achievementCondition(item: HeroAchievement): string {
+  const condition = item.conditionEn?.trim();
+  if (condition) return condition;
+  const legacy = item.scope !== "player" && achievementConditions.get(item.statKey);
+  return legacy ? `${legacy} · Reach ${formatCount(item.target)}` : "Condition unavailable";
 }
 
 export function validRate(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 2 });
+
+export function formatRate(value: number): string {
+  if (value > 0 && value < 0.0001) return "<0.01%";
+  if (value < 1 && value > 0.9999) return ">99.99%";
+  return percent.format(value);
+}
+
+export function achievementFilters() {
+  return { search: "", state: "", order: "", classOnly: false };
+}
+
+function rarity(item: HeroAchievement) {
+  return !item.retired && validRate(item.unlockRate) ? item.unlockRate : Number.MAX_VALUE;
+}
+
+export function filterAchievements(
+  items: HeroAchievement[],
+  { search, state, order, classOnly }: ReturnType<typeof achievementFilters>,
+) {
+  const matches = items.filter((item) => {
+    const status = item.retired ? "retired" : item.grantedAt ? "earned" : "active";
+    return (!state || state === status) &&
+      (!classOnly || !!item.heroClass) &&
+      matchesSearch(
+        search,
+        achievementTitle(item),
+        achievementCondition(item),
+        item.heroClass ? HERO_CLASS_LABELS[item.heroClass] : "",
+      );
+  });
+  if (order === "rarest") matches.sort((a, b) => rarity(a) - rarity(b));
+  return matches;
 }
 
 // Grants are authoritative. Never infer an unlock from the current counter.

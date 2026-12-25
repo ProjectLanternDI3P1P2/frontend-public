@@ -161,6 +161,9 @@ export function apiStub(
     getHeroAchievements: vi
       .fn<LeaderboardApi["getHeroAchievements"]>()
       .mockResolvedValue({ items: [], asOf: null }),
+    getPlayerAchievements: vi
+      .fn<LeaderboardApi["getPlayerAchievements"]>()
+      .mockResolvedValue({ items: [], asOf: null }),
     getHeroStatistics: vi
       .fn<LeaderboardApi["getHeroStatistics"]>()
       .mockResolvedValue(heroStatistics()),
