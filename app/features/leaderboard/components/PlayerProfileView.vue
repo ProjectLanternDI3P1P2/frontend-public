@@ -5,12 +5,7 @@ import UiBadge, { BadgeTone } from "~/shared/ui/UiBadge.vue";
 import UiSelect from "~/shared/ui/UiSelect.vue";
 import UiStat, { StatTone } from "~/shared/ui/UiStat.vue";
 import { formatWinRate } from "../leaderboardRules";
-import {
-  formatBossCount,
-  formatNumber,
-  formatXpGain,
-  RUN_OUTCOME_LABELS,
-} from "../rankingDetailRules";
+import { formatNumber, formatXpGain, RUN_OUTCOME_LABELS } from "../rankingDetailRules";
 import { RunOutcome, type PlayerProfile, type ProfileQuery } from "../types";
 
 import RunParty from "./RunParty.vue";
@@ -54,6 +49,12 @@ const tones = {
   [RunOutcome.DEFEAT]: BadgeTone.DANGER,
   [RunOutcome.ABANDONED]: BadgeTone.NEUTRAL,
 };
+
+function hasBossCount(count: number) {
+  const { bossesCovered } = props.profile;
+  return Number.isFinite(count) && bossesCovered !== false && (count !== 0 || bossesCovered === true);
+}
+
 function load(changes: Partial<ProfileQuery>, focusHistory = false) {
   emit("change", { ...props.query, ...changes });
   if (focusHistory) void nextTick(() => historyHeading.value?.focus());
@@ -102,20 +103,24 @@ onMounted(() => {
               <span class="hero-xp">{{ formatNumber(hero.totalXp) }} XP</span>
             </p>
             <dl>
-              <dt>Runs</dt>
-              <dd>{{ formatNumber(hero.runs) }}</dd>
-              <dt>Win rate</dt>
-              <dd>
-                {{
-                  hero.runs ? formatWinRate(hero.victories / hero.runs) : "—"
-                }}
-              </dd>
-              <dt>Dungeons completed</dt>
-              <dd>{{ formatNumber(hero.victories) }}</dd>
-              <dt>Bosses defeated</dt>
-              <dd>
-                {{ formatBossCount(hero.bossesDefeated, profile.bossesCovered) }}
-              </dd>
+              <template v-if="Number.isFinite(hero.runs)">
+                <dt>Runs</dt>
+                <dd>{{ formatNumber(hero.runs) }}</dd>
+              </template>
+              <template
+                v-if="hero.runs > 0 && Number.isFinite(hero.runs) && Number.isFinite(hero.victories)"
+              >
+                <dt>Win rate</dt>
+                <dd>{{ formatWinRate(hero.victories / hero.runs) }}</dd>
+              </template>
+              <template v-if="Number.isFinite(hero.victories)">
+                <dt>Dungeons completed</dt>
+                <dd>{{ formatNumber(hero.victories) }}</dd>
+              </template>
+              <template v-if="hasBossCount(hero.bossesDefeated)">
+                <dt>Bosses defeated</dt>
+                <dd>{{ formatNumber(hero.bossesDefeated) }}</dd>
+              </template>
             </dl>
           </UiPanel>
         </li>

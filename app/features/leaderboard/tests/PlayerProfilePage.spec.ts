@@ -118,7 +118,29 @@ it("retains party size without exposing private teammates, IDs or unreported bos
   expect(page.get('.runs a[href="/profiles/bea-12345678"]').text()).toBe("Rune");
   expect(parties[1]!.text()).toBe("Solo");
   expect(parties[2]!.text()).toBe("Party unknown");
-  expect(page.get(".heroes dd:last-child").text()).toBe("Unavailable");
+  expect(page.findAll(".heroes dt").map(item => item.text())).toEqual([
+    "Runs",
+    "Win rate",
+    "Dungeons completed",
+  ]);
+  expect(page.findAll(".heroes dd")).toHaveLength(3);
+  page.unmount();
+});
+
+it("keeps measured zeroes and hides hero rows without a measurement", async () => {
+  const hero = { ...profile.heroes[0]!, runs: 0, victories: 0, bossesDefeated: 0 };
+  const page = mount(PlayerProfileView, {
+    props: { profile: { ...profile, heroes: [hero] }, query: parseProfileQuery({}), loading: false },
+  });
+  const labels = () => page.findAll(".heroes dt").map(item => item.text());
+  expect(labels()).toEqual(["Runs", "Dungeons completed"]);
+  expect(page.findAll(".heroes dd").map(item => item.text())).toEqual(["0", "0"]);
+
+  await page.setProps({
+    profile: { ...profile, heroes: [{ ...hero, runs: 1 }], bossesCovered: true },
+  });
+  expect(labels()).toEqual(["Runs", "Win rate", "Dungeons completed", "Bosses defeated"]);
+  expect(page.findAll(".heroes dd").map(item => item.text())).toEqual(["1", "0.0%", "0", "0"]);
   page.unmount();
 });
 
