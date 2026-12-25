@@ -91,7 +91,7 @@ onMounted(() => {
       />
     </div>
     <section>
-      <h2>Heroes · All time</h2>
+      <h2>Heroes (All time)</h2>
       <p v-if="!profile.heroes.length">No active heroes.</p>
       <ul v-else class="heroes">
         <li v-for="{ hero, bossCount } in heroCards" :key="hero.heroId">
@@ -103,8 +103,8 @@ onMounted(() => {
               <span v-else>Unranked</span>
             </template>
             <p class="class-name">
-              {{ hero.className }} · Level {{ hero.level }} ·
-              <span class="hero-xp">{{ formatNumber(hero.totalXp) }} XP</span>
+              {{ hero.className }}, Level {{ hero.level }}
+              <span class="hero-xp">({{ formatNumber(hero.totalXp) }} XP)</span>
             </p>
             <dl>
               <template v-if="Number.isFinite(hero.runs)">

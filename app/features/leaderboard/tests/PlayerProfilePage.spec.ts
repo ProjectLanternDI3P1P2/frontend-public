@@ -43,7 +43,8 @@ it("shows heroes and full history without a session and resets pagination when f
     props: { profile, query: parseProfileQuery({}), loading: false },
   });
   expect(page.get("h1").text()).toBe("Ari");
-  expect(page.text()).toContain("24,000 XP");
+  expect(page.get("h2").text()).toBe("Heroes (All time)");
+  expect(page.get(".class-name").text()).toBe("Warrior, Level 12 (24,000 XP)");
   expect(page.text()).toContain("Highest level");
   expect(page.text()).toContain("Floor 4");
   expect(page.text()).toContain("Abandoned");
