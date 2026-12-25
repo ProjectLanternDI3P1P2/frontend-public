@@ -358,7 +358,7 @@ describe("the unified leaderboard", () => {
 
     const detail = board.get(".ranking-row-detail");
     expect(detail.findAll("h2").map((title) => title.text())).toEqual([
-      "Ranking · This week", "Hero career · All time",
+      "Ranking (This week)", "Hero career (All time)",
     ]);
     const [period, career] = detail.findAll("dl");
     expect(period?.text()).toContain("Win rate");

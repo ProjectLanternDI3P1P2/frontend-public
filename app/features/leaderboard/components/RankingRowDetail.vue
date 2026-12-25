@@ -70,7 +70,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
 
     <template v-if="status === LoadStatus.READY && detail">
       <h2 class="ranking-row-detail__subtitle">
-        Ranking · {{ RANKING_PERIOD_LABELS[period] }}
+        Ranking ({{ RANKING_PERIOD_LABELS[period] }})
       </h2>
       <dl class="ranking-row-detail__facts">
         <div v-if="Number.isFinite(entry.runs)" class="ranking-row-detail__fact">
@@ -87,7 +87,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         </div>
       </dl>
 
-      <h2 class="ranking-row-detail__subtitle">Hero career · All time</h2>
+      <h2 class="ranking-row-detail__subtitle">Hero career (All time)</h2>
       <dl class="ranking-row-detail__facts">
         <div v-if="Number.isFinite(detail.level)" class="ranking-row-detail__fact">
           <dt>Current level</dt>
