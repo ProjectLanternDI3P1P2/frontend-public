@@ -17,12 +17,12 @@ const props = defineProps<{
 }>();
 
 const detail = computed<Partial<RankingStatusDetail>>(() => props.detail ?? {});
-const progress = computed(() =>
-  Math.min(
-    100,
-    Math.max(0, Math.round((detail.value.rebuildProgress ?? 0) * 100)),
-  ),
-);
+const progress = computed(() => {
+  const ratio = detail.value.rebuildProgress;
+  return ratio != null && Number.isFinite(ratio)
+    ? Math.min(100, Math.max(0, Math.round(ratio * 100)))
+    : null;
+});
 </script>
 
 <template>
@@ -71,12 +71,14 @@ const progress = computed(() =>
   >
     <div class="ranking-status__rebuild">
       <UiProgressBar
+        v-if="progress !== null"
         :value="progress"
         :max="100"
         label="Rebuild progress"
         :tone="ProgressTone.ARCANE"
         show-value
       />
+      <p v-else>Rebuild progress unavailable</p>
       <p class="ranking-status__value">
         Showing the ranking as of
         <RankingDateTime :value="detail.snapshotAt" />.

@@ -1,11 +1,9 @@
 /**
  * Hero statistics page state (decision D3): loading, ready or error, re-read on
- * every visit, no client cache. A hero who never played is READY with zeros.
+ * every visit, no client cache. Only counters explicitly published by the server are displayed.
  */
 import {
   getCurrentInstance,
-  onBeforeUnmount,
-  onMounted,
   ref,
   toValue,
   type MaybeRefOrGetter,
@@ -23,9 +21,7 @@ import {
 } from "../types";
 import { describeLoadError } from "./loadError";
 import type { LoaderOptions } from "./loaderOptions";
-
-const REFRESH_INTERVAL_MS = 30_000;
-const REQUEST_TIMEOUT_MS = 15_000;
+import { REQUEST_TIMEOUT_MS, useHeroPanelRefresh } from "./useHeroPanelRefresh";
 
 export function useHeroStatistics(
   playerId: MaybeRefOrGetter<string>,
@@ -78,6 +74,9 @@ export function useHeroStatistics(
       ) {
         return;
       }
+      groups.value = [];
+      consolidation.value = null;
+      isDemo.value = false;
       status.value = LoadStatus.ERROR;
     } finally {
       clearTimeout(timeout);
@@ -86,24 +85,14 @@ export function useHeroStatistics(
   }
 
   if (getCurrentInstance() && options.immediate !== false) {
-    let timer: number;
-    function refresh() {
-      if (!document.hidden && !controller && status.value === LoadStatus.READY) {
-        void load();
-      }
-    }
-
-    onMounted(() => {
-      void load();
-      timer = window.setInterval(refresh, REFRESH_INTERVAL_MS);
-      document.addEventListener("visibilitychange", refresh);
-    });
-    onBeforeUnmount(() => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-      controller?.abort();
-      controller = null;
-    });
+    useHeroPanelRefresh(
+      load,
+      () => !controller && status.value === LoadStatus.READY,
+      () => {
+        controller?.abort();
+        controller = null;
+      },
+    );
   }
 
   return {

@@ -167,3 +167,133 @@ it("limits achievement data to the authenticated hero and strips private fields"
   expect(result.items[0]?.label).toBe("Welcome");
   expect(JSON.stringify(result)).not.toContain("private");
 });
+
+it("drops private identifiers from legacy authenticated rankings and preserves the ownership marker", async () => {
+  const privateId = "00000000-0000-0000-0000-000000000001";
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    fetchImpl: vi.fn().mockResolvedValue(Response.json(ranking({
+      entries: [
+        entry(1, privateId, { profileRef: privateId }),
+        entry(2, privateId, { profileRef: "ari-12345678" }),
+      ],
+      me: [entry(3, "me")],
+    }))),
+  }));
+  const result = await api.getRanking(DEFAULT_RANKING_STATE);
+  expect(JSON.stringify(result)).not.toContain(privateId);
+  expect(result.entries[0]?.profileRef).toBeNull();
+  expect(result.entries[1]?.profileRef).toBe("ari-12345678");
+  expect(result.me[0]?.playerId).toBe("me");
+});
+
+it("requests one explorer category for the signed-in hero with credentials and no cache", async () => {
+  const response = { heroId: "hero/one", category: 17, asOf: null, items: [] };
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(response));
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    getToken: () => "session",
+    fetchImpl,
+  }));
+  const signal = new AbortController().signal;
+  expect(await api.getHeroExplorer("hero/one", 17, signal)).toEqual(response);
+  expect(fetchImpl).toHaveBeenCalledWith(
+    "/api/leaderboard/v1/players/me/heroes/hero%2Fone/statistics/explorer?category=17&locale=en",
+    expect.objectContaining({
+      signal,
+      cache: "no-store",
+      headers: expect.objectContaining({ Authorization: "Bearer session" }),
+    }),
+  );
+});
+
+it("keeps the private roster out of caches and rejects an overview for another hero", async () => {
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json([{ id: "selected" }]))
+    .mockResolvedValueOnce(Response.json({ heroId: "other", statistics: [] }));
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    getToken: () => "session",
+    fetchImpl,
+  }));
+  expect(await api.listPlayerHeroes()).toEqual([{ id: "selected" }]);
+  expect(fetchImpl).toHaveBeenCalledWith(
+    "/api/player/v1/me/heroes",
+    expect.objectContaining({ cache: "no-store" }),
+  );
+  await expect(api.getHeroStatistics("me", "selected")).rejects.toThrow("Unexpected hero");
+});
+
+it("reads account achievements without a hero or owner ID and retains only display fields", async () => {
+  const item = {
+    achievementId: "all_classes_victory",
+    scope: "player",
+    heroClass: null,
+    label: "Maître des trois classes",
+    labelEn: "Master of three classes",
+    conditionFr: "Gagner avec les trois classes.",
+    conditionEn: "Win with all three classes.",
+    classProgress: [HeroClass.MAGE],
+    statKey: "classes_with_win",
+    target: 3,
+    version: 1,
+    value: 1,
+    complete: true,
+    grantedAt: null,
+    unlockRate: 0.00005,
+    retired: false,
+  };
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    asOf: null,
+    playerId: "internal",
+    items: [{ ...item, proof: "private", evidenceId: "private", heroId: "private" }],
+  }));
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    getToken: () => "session",
+    fetchImpl,
+  }));
+  const signal = new AbortController().signal;
+  expect(await api.getPlayerAchievements(signal)).toEqual({ asOf: null, items: [item] });
+  expect(fetchImpl).toHaveBeenCalledWith(
+    "/api/leaderboard/v1/players/me/achievements",
+    expect.objectContaining({
+      signal,
+      cache: "no-store",
+      headers: expect.objectContaining({ Authorization: "Bearer session" }),
+    }),
+  );
+});
+
+it("rejects swapped scopes and only accepts a legacy publication from the hero URL", async () => {
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ items: [{ scope: "player" }] }))
+    .mockResolvedValueOnce(Response.json({ items: [{ scope: "hero" }] }))
+    .mockResolvedValueOnce(Response.json({ items: [{ label: "Legacy" }] }));
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    getToken: () => "session",
+    fetchImpl,
+  }));
+  await expect(api.getHeroAchievements("first")).rejects.toThrow("Unexpected achievement scope");
+  await expect(api.getPlayerAchievements()).rejects.toThrow("Unexpected achievement scope");
+  await expect(api.getPlayerAchievements()).rejects.toThrow("Unexpected achievement scope");
+});
+
+it.each([
+  { classProgress: "mage" },
+  { classProgress: ["mage", "private"] },
+  { heroClass: "unknown" },
+])("rejects invalid achievement classes without displaying an invented class", async (item) => {
+  const api = createLeaderboardApi(createGatewayClient({
+    baseUrl: "/",
+    apiVersion: "v1",
+    fetchImpl: vi.fn().mockResolvedValue(Response.json({ items: [item] })),
+  }));
+  await expect(api.getHeroAchievements("first")).rejects.toThrow("Unexpected achievement class");
+});

@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import {
+  achievementCondition,
+  achievementTitle,
+  formatRate,
+  validRate,
+} from "../achievementRules";
+import { HERO_CLASS_LABELS } from "../leaderboardRules";
+import { formatCount } from "../statisticsRules";
+import { HeroClass, type AchievementScope, type HeroAchievement } from "../types";
+import RankingDateTime from "./RankingDateTime.vue";
+
+defineProps<{ items: HeroAchievement[]; scope: AchievementScope }>();
+const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
+</script>
+
+<template>
+  <ul class="achievements__list" role="list" :data-owner="scope">
+    <li
+      v-for="item in items"
+      :key="`${scope}-${item.achievementId}-${item.version}`"
+      :class="{ achievements__earned: item.grantedAt }"
+    >
+      <small v-if="item.heroClass">{{ HERO_CLASS_LABELS[item.heroClass] }} only</small>
+      <h3>{{ achievementTitle(item) }}</h3>
+      <p>
+        {{ achievementCondition(item) }}
+        <span v-if="item.retired">· Retired</span>
+      </p>
+      <p v-if="item.grantedAt" class="achievements__grant">
+        Unlocked <RankingDateTime :value="item.grantedAt" />
+      </p>
+      <template v-else-if="!item.retired">
+        <template v-if="item.complete && item.value != null && Number.isFinite(item.value)">
+          <p>Progress {{ formatCount(item.value) }} / {{ formatCount(item.target) }}</p>
+          <progress
+            v-if="item.target > 0"
+            :aria-label="achievementTitle(item)"
+            :value="Math.min(item.value, item.target)"
+            :max="item.target"
+          />
+        </template>
+        <p v-else>Progress unavailable</p>
+      </template>
+      <dl v-if="item.classProgress != null" class="achievements__classes">
+        <div v-for="code in classes" :key="code">
+          <dt>{{ HERO_CLASS_LABELS[code] }}</dt>
+          <dd v-if="item.classProgress.includes(code)" class="achievements__done">Earned</dd>
+          <dd v-else>Remaining</dd>
+        </div>
+      </dl>
+      <p v-if="!item.complete" class="achievements__coverage">Partial data coverage</p>
+      <p v-if="!item.retired && validRate(item.unlockRate)" class="achievements__rate">
+        Unlocked by {{ formatRate(item.unlockRate) }} of {{ scope === "hero" ? "heroes" : "accounts" }}
+      </p>
+    </li>
+  </ul>
+</template>
+
+<style scoped lang="scss">
+.achievements {
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--space-4);
+    padding: 0;
+    margin: var(--space-3) 0 0;
+    list-style: none;
+    li {
+      display: grid;
+      gap: var(--space-2);
+      align-content: start;
+      padding: var(--space-4);
+      background: var(--color-surface-raised);
+      box-shadow: var(--frame-subtle);
+      overflow-wrap: anywhere;
+      &.achievements__earned {
+        box-shadow: var(--frame-accent);
+      }
+    }
+    h3, p, dl, dd {
+      margin: 0;
+    }
+    small {
+      color: var(--color-arcane);
+    }
+    progress {
+      inline-size: 100%;
+      accent-color: var(--color-accent);
+    }
+    &[data-owner="player"] progress {
+      accent-color: var(--color-arcane);
+    }
+  }
+  &__classes {
+    background: var(--color-surface-sunken);
+    padding: var(--space-2) var(--space-3);
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: var(--space-2);
+    }
+  }
+  &__done {
+    color: var(--color-success);
+  }
+  &__rate {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+  &__grant,
+  &__coverage {
+    color: var(--color-text-highlight);
+  }
+}
+</style>

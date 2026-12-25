@@ -2,7 +2,7 @@
 import { rankingProfilePath } from "../profileRules";
 import { computed, useId } from "vue";
 import { useRankingHeroDetail } from "../composables/useRankingHeroDetail";
-import { formatRelativeTime, formatWinRate } from "../leaderboardRules";
+import { RANKING_PERIOD_LABELS, formatWinRate } from "../leaderboardRules";
 import {
   formatBossCount,
   formatDate,
@@ -13,21 +13,21 @@ import {
   RUN_OUTCOME_LABELS,
   xpPercent,
 } from "../rankingDetailRules";
-import { LoadStatus, RunOutcome, type RankingEntry } from "../types";
+import { LoadStatus, type RankingPeriod, RunOutcome, type RankingEntry } from "../types";
 import RunParty from "./RunParty.vue";
+import RankingDateTime from "./RankingDateTime.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import UiProgressBar from "~/shared/ui/UiProgressBar.vue";
 import UiStat from "~/shared/ui/UiStat.vue";
 
-const props = defineProps<{ entry: RankingEntry }>();
+const props = defineProps<{ entry: RankingEntry; period: RankingPeriod }>();
 
 const { status, detail, errorMessage, retry } = useRankingHeroDetail(
   () => props.entry.heroId,
 );
 
 const profileLink = computed(() => rankingProfilePath(props.entry));
-const now = () => new Date();
 const runsHeadingId = `ranking-row-detail-runs-${useId()}`;
 
 const OUTCOME_TONES: Record<RunOutcome, BadgeTone> = {
@@ -39,7 +39,7 @@ const OUTCOME_TONES: Record<RunOutcome, BadgeTone> = {
 const percent = computed(() =>
   detail.value
     ? xpPercent(detail.value.xpIntoLevel, detail.value.xpForNextLevel)
-    : 0,
+    : null,
 );
 const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
 </script>
@@ -59,6 +59,9 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
     />
 
     <template v-if="status === LoadStatus.READY && detail">
+      <h2 class="ranking-row-detail__subtitle">
+        Ranking · {{ RANKING_PERIOD_LABELS[period] }}
+      </h2>
       <dl class="ranking-row-detail__facts">
         <div class="ranking-row-detail__fact">
           <dt>Runs</dt>
@@ -66,15 +69,23 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         </div>
         <div class="ranking-row-detail__fact">
           <dt>Win rate</dt>
-          <dd>{{ formatWinRate(entry.winRate) }}</dd>
+          <dd>{{ entry.runs ? formatWinRate(entry.winRate) : "—" }}</dd>
         </div>
         <div class="ranking-row-detail__fact">
           <dt>Last activity</dt>
-          <dd>{{ formatRelativeTime(entry.lastActivityAt) }}</dd>
+          <dd><RankingDateTime :value="entry.lastActivityAt" fallback="Unavailable" /></dd>
+        </div>
+      </dl>
+
+      <h2 class="ranking-row-detail__subtitle">Hero career · All time</h2>
+      <dl class="ranking-row-detail__facts">
+        <div class="ranking-row-detail__fact">
+          <dt>Current level</dt>
+          <dd>{{ formatNumber(detail.level) }}</dd>
         </div>
         <div class="ranking-row-detail__fact">
           <dt>NG+ tier</dt>
-          <dd>NG+{{ detail.ngTier }}</dd>
+          <dd>{{ detail.ngTier == null ? "Unavailable" : `NG+${detail.ngTier}` }}</dd>
         </div>
         <div class="ranking-row-detail__fact">
           <dt>Created</dt>
@@ -87,7 +98,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         </div>
       </dl>
 
-      <div class="ranking-row-detail__progress">
+      <div v-if="percent !== null" class="ranking-row-detail__progress">
         <UiProgressBar
           :value="detail.xpIntoLevel"
           :max="detail.xpForNextLevel"
@@ -98,14 +109,16 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         </p>
       </div>
 
+      <p v-else>XP progress unavailable</p>
+
       <div class="ranking-row-detail__body">
         <section
           class="ranking-row-detail__runs"
           :aria-labelledby="runsHeadingId"
         >
-          <h2 :id="runsHeadingId" class="ranking-row-detail__subtitle">
+          <h3 :id="runsHeadingId" class="ranking-row-detail__subtitle">
             Last 4 runs <span v-if="detail.isDemo">· Demo</span>
-          </h2>
+          </h3>
           <p v-if="runs.length === 0" class="ranking-row-detail__empty">
             {{ NO_RUN_YET }}
           </p>
@@ -120,11 +133,11 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
                 <RunParty :run="run" />
                 <span>Floor {{ run.finalFloor }}</span>
                 <span>{{ formatXpGain(run.xp) }}</span>
-                <time
+                <RankingDateTime
                   class="ranking-row-detail__muted"
-                  :datetime="run.endedAt"
-                  >{{ formatRelativeTime(run.endedAt, now()) }}</time
-                >
+                  :value="run.endedAt"
+                  fallback="End date unavailable"
+                />
               </div>
             </li>
           </ul>

@@ -26,7 +26,9 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [query: ProfileQuery] }>();
 const historyHeading = ref<HTMLElement | null>(null);
 const highestLevel = computed(() =>
-  props.profile.heroes.reduce((top, hero) => Math.max(top, hero.level), 0),
+  props.profile.heroes.length
+    ? formatNumber(Math.max(...props.profile.heroes.map((hero) => hero.level)))
+    : "Unavailable",
 );
 const heroOptions = computed(() => [
   { label: "All heroes", value: "" },
@@ -73,7 +75,7 @@ onMounted(() => {
     <div class="overview">
       <UiStat
         label="NG+ tier"
-        :value="profile.newGamePlusLevel"
+        :value="formatNumber(profile.newGamePlusLevel)"
         :tone="StatTone.ACCENT"
       />
       <UiStat label="Heroes" :value="profile.heroes.length" />

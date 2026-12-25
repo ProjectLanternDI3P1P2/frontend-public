@@ -143,6 +143,25 @@ it("opens a first profile with no heroes or history", () => {
   page.unmount();
 });
 
+it("distinguishes an unknown party or NG+ tier from an explicit zero", async () => {
+  const page = mount(PlayerProfileView, {
+    props: {
+      profile: {
+        ...profile,
+        newGamePlusLevel: null,
+        runs: [{ ...profile.runs[0]!, partySize: null }],
+      },
+      query: parseProfileQuery({}),
+      loading: false,
+    },
+  });
+  expect(page.get(".overview .ui-stat__value").text()).toBe("Unavailable");
+  expect(page.text()).toContain("Party unknown");
+  await page.setProps({ profile: { ...profile, newGamePlusLevel: 0 } });
+  expect(page.get(".overview .ui-stat__value").text()).toBe("0");
+  page.unmount();
+});
+
 it("keeps the session and extra response fields out of public requests and HTML", async () => {
   const fetchImpl = vi
     .fn<typeof fetch>()
@@ -206,7 +225,11 @@ it("keeps only supported history filters and stable profile links", () => {
   ).toBe("/profiles/alix-12345678");
   expect(rankingProfilePath({ playerId: "me" })).toBeNull();
   expect(rankingProfilePath({ profileRef: null })).toBeNull();
-  expect(validProfileRef("00000000-0000-0000-0000-000000000001")).toBe(true);
+  const id = "00000000-0000-0000-0000-000000000001";
+  expect(validProfileRef(id)).toBe(false);
+  expect(rankingProfilePath({ playerId: id })).toBeNull();
+  expect(rankingProfilePath({ playerId: "private", profileRef: null })).toBeNull();
+  expect(rankingProfilePath({ profileRef: id })).toBeNull();
   for (const ref of ["ME", "..", "a/b", "a".repeat(33), ""])
     expect(validProfileRef(ref)).toBe(false);
 });

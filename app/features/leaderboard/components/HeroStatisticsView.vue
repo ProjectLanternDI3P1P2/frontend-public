@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { useHeroStatistics } from "../composables/useHeroStatistics";
 import { LoadStatus } from "../types";
 import ConsolidationStatus from "./ConsolidationStatus.vue";
@@ -9,18 +8,6 @@ import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 const props = defineProps<{ heroId: string }>();
 const { status, groups, consolidation, isDemo, errorMessage, retry } =
   useHeroStatistics("me", () => props.heroId);
-
-const recordedGroups = computed(() =>
-  groups.value
-    .map((group) => ({
-      ...group,
-      statistics: group.statistics.filter(
-        ({ showWhenZero, value, reportedZero }) =>
-          value !== 0 || (reportedZero && showWhenZero),
-      ),
-    }))
-    .filter(({ statistics }) => statistics.length),
-);
 </script>
 
 <template>
@@ -39,8 +26,8 @@ const recordedGroups = computed(() =>
     </output>
     <p v-if="isDemo">These statistics come from demonstration data.</p>
     <HeroStatisticsGroups
-      v-if="recordedGroups.length"
-      :groups="recordedGroups"
+      v-if="groups.length"
+      :groups="groups"
     />
     <p v-else>No statistics available for this hero yet.</p>
   </template>

@@ -174,13 +174,14 @@ function reload(): void {
             <path d="M12 11v5M12 8h.01" />
           </svg>
         </UiIconButton>
-        <NuxtLink
-          v-if="player"
-          to="/leaderboard/statistics"
-          class="leaderboard__statistics-link"
-        >
-          My hero statistics
-        </NuxtLink>
+        <nav v-if="player" aria-label="My progress" class="leaderboard__progress">
+          <NuxtLink to="/leaderboard/statistics" class="leaderboard__statistics-link">
+            My hero statistics
+          </NuxtLink>
+          <NuxtLink to="/leaderboard/statistics?section=achievements">
+            Achievements
+          </NuxtLink>
+        </nav>
       </div>
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
@@ -213,6 +214,9 @@ function reload(): void {
           <template v-if="periodInfo.endAt">
             until <RankingDateTime :value="periodInfo.endAt" /> (exclusive)
           </template>
+        </span>
+        <span v-if="query.period !== RankingPeriod.ALL_TIME" class="leaderboard__window">
+          Hero levels show career progress. XP, wins and activity cover the selected period.
         </span>
         <span v-if="periodInfo?.complete === false" class="leaderboard__coverage">
           Partial period coverage
@@ -369,12 +373,17 @@ function reload(): void {
     margin-inline-start: auto;
   }
 
-  &__statistics-link {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 2.75rem;
+  &__progress {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
     margin-inline-start: auto;
     font-weight: var(--font-weight-bold);
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+    }
   }
 
   &__update-content,
