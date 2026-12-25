@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
+import { GatewayError } from "~/shared/utils/gateway";
 import UiCheckbox from "~/shared/ui/UiCheckbox.vue";
 import UiInput, { InputType } from "~/shared/ui/UiInput.vue";
 import UiSelect from "~/shared/ui/UiSelect.vue";
@@ -17,7 +18,10 @@ import AchievementCards from "./AchievementCards.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 
-const props = defineProps<{ heroId: string }>();
+const props = defineProps<{
+  heroId: string;
+  initialRoster?: Promise<boolean>;
+}>();
 const api = useLeaderboardApi({ authenticated: true });
 const scopes = [
   { id: "hero", label: "Hero" },
@@ -34,6 +38,22 @@ const orders = [
   { label: "Rarest first", value: "rarest" },
 ];
 
+// A first account read can reach Leaderboard before Player creates the profile.
+// Only a 403 on this first read waits for the concurrent roster request.
+let firstRead = true;
+async function readAccount(signal: AbortSignal) {
+  const roster = firstRead ? props.initialRoster : undefined;
+  firstRead = false;
+  try {
+    return await api.getPlayerAchievements(signal);
+  } catch (error) {
+    if (!roster || !(error instanceof GatewayError) || error.status !== 403) throw error;
+    if (!await roster) throw error;
+    signal.throwIfAborted();
+    return api.getPlayerAchievements(signal);
+  }
+}
+
 // The page remounts on sign-out or account changes. Switching heroes only
 // replaces the hero read. An empty roster still allows the account read.
 const panels = reactive({
@@ -41,7 +61,7 @@ const panels = reactive({
     () => props.heroId,
     async (signal) => props.heroId ? api.getHeroAchievements(props.heroId, signal) : undefined,
   ),
-  player: usePrivateHeroPanel(() => "me", (signal) => api.getPlayerAchievements(signal)),
+  player: usePrivateHeroPanel(() => "me", readAccount),
 });
 const filters = reactive({ hero: achievementFilters(), player: achievementFilters() });
 const summaries = computed(() => ({
