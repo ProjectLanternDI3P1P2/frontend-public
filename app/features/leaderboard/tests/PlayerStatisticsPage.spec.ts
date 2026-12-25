@@ -342,6 +342,85 @@ it.each(["empty", "error", "pending"])(
   },
 );
 
+function mountNewAccount(status = 403) {
+  vi.stubGlobal("useSeoMeta", vi.fn());
+  const user = ref<AuthUser | null>({ id: "new", username: "new" });
+  useAuth.mockReturnValue({ ready: ref(true), user });
+  const api = apiStub();
+  const roster = Promise.withResolvers<PlayerHero[]>();
+  api.listPlayerHeroes.mockReturnValue(roster.promise);
+  const denied = new GatewayError(status, { code: "ERROR", message: "Unavailable" });
+  api.getPlayerAchievements.mockRejectedValueOnce(denied).mockResolvedValue(account);
+  useLeaderboardApi.mockReturnValue(api);
+  const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
+  return { api, page, roster, denied, user };
+}
+
+it("retries the first forbidden journal read after Player creates an empty profile", async () => {
+  const { api, page, roster } = mountNewAccount();
+  try {
+    await flushPromises();
+    expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
+    expect(page.text()).toContain("Loading achievements");
+    expect(page.text()).not.toContain("Retry");
+    roster.resolve([]);
+    await flushPromises();
+    expect(api.getPlayerAchievements).toHaveBeenCalledTimes(2);
+    expect(page.get("li h3").text()).toBe("Master of three classes");
+    expect(api.listPlayerHeroes).toHaveBeenCalledOnce();
+  } finally {
+    page.unmount();
+  }
+});
+
+it.each([401, 503])("keeps the normal error state for an initial HTTP %i", async (status) => {
+  const { api, page, roster } = mountNewAccount(status);
+  try {
+    await flushPromises();
+    expect(page.text()).toContain("Achievements could not be loaded");
+    roster.resolve([]);
+    await flushPromises();
+    expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
+  } finally {
+    page.unmount();
+  }
+});
+
+it("stops after one automatic retry if Player resolves but the journal stays forbidden", async () => {
+  const { api, page, roster, denied } = mountNewAccount();
+  try {
+    api.getPlayerAchievements.mockRejectedValue(denied);
+    roster.resolve([]);
+    await flushPromises();
+    expect(page.text()).toContain("Achievements could not be loaded");
+    expect(api.getPlayerAchievements).toHaveBeenCalledTimes(2);
+    await page.get(".achievements .leaderboard-load-state button").trigger("click");
+    await flushPromises();
+    expect(api.getPlayerAchievements).toHaveBeenCalledTimes(3);
+  } finally {
+    page.unmount();
+  }
+});
+
+it.each(["failed roster", "sign-out"])("does not retry the denied journal after %s", async (reason) => {
+  const { api, page, roster, user } = mountNewAccount();
+  try {
+    await flushPromises();
+    if (reason === "sign-out") {
+      user.value = null;
+      await flushPromises();
+      roster.resolve([]);
+    } else {
+      roster.reject(new Error("No roster"));
+    }
+    await flushPromises();
+    expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
+    expect(page.text()).not.toContain("Master of three classes");
+  } finally {
+    page.unmount();
+  }
+});
+
 it("forgets account filters and ignores a late achievement reply after a change of identity", async () => {
   vi.stubGlobal("useSeoMeta", vi.fn());
   const user = ref({ id: "first" });

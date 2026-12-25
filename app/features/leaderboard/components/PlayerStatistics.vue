@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, ref } from "vue";
+import { computed, onBeforeMount, onScopeDispose, ref, shallowRef } from "vue";
 import UiSelect from "~/shared/ui/UiSelect.vue";
 import { useLeaderboardApi } from "../api/leaderboardApi";
 import { describeLoadError } from "../composables/loadError";
@@ -24,11 +24,11 @@ const options = computed(() =>
   heroes.value.map(({ id, name }) => ({ value: id, label: name })),
 );
 
-async function load(): Promise<void> {
+async function load(): Promise<boolean> {
   status.value = LoadStatus.LOADING;
   try {
     const roster = await api.listPlayerHeroes(controller.signal);
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) return false;
     // Nuxt restores the full URL after hydration. Read it when the roster
     // arrives so later in-page anchor clicks do not reorder the panels.
     const { searchParams, hash } = new URL(window.location.href);
@@ -38,14 +38,18 @@ async function load(): Promise<void> {
     selectedHeroId.value =
       roster.find(({ isSelected }) => isSelected)?.id ?? roster[0]?.id ?? "";
     status.value = roster.length ? LoadStatus.READY : LoadStatus.EMPTY;
+    return true;
   } catch (cause) {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) return false;
     errorMessage.value = describeLoadError(cause);
     status.value = LoadStatus.ERROR;
+    return false;
   }
 }
 
-onMounted(load);
+// Listing heroes also creates the Player profile on the first visit.
+const initialRoster = shallowRef<Promise<boolean>>();
+onBeforeMount(() => { initialRoster.value = load(); });
 onScopeDispose(() => controller.abort());
 </script>
 
@@ -75,7 +79,11 @@ onScopeDispose(() => controller.abort());
       </nav>
     </div>
     <template v-for="section in sections" :key="section">
-      <AchievementJournal v-if="section === 'achievements'" :hero-id="selectedHeroId" />
+      <AchievementJournal
+        v-if="section === 'achievements'"
+        :hero-id="selectedHeroId"
+        :initial-roster="initialRoster"
+      />
       <template v-else-if="selectedHeroId">
         <HeroStatisticsView :key="selectedHeroId" :hero-id="selectedHeroId" />
         <HeroStatisticsExplorer
