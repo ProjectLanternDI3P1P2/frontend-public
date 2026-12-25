@@ -87,7 +87,9 @@ describe("formatProgressAge", () => {
     [59, "Updated 50 min ago"],
     [60, "Updated 1 h ago"],
     [299, "Updated 4 h ago"],
-    [2_999, "Updated 49 h ago"],
+    [1_439, "Updated 23 h ago"],
+    [1_440, "Updated 1 day ago"],
+    [2_999, "Updated 2 days ago"],
   ])("formats %i minutes as %s", (minutes, label) => {
     expect(formatProgressAge(new Date(NOW.getTime() - minutes * 60_000), NOW)).toBe(label);
   });

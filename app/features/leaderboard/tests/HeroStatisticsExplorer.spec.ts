@@ -103,6 +103,10 @@ it("searches all labels and scopes locally, focuses the requested value and retu
 
 it("distinguishes partial totals, missing evidence, zero and labelled breakdowns", async () => {
   const api = apiStub();
+  const localRunTime = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date("2026-12-17T08:43:22Z"));
   const items: ExplorerItem[] = [
     { ...item, values: [{ label: null, value: "0" }] },
     { ...item, number: 2, label: "Not yet tracked", status: "unavailable", values: [] },
@@ -110,12 +114,15 @@ it("distinguishes partial totals, missing evidence, zero and labelled breakdowns
     { ...item, number: 4, label: "No evidence", status: "partial", values: [] },
     {
       ...item, number: 5, label: "Win rate", unit: "ratio", values: [
-        { label: "Floor 1", value: "0.125" },
+        { label: "2026-12-17 08:43:22 UTC · #1 · v2", value: "0.125" },
         { label: "Floor 2", value: "0" },
       ],
     },
     { ...item, number: 6, scope: "wallet", unit: "gold", values: [
       { label: "Purchases", value: "9.99" },
+    ] },
+    { ...item, number: 7, label: "XP by run", values: [
+      { label: "2026-12-17 08:43:22 UTC · #1", value: "497" },
     ] },
   ];
   api.getHeroExplorer.mockResolvedValue({ heroId: "selected", category: 1, items, asOf: null });
@@ -127,10 +134,13 @@ it("distinguishes partial totals, missing evidence, zero and labelled breakdowns
   expect(view.get("#measurement-3").text()).toContain("11,200");
   expect(view.get("#measurement-4").text()).toContain("No verified value");
   expect(view.get("summary").text()).toBe("Breakdown (2)");
-  expect(view.findAll("dt").map((row) => row.text())).toEqual(["Floor 1", "Floor 2"]);
+  expect(view.findAll("#measurement-5 dt span").map((part) => part.text()))
+    .toEqual([localRunTime, "#1", "v2", "Floor 2"]);
   expect(view.findAll("dd").map((row) => row.text())).toEqual(["12.5%", "0%"]);
   expect(view.get("#measurement-6").text()).toContain("Purchases");
   expect(view.get("#measurement-6").text()).toContain("10 gold");
+  expect(view.findAll("#measurement-7 small span").map((part) => part.text()))
+    .toEqual([localRunTime, "#1"]);
   expect(view.find("time").exists()).toBe(false);
 });
 

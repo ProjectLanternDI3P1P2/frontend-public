@@ -49,7 +49,7 @@ it("keeps historical grants alongside a replacement definition without inferring
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   expect(view.text()).toContain("Loading achievements");
   await flushPromises();
-  expect(view.get(".achievements__date time").attributes("datetime")).toBe(
+  expect(view.get('[data-scope="hero"] .achievements__date time').attributes("datetime")).toBe(
     asOf,
   );
   expect(view.get(".achievements__earned").text()).toContain(
@@ -146,6 +146,9 @@ it("summarises active grants, keeps retired history separate and localises the p
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   await flushPromises();
   const summary = view.get(".achievements__summary").text();
+  const details = view.get<HTMLDetailsElement>(".achievements__details");
+  expect(details.get("summary").text()).toBe("Unlock details");
+  expect(details.element.open).toBe(false);
   const progress = view.get('[data-scope="hero"]');
   expect(progress.text()).toContain("2 / 4 unlocked");
   expect(progress.text()).toContain("50%");

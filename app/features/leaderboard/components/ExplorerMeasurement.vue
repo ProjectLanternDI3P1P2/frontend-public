@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
-import { formatMeasurement, scopeLabels } from "../explorerRules";
+import { formatMeasurement, measurementLabelParts, scopeLabels } from "../explorerRules";
 import type { ExplorerItem } from "../types";
 
 const props = defineProps<{ item: ExplorerItem }>();
 const values = computed(() => {
   if (props.item.status === "unavailable") return [];
   return props.item.values.map(({ label, value }) => ({
-    label,
+    label: measurementLabelParts(label),
     display: formatMeasurement(value, props.item.unit),
   }));
 });
@@ -38,7 +38,10 @@ const single = computed(() => values.value[0]);
       <summary>Breakdown ({{ values.length }})</summary>
       <dl>
         <div v-for="(row, index) in values" :key="index">
-          <dt>{{ row.label || `Result ${index + 1}` }}</dt>
+          <dt v-if="row.label.length" class="measurement__label">
+            <span v-for="(part, partIndex) in row.label" :key="partIndex">{{ part }}</span>
+          </dt>
+          <dt v-else>Result {{ index + 1 }}</dt>
           <dd>{{ row.display ?? "Unavailable" }}</dd>
         </div>
       </dl>
@@ -46,7 +49,9 @@ const single = computed(() => values.value[0]);
     <div v-else class="measurement__single">
       <strong v-if="single?.display">{{ single.display }}</strong>
       <span v-else>{{ item.status === "partial" ? "No verified value" : "Unavailable" }}</span>
-      <small v-if="single?.label">{{ single.label }}</small>
+      <small v-if="single?.label.length" class="measurement__label">
+        <span v-for="(part, index) in single.label" :key="index">{{ part }}</span>
+      </small>
     </div>
   </article>
 </template>
@@ -78,6 +83,11 @@ const single = computed(() => values.value[0]);
     flex-wrap: wrap;
     gap: var(--space-1);
     margin-block-start: var(--space-1);
+  }
+  &__label {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
   }
   small {
     color: var(--color-text-muted);
@@ -128,6 +138,9 @@ const single = computed(() => values.value[0]);
     &__single,
     details:not([open]) {
       text-align: end;
+    }
+    &__single .measurement__label {
+      justify-content: end;
     }
   }
 }

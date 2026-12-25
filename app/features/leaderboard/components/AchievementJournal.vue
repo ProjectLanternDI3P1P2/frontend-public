@@ -108,7 +108,14 @@ watch(hasClassRules, (available) => {
         :data-scope="id"
         @click="preferred = id"
       >
-        <strong>{{ label }}</strong>
+        <span class="achievements__scope-title">
+          <strong>{{ label }}</strong>
+          <ProgressUpdated
+            v-if="scope === id && current.result?.asOf"
+            class="achievements__date"
+            :value="current.result.asOf"
+          />
+        </span>
         <span v-if="id === 'hero' && !heroId">No hero selected</span>
         <span v-else-if="!panels[id].result">
           {{ panels[id].failed ? "Unavailable" : "Loading…" }}
@@ -128,8 +135,13 @@ watch(hasClassRules, (available) => {
       </button>
     </div>
 
-    <div v-if="current.result" class="achievements__overview">
-      <dl v-if="summary.latest || summary.rarest || summary.retired" class="achievements__summary">
+    <details
+      v-if="summary.latest || summary.rarest || summary.retired"
+      :key="scope"
+      class="achievements__details"
+    >
+      <summary>Unlock details</summary>
+      <dl class="achievements__summary">
         <div v-if="summary.latest">
           <dt>Latest unlock</dt>
           <dd>{{ achievementTitle(summary.latest) }}</dd>
@@ -147,8 +159,7 @@ watch(hasClassRules, (available) => {
           <dd>{{ summary.retired }}</dd>
         </div>
       </dl>
-      <ProgressUpdated v-if="current.result.asOf" class="achievements__date" :value="current.result.asOf" />
-    </div>
+    </details>
 
     <UiFilterBar
       v-model="filter.search"
@@ -280,30 +291,36 @@ watch(hasClassRules, (available) => {
       }
     }
   }
-  &__progress-label {
+  &__scope-title, &__progress-label {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-1) var(--space-3);
-
-    b {
-      color: var(--progress-color);
-      font-variant-numeric: tabular-nums;
-    }
   }
 
-  &__overview {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: start;
-    gap: var(--space-3);
+  &__scope-title {
+    align-items: center;
+  }
+
+  &__progress-label b {
+    color: var(--progress-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__details summary {
+    inline-size: fit-content;
+    min-block-size: 2rem;
+    padding-block: var(--space-1);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-highlight);
+    cursor: pointer;
   }
 
   &__summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    flex: 1 1 25rem;
     gap: var(--space-3);
+    margin-block-start: var(--space-2);
 
     > div {
       display: grid;

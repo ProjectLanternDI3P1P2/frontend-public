@@ -28,10 +28,15 @@ function formatDate(raw: string): string | null {
   // PostgreSQL may send a space instead of T and a two-digit UTC offset.
   const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
   if (!dayOnly && !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(raw)) return null;
-  const iso = raw.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
+  const iso = raw.replace(" ", "T").replace(/ UTC$/, "Z").replace(/([+-]\d{2})$/, "$1:00");
   const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + "Z";
   const parsed = Date.parse(dayOnly ? raw : zoned);
   return Number.isFinite(parsed) ? (dayOnly ? date : instant).format(parsed) : null;
+}
+
+export function measurementLabelParts(label: string | null): string[] {
+  // The explorer uses middle dots to separate timestamps and details like run numbers.
+  return label ? label.split(" · ").map((part) => formatDate(part) ?? part) : [];
 }
 
 /** Round to tenths without losing precision on large values. */
