@@ -80,7 +80,23 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
       box-shadow: var(--frame-subtle);
       overflow-wrap: anywhere;
       &.achievements__earned {
+        position: relative;
         box-shadow: var(--frame-accent);
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          box-shadow:
+            0 0 var(--space-2) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 58%, transparent),
+            0 0 var(--space-4) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 38%, transparent);
+          opacity: 0.6;
+
+          @include bp.motion-safe {
+            animation: achievement-halo 2.6s ease-in-out infinite alternate;
+          }
+        }
       }
     }
     h2, p, dl, dd {
@@ -121,6 +137,12 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
   }
   &__grant {
     color: var(--color-text-highlight);
+  }
+}
+
+@keyframes achievement-halo {
+  to {
+    opacity: 1;
   }
 }
 </style>
