@@ -23,7 +23,11 @@ export default defineNuxtPlugin(() => {
         }),
       ]);
       const client = new KeycloakClient(config);
-      await initializeKeycloakSession(client, (account) => {
+      const callback = new URL(
+        "silent-check-sso.html",
+        new URL(app.baseURL, window.location.origin),
+      );
+      await initializeKeycloakSession(client, callback.href, (account) => {
         if (
           user.value?.id !== account?.id ||
           user.value?.username !== account?.username
