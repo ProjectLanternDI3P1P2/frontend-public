@@ -111,8 +111,12 @@ watch([result, target], ([data, number]) => {
     <header class="explorer__heading">
       <h2 id="explorer-title">All statistics</h2>
       <div class="explorer__meta">
-        <UiBadge v-if="catalogue.length">{{ catalogue.length }} statistics</UiBadge>
-        <UiBadge v-if="families.length">{{ families.length }} categories</UiBadge>
+        <UiBadge v-if="catalogue.length">
+          {{ catalogue.length }} {{ catalogue.length === 1 ? "statistic" : "statistics" }}
+        </UiBadge>
+        <UiBadge v-if="families.length">
+          {{ families.length }} {{ families.length === 1 ? "category" : "categories" }}
+        </UiBadge>
         <ProgressUpdated :value="result?.asOf" />
       </div>
     </header>

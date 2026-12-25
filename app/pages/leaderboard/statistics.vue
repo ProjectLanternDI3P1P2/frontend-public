@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
-
 useSeoMeta({ robots: "noindex" });
 
-onMounted(() => {
-  const { searchParams, hash } = new URL(window.location.href);
-  const achievements = searchParams.get("section") === "achievements" || hash === "#achievement-title";
-  return navigateTo(achievements ? "/account/achievements" : "/account/statistics", { replace: true });
+const router = useRouter();
+
+// Nuxt restores the bookmark's query and fragment after hydrating the static page.
+onNuxtReady(() => {
+  const { path, query, hash } = router.currentRoute.value;
+  if (path.replace(/\/$/, "") !== "/leaderboard/statistics") return;
+  const achievements = query.section === "achievements" || hash === "#achievement-title";
+  return router.replace(achievements ? "/account/achievements" : "/account/statistics");
 });
 </script>
 
