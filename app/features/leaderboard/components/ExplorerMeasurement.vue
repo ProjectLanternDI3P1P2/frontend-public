@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import { formatMeasurement, scopeLabels } from "../explorerRules";
 import type { ExplorerItem } from "../types";
 
@@ -23,10 +24,15 @@ const single = computed(() => values.value[0]);
   >
     <div class="measurement__identity">
       <h4 :id="`metric-title-${item.number}`">{{ item.label }}</h4>
-      <p class="measurement__scope">
-        {{ scopeLabels[item.scope] }}
-        <strong v-if="item.status === 'partial'"> · Partial data</strong>
-      </p>
+      <div class="measurement__scope">
+        <UiBadge :size="BadgeSize.SM">{{ scopeLabels[item.scope] }}</UiBadge>
+        <UiBadge
+          v-if="item.status === 'partial'"
+          :size="BadgeSize.SM"
+          :tone="BadgeTone.RARITY"
+          outlined
+        >Partial data</UiBadge>
+      </div>
     </div>
     <details v-if="values.length > 1">
       <summary>Breakdown ({{ values.length }})</summary>
@@ -60,19 +66,23 @@ const single = computed(() => values.value[0]);
     outline: var(--pixel) solid var(--color-focus-ring);
   }
 
-  h4, p, dd, dl {
+  h4, dd, dl {
     margin: 0;
   }
   h4 {
     font: inherit;
     font-weight: var(--font-weight-medium);
   }
-  &__scope,
+  &__scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-block-start: var(--space-1);
+  }
   small {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  &__scope strong,
   summary {
     color: var(--color-text-highlight);
   }

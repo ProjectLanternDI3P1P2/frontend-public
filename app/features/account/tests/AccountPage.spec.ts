@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AuthUser } from "~/features/auth/types";
-import AccountPage from "~/pages/account.vue";
+import AccountPage from "~/pages/account/index.vue";
 import UiButton from "~/shared/ui/UiButton.vue";
 import UiCheckbox from "~/shared/ui/UiCheckbox.vue";
 import UiNotice from "~/shared/ui/UiNotice.vue";

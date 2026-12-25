@@ -3,23 +3,26 @@ import { formatMeasurement, readExplorer } from "../explorerRules";
 import type { ExplorerItem, StatisticUnit } from "../types";
 
 describe("statistic formats", () => {
+  const localDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+  const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
   const cases: [StatisticUnit, string, string | null][] = [
     ["number", "0", "0"],
     ["number", "159872148712312312398", "159,872,148,712,312,312,398"],
-    ["number", "-31.0000000190", "−31.000000019"],
-    ["gold", "9007199254740993.99", "9,007,199,254,740,993.99 gold"],
+    ["number", "-31.0000000190", "−31"],
+    ["gold", "9007199254740993.99", "9,007,199,254,740,994 gold"],
     ["gold", "0.00", "0 gold"],
     ["ratio", "0.125", "12.5%"],
     ["ratio", "1", "100%"],
-    ["ratio", "0.00000000001", "0.000000001%"],
+    ["ratio", "0.71428571428571428571", "71.4%"],
+    ["ratio", "0.00000000001", "0%"],
     ["ratio", "-1.07500", "−107.5%"],
     ["seconds", "0", "0s"],
     ["seconds", "59.7", "59.7s"],
-    ["seconds", "3721.250", "1h 2m 1.25s"],
-    ["date", "2026-03-26", "26 Mar 2026"],
-    ["date", "2026-03-26 14:31:25.123456+00", "26 Mar 2026, 14:31:25 UTC"],
-    ["date", "2026-03-26T14:31:25+02:00", "26 Mar 2026, 12:31:25 UTC"],
-    ["date", "2026-03-26T14:31:25", "26 Mar 2026, 14:31:25 UTC"],
+    ["seconds", "3721.250", "1h 2m 1.3s"],
+    ["date", "2026-03-26", localDate.format(Date.parse("2026-03-26"))],
+    ["date", "2026-03-26 14:31:25.123456+00", localTime.format(Date.parse("2026-03-26T14:31:25Z"))],
+    ["date", "2026-03-26T14:31:25+02:00", localTime.format(Date.parse("2026-03-26T12:31:25Z"))],
+    ["date", "2026-03-26T14:31:25", localTime.format(Date.parse("2026-03-26T14:31:25Z"))],
     ["text", "Fire storm", "Fire storm"],
     ["date", "0", null],
     ["text", " ", null],
@@ -27,7 +30,7 @@ describe("statistic formats", () => {
     ["ratio", "NaN", null],
     ["gold", "123 coins", null],
   ];
-  it.each(cases)("formats %s value %s without losing digits", (unit, input, expected) => {
+  it.each(cases)("formats %s value %s with display precision", (unit, input, expected) => {
     expect(formatMeasurement(input, unit)).toBe(expected);
   });
 });

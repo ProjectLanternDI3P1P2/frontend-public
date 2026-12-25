@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiBadge, { BadgeTone } from "~/shared/ui/UiBadge.vue";
 import {
   achievementCondition,
   achievementTitle,
@@ -21,12 +22,14 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
       :key="`${scope}-${item.achievementId}-${item.version}`"
       :class="{ achievements__earned: item.grantedAt }"
     >
-      <small v-if="item.heroClass">{{ HERO_CLASS_LABELS[item.heroClass] }} only</small>
-      <h3>{{ achievementTitle(item) }}</h3>
-      <p>
-        {{ achievementCondition(item) }}
-        <span v-if="item.retired">· Retired</span>
-      </p>
+      <h2>{{ achievementTitle(item) }}</h2>
+      <div v-if="item.heroClass || item.retired" class="achievements__labels">
+        <UiBadge v-if="item.heroClass" :tone="BadgeTone.ARCANE" outlined>
+          {{ HERO_CLASS_LABELS[item.heroClass] }} only
+        </UiBadge>
+        <UiBadge v-if="item.retired">Retired</UiBadge>
+      </div>
+      <p>{{ achievementCondition(item) }}</p>
       <p v-if="item.grantedAt" class="achievements__grant">
         Unlocked <RankingDateTime :value="item.grantedAt" />
       </p>
@@ -64,7 +67,7 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: var(--space-4);
     padding: 0;
-    margin: var(--space-3) 0 0;
+    margin: 0;
     list-style: none;
     li {
       display: grid;
@@ -78,11 +81,11 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
         box-shadow: var(--frame-accent);
       }
     }
-    h3, p, dl, dd {
+    h2, p, dl, dd {
       margin: 0;
     }
-    small {
-      color: var(--color-arcane);
+    h2 {
+      font-size: var(--font-size-lg);
     }
     progress {
       inline-size: 100%;
@@ -91,6 +94,11 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     &[data-owner="player"] progress {
       accent-color: var(--color-arcane);
     }
+  }
+  &__labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   &__classes {
     background: var(--color-surface-sunken);

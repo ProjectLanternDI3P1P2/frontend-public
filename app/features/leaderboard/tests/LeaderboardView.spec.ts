@@ -277,11 +277,8 @@ describe("the unified leaderboard", () => {
     expect(board.text()).toContain("My ranked hero");
     expect(board.text()).toContain("Jump to my rank");
     expect(board.text()).not.toContain("My profile");
-    const statisticsLink = board.get('a[href="/leaderboard/statistics"]');
-    expect(statisticsLink.text()).toBe("My hero statistics");
-    expect(statisticsLink.attributes("href")).toBe("/leaderboard/statistics");
-    expect(board.get('a[href="/leaderboard/statistics?section=achievements"]').text())
-      .toBe("Achievements");
+    expect(board.find('a[href^="/leaderboard/statistics"]').exists()).toBe(false);
+    expect(board.find('nav[aria-label="My progress"]').exists()).toBe(false);
     expect(api.getPlayerAchievements).not.toHaveBeenCalled();
     expect(api.getRanking).toHaveBeenCalledTimes(1);
     expect(api.getRankingHeroDetail).not.toHaveBeenCalled();

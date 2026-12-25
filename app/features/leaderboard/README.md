@@ -14,14 +14,9 @@ Once Keycloak establishes a session in the browser, the same table reads `GET /a
 
 **My Rank** shows the rank, published score and level of each hero in the signed-in response's `me` list, including heroes already on the current page. It uses the order and ranks returned for the current filters and sort. The card shares the table's response and requires no additional requests. It is absent for visitors and for players with no matching hero.
 
-Signed-in players can follow **My hero statistics** to `/leaderboard/statistics`. The page reads the player's roster from `GET /api/player/v1/me/heroes`, selects the active hero or the first available hero and calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics`. The hero selector changes the statistics in place. The page shows the all-time scope, consolidation time and demo status. It
-keeps explicit zeroes for all six projected counters (`lobbies_joined`,
-`games_completed`, `dungeons_started`, `dungeons_completed`, `runs_solo`,
-`runs_in_party`). A missing or invalid value stays hidden. This also applies to newly published counters in the local display catalogue.
+The Account navigation links to **My hero statistics** at `/account/statistics` and **Achievements** at `/account/achievements`. Both pages read the roster from `GET /api/player/v1/me/heroes` and select the active or first available hero. The shared filter bar includes the hero selector and resets to the active hero when filters are cleared. Bookmarks to `/leaderboard/statistics`, including `?section=achievements` and `#achievement-title`, open the corresponding Account page.
 
-The game and the signed-in leaderboard link to `/leaderboard/statistics?section=achievements` to show the journal first. Older links with `#achievement-title` also work when the fragment reaches the page. Other visits keep the all-time overview first.
-
-**All statistics** calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics/explorer?category=1&locale=en`. Each read returns 312 labels in 17 categories and measurements for the selected category. Search and scope filters run locally, without putting terms in URLs or browser storage. Selecting a result loads its category and focuses the measurement. Each row specifies its hero, account or wallet scope and offers a breakdown when multiple measurements exist. Partial and unavailable data stay distinct from measured zeroes. The panel formats decimal strings without loss of precision and displays timestamps in UTC.
+**All statistics** calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics/explorer?category=1&locale=en`. Each read returns 312 labels in 17 categories and measurements for the selected category. Search and scope filters run locally, without putting terms in URLs or browser storage. Selecting a result loads its category and focuses the measurement. Each row specifies its hero, account or wallet scope and offers a breakdown when multiple measurements exist. Partial and unavailable data stay distinct from measured zeroes. Values display at most one decimal place. Timestamps use the browser’s local time without seconds.
 
 ### Achievement journal
 
@@ -36,7 +31,7 @@ Each scope has its own completion bar, latest grant, rarest active grant, text s
 
 The journal uses the server’s `labelEn` and full `conditionEn` including the target. Local text covers legacy responses for the original 36 hero rules. A missing translation never exposes a metric key. During a rolling upgrade the hero endpoint can still return unscoped items. The account endpoint must return `scope: "player"` on each item.
 
-All private reads use an authenticated session and bypass the HTTP cache. The overview, explorer and both achievement lists poll every 30 seconds in a visible tab and on return to it. Switching heroes clears the hero filters and cancels outstanding hero requests while keeping the account publication and filters. Signing out or changing accounts discards both. Each scope can retry a failed request separately. Access denial clears the affected publication. A transient failure leaves the last successful response visible with a warning.
+All private reads use an authenticated session and bypass the HTTP cache. The explorer and both achievement lists poll every 30 seconds in a visible tab and on return to it. Switching heroes clears the hero filters and cancels outstanding hero requests while keeping the account publication and filters. Signing out or changing accounts discards both. Each scope can retry a failed request separately. Access denial clears the affected publication. A transient failure leaves the last successful response visible with a warning.
 
 The expanded row separates runs, win rate and activity for the selected period from career progress, the latest four runs, highest floor and boss totals. The level is a career value. The ranking page dates its publication and period, while individual runs carry their own end dates. A missing NG+ tier, unknown party size or unavailable XP target remains unknown.
 

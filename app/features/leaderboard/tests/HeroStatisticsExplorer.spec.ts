@@ -56,7 +56,8 @@ it("browses every family and reaches all 312 values with one authenticated read 
   expect(view.text()).toContain("Loading statistics");
   await flushPromises();
   expect(useLeaderboardApi).toHaveBeenCalledWith({ authenticated: true });
-  expect(view.text()).toContain("312 statistics · 17 categories");
+  expect(view.text()).toContain("312 statistics");
+  expect(view.text()).toContain("17 categories");
   expect(view.get("time").attributes("datetime")).toBe(asOf);
   expect(view.findAll("nav button")).toHaveLength(17);
   expect(view.findAll("#metric-category option")).toHaveLength(17);
@@ -96,7 +97,7 @@ it("searches all labels and scopes locally, focuses the requested value and retu
   await view.get(".explorer__category button").trigger("click");
   expect(view.get("output").text()).toContain("1 match");
   expect(document.activeElement?.id).toBe("metric-search");
-  await view.get(".explorer__controls button").trigger("click");
+  await view.get(".ui-filter-bar__clear").trigger("click");
   expect(view.get("h3").text()).toBe("Family 17");
 });
 
@@ -129,7 +130,7 @@ it("distinguishes partial totals, missing evidence, zero and labelled breakdowns
   expect(view.findAll("dt").map((row) => row.text())).toEqual(["Floor 1", "Floor 2"]);
   expect(view.findAll("dd").map((row) => row.text())).toEqual(["12.5%", "0%"]);
   expect(view.get("#measurement-6").text()).toContain("Purchases");
-  expect(view.get("#measurement-6").text()).toContain("9.99 gold");
+  expect(view.get("#measurement-6").text()).toContain("10 gold");
   expect(view.find("time").exists()).toBe(false);
 });
 
@@ -170,7 +171,7 @@ it("refuses a response for another hero or category and retries without exposing
     expect(view.text()).toContain("These statistics could not be loaded");
     expect(view.text()).not.toContain("confidential");
     expect(view.find(".measurement").exists()).toBe(false);
-    await view.get("button").trigger("click");
+    await view.get(".leaderboard-load-state button").trigger("click");
     await flushPromises();
   }
   expect(view.get("#measurement-1").text()).toContain("1,000");

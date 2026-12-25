@@ -28,6 +28,8 @@ export default defineNuxtConfig({
     // API Gateway being unavailable.
     "/": { prerender: true },
     "/account": { prerender: true },
+    "/account/statistics": { prerender: true },
+    "/account/achievements": { prerender: true },
     "/demo": { prerender: true },
     "/demo/actions": { prerender: true },
     "/demo/display": { prerender: true },

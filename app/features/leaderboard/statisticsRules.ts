@@ -69,6 +69,14 @@ export function formatConsolidationAge(
   return `Updated ${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
+/** Round down to the latest completed ten-minute or hourly interval. */
+export function formatProgressAge(date: Date, now: Date): string {
+  const age = Math.max(0, now.getTime() - date.getTime());
+  if (age >= HOUR) return `Updated ${Math.floor(age / HOUR)} h ago`;
+  const minutes = 10 * Math.floor(age / (10 * MINUTE));
+  return minutes ? `Updated ${minutes} min ago` : "Updated just now";
+}
+
 const countFormat = new Intl.NumberFormat("en-GB");
 
 /** "12,450" — grouping only, never a unit. */

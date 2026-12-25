@@ -1,50 +1,18 @@
 <script setup lang="ts">
-import { useAuth } from "~/features/auth/composables/useAuth";
-import PlayerStatistics from "~/features/leaderboard/components/PlayerStatistics.vue";
+import { onMounted } from "vue";
 
-const { ready, user } = useAuth();
+useSeoMeta({ robots: "noindex" });
 
-useSeoMeta({
-  title: "My hero statistics · Project Lantern",
-  robots: "noindex",
+onMounted(() => {
+  const { searchParams, hash } = new URL(window.location.href);
+  const achievements = searchParams.get("section") === "achievements" || hash === "#achievement-title";
+  return navigateTo(achievements ? "/account/achievements" : "/account/statistics", { replace: true });
 });
 </script>
 
 <template>
-  <div class="statistics-page">
-    <header class="statistics-page__heading">
-      <NuxtLink to="/leaderboard">Back to leaderboard</NuxtLink>
-      <h1>My hero statistics</h1>
-    </header>
-
-    <PlayerStatistics v-if="user" :key="user.id" />
-    <p v-else-if="ready" class="statistics-page__status">
-      Sign in to view your heroes, statistics and account achievements.
-    </p>
-    <output v-else class="statistics-page__status" aria-label="Session status">
-      Checking your session…
-    </output>
+  <div>
+    <NuxtLink to="/account/statistics">My hero statistics</NuxtLink>
+    <NuxtLink to="/account/achievements">Achievements</NuxtLink>
   </div>
 </template>
-
-<style scoped lang="scss">
-.statistics-page {
-  display: grid;
-  gap: var(--space-5);
-
-  &__heading {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-3);
-
-    h1 {
-      margin: 0;
-    }
-  }
-
-  &__status {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-}
-</style>
