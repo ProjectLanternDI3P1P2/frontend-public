@@ -114,7 +114,7 @@ it("distinguishes partial totals, missing data, no qualifying activity and zero"
     { ...item, number: 4, label: "No evidence", status: "partial", values: [] },
     {
       ...item, number: 5, label: "Win rate", unit: "ratio", values: [
-        { label: "2026-12-17 08:43:22 UTC · #1 · v2", value: "0.125" },
+        { label: "2026-12-17 08:43:22 UTC\u00a0·\u00a0#1·v2", value: "0.125" },
         { label: "Floor 2", value: "0" },
       ],
     },

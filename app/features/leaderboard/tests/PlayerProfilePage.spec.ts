@@ -95,6 +95,7 @@ it("filters by initial party, resets paging and keeps other filters", async () =
 it("retains party size without exposing private teammates, IDs or unreported boss totals", () => {
   const teammates = [
     { heroName: "Rune", publicHandle: "bea-12345678", playerId: "private" },
+    { heroName: "Oak", publicHandle: "dan-12345678" },
     { heroName: "private hero", publicHandle: "" },
     { heroName: "private UUID", publicHandle: "00000000-0000-0000-0000-000000000001" },
   ];
@@ -115,7 +116,7 @@ it("retains party size without exposing private teammates, IDs or unreported bos
     props: { profile: filtered, query: parseProfileQuery({}), loading: false },
   });
   const parties = page.findAll(".run-party");
-  expect(parties[0]!.text()).toContain("Group of 4");
+  expect(parties[0]!.text()).toBe("Group of 4 (Rune, Oak)");
   expect(page.get('.runs a[href="/profiles/bea-12345678"]').text()).toBe("Rune");
   expect(parties[1]!.text()).toBe("Solo");
   expect(parties[2]!.text()).toBe("Party unknown");

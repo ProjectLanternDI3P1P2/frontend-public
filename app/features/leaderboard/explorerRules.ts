@@ -35,8 +35,8 @@ function formatDate(raw: string): string | null {
 }
 
 export function measurementLabelParts(label: string | null): string[] {
-  // The explorer uses middle dots to separate timestamps and details like run numbers.
-  return label ? label.split(" · ").map((part) => formatDate(part) ?? part) : [];
+  // The API separates timestamps and details like run numbers with middle dots.
+  return label ? label.split(/\s*·\s*/u).map((part) => formatDate(part) ?? part) : [];
 }
 
 /** Round to tenths without losing precision on large values. */

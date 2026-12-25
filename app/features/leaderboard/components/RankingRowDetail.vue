@@ -124,7 +124,7 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           :aria-labelledby="runsHeadingId"
         >
           <h3 :id="runsHeadingId" class="ranking-row-detail__subtitle">
-            Last 4 runs <span v-if="detail.isDemo">· Demo</span>
+            Last 4 runs <span v-if="detail.isDemo">(Demo)</span>
           </h3>
           <p v-if="runs.length === 0" class="ranking-row-detail__empty">
             {{ NO_RUN_YET }}

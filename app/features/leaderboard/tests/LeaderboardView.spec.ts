@@ -531,7 +531,7 @@ describe("the unified leaderboard", () => {
     );
     expect(board.get("tbody").text()).toContain("Hero 1");
     expect(board.get(".ranking-pagination").text()).toContain(
-      "50 of 142 · page 1 of 3",
+      "50 of 142 (page 1 of 3)",
     );
     expect(board.text()).not.toContain("Loading leaderboard");
 

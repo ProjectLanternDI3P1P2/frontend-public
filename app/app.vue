@@ -4,7 +4,7 @@
  */
 useHead({
   titleTemplate: (title) =>
-    title ? `${title} · Project Lantern` : "Project Lantern",
+    title ? `${title} — Project Lantern` : "Project Lantern",
   link: [{ rel: "canonical", href: "https://projectlantern.example" }],
 });
 </script>
