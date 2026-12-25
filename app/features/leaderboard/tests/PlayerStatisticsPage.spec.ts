@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { AuthUser } from "~/features/auth/types";
 import { GatewayError } from "~/shared/utils/gateway";
 import HeroStatisticsView from "../components/HeroStatisticsView.vue";
-import type { HeroStatisticsResponse } from "../types";
+import type { HeroAchievementsResponse, HeroStatisticsResponse, PlayerHero } from "../types";
 import PlayerStatisticsPage from "~/pages/leaderboard/statistics.vue";
 import { apiStub, heroStatistics } from "./fixtures/leaderboardFixtures";
 
@@ -17,6 +17,7 @@ vi.mock("~/features/auth/composables/useAuth", () => ({ useAuth }));
 vi.mock("../api/leaderboardApi", () => ({ useLeaderboardApi }));
 
 afterEach(() => {
+  window.history.replaceState(null, "", "/");
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -54,6 +55,8 @@ it("loads the selected hero on the statistics page only while signed in", async 
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();
 
     expect(api.getHeroAchievements).not.toHaveBeenCalled();
+    expect(api.getPlayerAchievements).not.toHaveBeenCalled();
+    expect(api.getHeroExplorer).not.toHaveBeenCalled();
     user.value = { id: "player-1", username: "demo" };
     await flushPromises();
     expect(api.listPlayerHeroes).toHaveBeenCalledOnce();
@@ -64,6 +67,12 @@ it("loads the selected hero on the statistics page only while signed in", async 
     );
 
     expect(api.getHeroAchievements).toHaveBeenCalledWith("selected", expect.anything());
+    expect(api.getHeroExplorer).toHaveBeenCalledWith("selected", 1, expect.anything());
+    expect(page.get("#statistics-explorer, #achievement-title").attributes("id"))
+      .toBe("statistics-explorer");
+    expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
+    const accountRead = api.getPlayerAchievements.mock.calls[0]?.[0];
+    const firstCatalogue = api.getHeroExplorer.mock.calls[0]?.[2];
     const firstRequest = api.getHeroAchievements.mock.calls[0]?.[1];
     await page.get("select#statistics-hero").setValue("first");
     await flushPromises();
@@ -75,11 +84,18 @@ it("loads the selected hero on the statistics page only while signed in", async 
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(true);
 
     expect(firstRequest?.aborted).toBe(true);
+    expect(firstCatalogue?.aborted).toBe(true);
+    expect(api.getHeroExplorer).toHaveBeenLastCalledWith("first", 1, expect.anything());
     expect(api.getHeroAchievements).toHaveBeenLastCalledWith("first", expect.anything());
     const secondRequest = api.getHeroAchievements.mock.calls[1]?.[1];
+    expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
+    expect(accountRead?.aborted).toBe(false);
     user.value = null;
     await flushPromises();
+    expect(accountRead?.aborted).toBe(true);
     expect(secondRequest?.aborted).toBe(true);
+    expect(api.getHeroExplorer.mock.calls[1]?.[2]?.aborted).toBe(true);
+    expect(page.find("#statistics-explorer").exists()).toBe(false);
     expect(page.find(".achievements").exists()).toBe(false);
     expect(page.find("#statistics-hero").exists()).toBe(false);
     expect(page.find('[data-statistic="games_played"]').exists()).toBe(false);
@@ -87,6 +103,47 @@ it("loads the selected hero on the statistics page only while signed in", async 
     page.unmount();
   }
 });
+
+it.each(["?section=achievements", "#achievement-title"])(
+  "puts achievements first after sign-in and roster loading for %s", async (suffix) => {
+    window.history.replaceState(null, "", "/leaderboard/statistics");
+    vi.stubGlobal("useSeoMeta", vi.fn());
+    const user = ref<AuthUser | null>(null);
+    useAuth.mockReturnValue({ ready: ref(true), user });
+    const roster = Promise.withResolvers<PlayerHero[]>();
+    const api = apiStub();
+    api.listPlayerHeroes.mockReturnValue(roster.promise);
+    api.getHeroAchievements.mockResolvedValue({
+      asOf: null,
+      items: [{
+        achievementId: "dungeons_completed", version: 1, label: "Retour victorieux",
+        statKey: "dungeons_completed", target: 1, value: 0, complete: true,
+        retired: false, grantedAt: null, unlockRate: null,
+      }],
+    });
+    useLeaderboardApi.mockReturnValue(api);
+    const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
+    try {
+      expect(api.listPlayerHeroes).not.toHaveBeenCalled();
+      user.value = { id: "player-1", username: "demo" };
+      await flushPromises();
+      expect(page.text()).toContain("Loading your heroes");
+      expect(api.getHeroAchievements).not.toHaveBeenCalled();
+      // Nuxt restores the full address after hydrating the prerendered page.
+      window.history.replaceState(null, "", "/leaderboard/statistics" + suffix);
+      roster.resolve([{ id: "selected", name: "Aria", isSelected: true }]);
+      await flushPromises();
+      expect(page.get(".player-statistics__toolbar + *").classes()).toContain("achievements");
+      expect(page.get(".achievements__list").text()).toContain("Victorious return");
+      expect(page.findAll("#achievement-title")).toHaveLength(1);
+      expect(page.find(".consolidation-status").exists()).toBe(true);
+      expect(page.find("#statistics-explorer").exists()).toBe(true);
+      expect(api.getHeroAchievements).toHaveBeenCalledOnce();
+    } finally {
+      page.unmount();
+    }
+  },
+);
 
 it.each([
   ["combats_won", false],
@@ -226,4 +283,93 @@ it("resumes reading the active hero on return and stops on unmount", async () =>
   document.dispatchEvent(new Event("visibilitychange"));
   await vi.advanceTimersByTimeAsync(30_000);
   expect(api.getHeroStatistics).toHaveBeenCalledTimes(2);
+});
+
+const account = {
+  asOf: null,
+  items: [{
+    achievementId: "player-award",
+    statKey: "classes_with_win",
+    scope: "player" as const,
+    version: 1,
+    label: "Maître des trois classes",
+    labelEn: "Master of three classes",
+    conditionEn: "Win a dungeon with each class.",
+    classProgress: [],
+    value: null,
+    target: 3,
+    complete: false,
+    grantedAt: null,
+    retired: false,
+    unlockRate: null,
+  }],
+};
+
+it.each(["empty", "error", "pending"])(
+  "offers account achievements with a roster that is %s",
+  async (state) => {
+    vi.stubGlobal("useSeoMeta", vi.fn());
+    useAuth.mockReturnValue({ ready: ref(true), user: ref({ id: "owner" }) });
+    const api = apiStub();
+    const roster = Promise.withResolvers<PlayerHero[]>();
+    if (state === "pending") api.listPlayerHeroes.mockReturnValue(roster.promise);
+    if (state === "error") api.listPlayerHeroes.mockRejectedValue(new Error("No roster"));
+    api.getPlayerAchievements.mockResolvedValue(account);
+    useLeaderboardApi.mockReturnValue(api);
+
+    const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
+    try {
+      await flushPromises();
+      expect(api.getHeroExplorer).not.toHaveBeenCalled();
+      expect(api.getHeroStatistics).not.toHaveBeenCalled();
+      expect(api.getHeroAchievements).not.toHaveBeenCalled();
+      expect(page.get('[data-scope="hero"]').attributes("disabled")).toBeDefined();
+      expect(page.get('[data-scope="player"]').attributes("aria-pressed")).toBe("true");
+      expect(page.get("li h3").text()).toBe("Master of three classes");
+      expect(page.get("li").text()).toContain("Progress unavailable");
+      if (state === "pending") {
+        await page.get('[data-scope="player"]').trigger("click");
+        await page.get("#achievement-search").setValue("dungeon");
+        roster.resolve([{ id: "new", name: "Aria", isSelected: true }]);
+        await flushPromises();
+        expect(page.get<HTMLInputElement>("#achievement-search").element.value).toBe("dungeon");
+        expect(page.get('[data-scope="player"]').attributes("aria-pressed")).toBe("true");
+      }
+      expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
+    } finally {
+      page.unmount();
+    }
+  },
+);
+
+it("forgets account filters and ignores a late achievement reply after a change of identity", async () => {
+  vi.stubGlobal("useSeoMeta", vi.fn());
+  const user = ref({ id: "first" });
+  useAuth.mockReturnValue({ ready: ref(true), user });
+  const api = apiStub();
+  const late = Promise.withResolvers<HeroAchievementsResponse>();
+  api.getPlayerAchievements
+    .mockResolvedValueOnce(account)
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce({ ...account, items: [{ ...account.items[0]!, labelEn: "Final account" }] });
+  useLeaderboardApi.mockReturnValue(api);
+  const page = mount(PlayerStatisticsPage, { global: { stubs: ["NuxtLink"] } });
+  try {
+    await flushPromises();
+    await page.get("#achievement-search").setValue("master");
+    user.value = { id: "second" };
+    await flushPromises();
+    expect(page.text()).not.toContain("Master of three classes");
+    expect(page.text()).toContain("Loading achievements");
+    user.value = { id: "last" };
+    await flushPromises();
+    expect(api.getPlayerAchievements.mock.calls[1]?.[0]?.aborted).toBe(true);
+    late.resolve(account);
+    await flushPromises();
+    expect(page.get("li h3").text()).toBe("Final account");
+    expect(page.get<HTMLInputElement>("#achievement-search").element.value).toBe("");
+    expect(page.text()).not.toContain("Master of three classes");
+  } finally {
+    page.unmount();
+  }
 });

@@ -4,7 +4,9 @@
  * The backend owns the hero ranking contract at `/api/leaderboard/v1`.
  */
 import type {
+  AchievementScope,
   HeroAchievementsResponse,
+  HeroExplorerResponse,
   HeroStatisticsResponse,
   LeaderboardApi,
   PlayerHero,
@@ -17,6 +19,7 @@ import type {
   RankingResponse,
 } from "../types";
 import { publicProfile, publicRun, validProfileRef } from "../profileRules";
+import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { RankingPeriod, RankingSort } from "../types";
 import { useGateway } from "~/shared/composables/useGateway";
 import type { GatewayClient, GatewayRequest } from "~/shared/utils/gateway";
@@ -61,6 +64,50 @@ export function toRankingRequestQuery(
 
 /** Kept framework-free for unit tests; pages go through `useLeaderboardApi()`. */
 export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
+  async function getAchievements(
+    expected: AchievementScope,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<HeroAchievementsResponse> {
+    const { items, asOf } = await client.get<HeroAchievementsResponse>(path, {
+      signal,
+      cache: "no-store",
+    });
+    return {
+      asOf,
+      items: items.map((item) => {
+        // Only the original hero endpoint can return an unscoped definition.
+        if ((item.scope ?? "hero") !== expected)
+          throw new Error("Unexpected achievement scope");
+        if (
+          (item.heroClass != null && !Object.hasOwn(HERO_CLASS_LABELS, item.heroClass)) ||
+          (item.classProgress != null && (
+            !Array.isArray(item.classProgress) ||
+            item.classProgress.some((code) => !Object.hasOwn(HERO_CLASS_LABELS, code))
+          ))
+        ) throw new Error("Unexpected achievement class");
+        return {
+          achievementId: item.achievementId,
+          version: item.version,
+          label: item.label,
+          statKey: item.statKey,
+          target: item.target,
+          value: item.value,
+          complete: item.complete,
+          grantedAt: item.grantedAt,
+          retired: item.retired,
+          unlockRate: item.unlockRate,
+          scope: expected,
+          heroClass: item.heroClass,
+          labelEn: item.labelEn,
+          conditionFr: item.conditionFr,
+          conditionEn: item.conditionEn,
+          classProgress: item.classProgress,
+        };
+      }),
+    };
+  }
+
   async function getProfile(
     path: string,
     { page, heroId, outcome, party }: ProfileQuery,
@@ -114,53 +161,39 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     },
 
     listPlayerHeroes(signal?: AbortSignal): Promise<PlayerHero[]> {
-      return client.get<PlayerHero[]>("player/me/heroes", { signal });
+      return client.get<PlayerHero[]>("player/me/heroes", { signal, cache: "no-store" });
     },
 
-    async getHeroAchievements(heroId, signal) {
-      const { items, asOf } = await client.get<HeroAchievementsResponse>(
-        `leaderboard/players/me/heroes/${encodeURIComponent(heroId)}/achievements`,
-        { signal, cache: "no-store" },
+    getHeroExplorer(heroId, category, signal) {
+      return client.get<HeroExplorerResponse>(
+        `leaderboard/players/me/heroes/${encodeURIComponent(heroId)}/statistics/explorer`,
+        { signal, cache: "no-store", query: { category, locale: "en" } },
       );
-      return {
-        asOf,
-        items: items.map(
-          ({
-            achievementId,
-            version,
-            label,
-            statKey,
-            target,
-            value,
-            complete,
-            grantedAt,
-            retired,
-            unlockRate,
-          }) => ({
-            achievementId,
-            version,
-            label,
-            statKey,
-            target,
-            value,
-            complete,
-            grantedAt,
-            retired,
-            unlockRate,
-          }),
-        ),
-      };
     },
 
-    getHeroStatistics(
+    getHeroAchievements(heroId, signal) {
+      return getAchievements(
+        "hero",
+        `leaderboard/players/me/heroes/${encodeURIComponent(heroId)}/achievements`,
+        signal,
+      );
+    },
+
+    getPlayerAchievements(signal) {
+      return getAchievements("player", "leaderboard/players/me/achievements", signal);
+    },
+
+    async getHeroStatistics(
       playerId: string,
       heroId: string,
       signal?: AbortSignal,
     ): Promise<HeroStatisticsResponse> {
-      return client.get<HeroStatisticsResponse>(
+      const response = await client.get<HeroStatisticsResponse>(
         `leaderboard/players/${encodeURIComponent(playerId)}/heroes/${encodeURIComponent(heroId)}/statistics`,
         { signal, cache: "no-store" },
       );
+      if (response.heroId !== heroId) throw new Error("Unexpected hero statistics response");
+      return response;
     },
 
     async getRanking(

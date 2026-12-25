@@ -268,6 +268,7 @@ describe("the unified leaderboard", () => {
     expect(board.findAll("table")).toHaveLength(1);
     expect(board.text()).toContain("Hero 1");
     expect(board.find(".leaderboard__statistics-link").exists()).toBe(false);
+    expect(board.find('nav[aria-label="My progress"]').exists()).toBe(false);
     expect(api.getRanking).not.toHaveBeenCalled();
 
     await board.setProps({ playerId: "player-1" });
@@ -279,6 +280,9 @@ describe("the unified leaderboard", () => {
     const statisticsLink = board.get('a[href="/leaderboard/statistics"]');
     expect(statisticsLink.text()).toBe("My hero statistics");
     expect(statisticsLink.attributes("href")).toBe("/leaderboard/statistics");
+    expect(board.get('a[href="/leaderboard/statistics?section=achievements"]').text())
+      .toBe("Achievements");
+    expect(api.getPlayerAchievements).not.toHaveBeenCalled();
     expect(api.getRanking).toHaveBeenCalledTimes(1);
     expect(api.getRankingHeroDetail).not.toHaveBeenCalled();
     expect(api.listPlayerHeroes).not.toHaveBeenCalled();

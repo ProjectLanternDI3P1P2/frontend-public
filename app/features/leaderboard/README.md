@@ -19,9 +19,22 @@ keeps explicit zeroes for all six projected counters (`lobbies_joined`,
 `games_completed`, `dungeons_started`, `dungeons_completed`, `runs_solo`,
 `runs_in_party`). A missing or invalid value stays hidden. This also applies to newly published counters in the local display catalogue.
 
-The same private page reads `GET /api/leaderboard/v1/players/me/heroes/{heroId}/achievements` separately. It shows the published condition, progress when measured, coverage and unlock rate when available. `grantedAt` identifies an earned achievement. A retired or replaced rule retains the original award and date. The browser requests these data only after authentication, bypasses the HTTP cache, discards unneeded fields such as evidence and cancels outstanding requests on hero or account changes. A failed request can be retried independently. Both panels poll every 30 seconds in a visible tab and on return to it. An access denial clears the previous private data. A transient failure leaves the last successful response visible with a warning.
+The game and the signed-in leaderboard link to `/leaderboard/statistics?section=achievements` to show the journal first. Older links with `#achievement-title` also work when the fragment reaches the page. Other visits keep the all-time overview first.
 
-Achievement summaries count active rule versions returned by the API. Retired grants remain visible outside the completion denominator. The latest grant uses its actual date. The rarest active grant uses only published rates from the current response. The initial 23 rules have English titles keyed by definition and version. Future versions retain their server label. A condition without a known translation is marked unavailable. An unknown metric key is never printed.
+**All statistics** calls `GET /api/leaderboard/v1/players/me/heroes/{heroId}/statistics/explorer?category=1&locale=en`. Each read returns 312 labels in 17 categories and measurements for the selected category. Search and scope filters run locally, without putting terms in URLs or browser storage. Selecting a result loads its category and focuses the measurement. Each row specifies its hero, account or wallet scope and offers a breakdown when multiple measurements exist. Partial and unavailable data stay distinct from measured zeroes. The panel formats decimal strings without loss of precision and displays timestamps in UTC.
+
+### Achievement journal
+
+| Scope | Private request | Contents |
+| --- | --- | --- |
+| Hero | `GET /api/leaderboard/v1/players/me/heroes/{heroId}/achievements` | 36 shared definitions plus 8 for the hero’s class when known. The class filter isolates those 8. |
+| Account | `GET /api/leaderboard/v1/players/me/achievements` | 40 definitions shared across heroes. The account read starts independently of the roster and remains available with no active hero. |
+
+Each scope has its own completion bar, latest grant, rarest active grant, text search, status and rarity order. Counts come from the returned active definitions. The rarest-first order uses only published rates for the current population and puts missing rates and retired definitions last. Retired grants keep their original award dates and stay outside the completion denominator. A grant requires `grantedAt`, even at the target. An unknown measurement displays as unavailable. When `classProgress` is present, the journal lists Warrior, Mage and Shaman, including any remaining classes. An empty array means all three remain.
+
+The journal uses the server’s `labelEn` and full `conditionEn` including the target. Local text covers legacy responses for the original 36 hero rules. A missing translation never exposes a metric key. During a rolling upgrade the hero endpoint can still return unscoped items. The account endpoint must return `scope: "player"` on each item.
+
+All private reads use an authenticated session and bypass the HTTP cache. The overview, explorer and both achievement lists poll every 30 seconds in a visible tab and on return to it. Switching heroes clears the hero filters and cancels outstanding hero requests while keeping the account publication and filters. Signing out or changing accounts discards both. Each scope can retry a failed request separately. Access denial clears the affected publication. A transient failure leaves the last successful response visible with a warning.
 
 The expanded row separates runs, win rate and activity for the selected period from career progress, the latest four runs, highest floor and boss totals. The level is a career value. The ranking page dates its publication and period, while individual runs carry their own end dates. A missing NG+ tier, unknown party size or unavailable XP target remains unknown.
 
