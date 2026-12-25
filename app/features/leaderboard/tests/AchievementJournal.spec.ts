@@ -18,7 +18,7 @@ afterEach(() => {
 const goal: HeroAchievement = {
   achievementId: "private-id",
   version: 2,
-  label: "Dungeon explorer",
+  labelEn: "Dungeon explorer",
   statKey: "dungeons_completed",
   target: 10,
   value: 3,
@@ -30,6 +30,7 @@ const goal: HeroAchievement = {
 const asOf = "2026-03-26T14:00:00Z";
 
 it("keeps historical grants alongside a replacement definition without inferring completion", async () => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
   const api = apiStub();
   api.getHeroAchievements.mockResolvedValue({
     asOf,
@@ -55,10 +56,12 @@ it("keeps historical grants alongside a replacement definition without inferring
   expect(view.get(".achievements__earned").text()).toContain(
     "Retired",
   );
-  expect(view.get(".achievements__grant time").attributes("datetime")).toBe(
-    "2026-01-03T11:00:00Z",
-  );
-  expect(view.get("li progress").attributes("aria-label")).toBe(goal.label);
+  const grantTime = view.get(".achievements__grant time");
+  expect(grantTime.attributes("datetime")).toBe("2026-01-03T11:00:00Z");
+  expect(grantTime.text()).toBe(new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium", timeStyle: "short",
+  }).format(new Date("2026-01-03T11:00:00Z")));
+  expect(view.get("li progress").attributes("aria-label")).toBe(goal.labelEn);
   expect(view.text()).toContain("Dungeons won. Reach 10.");
   expect(view.text()).toContain("Progress 3 / 10");
   expect(view.text()).toContain("12.5%");
@@ -115,7 +118,7 @@ it("explains specialised conditions while keeping unpublished statistic keys pri
         statKey: "wins_with_same_teammate",
         target: 5,
       },
-      { ...goal, achievementId: "future", statKey: "underlying_private_field" },
+      { ...goal, achievementId: "future", labelEn: undefined, statKey: "underlying_private_field" },
     ],
   });
   useLeaderboardApi.mockReturnValue(api);
@@ -127,6 +130,7 @@ it("explains specialised conditions while keeping unpublished statistic keys pri
   expect(view.text()).toContain("Wins with the same teammate. Reach 5.");
   expect(view.text()).not.toContain("underlying_private_field");
   expect(view.text()).toContain("Condition unavailable");
+  expect(view.findAll("li h2").at(-1)?.text()).toBe("Achievement");
   view.unmount();
 });
 
@@ -135,9 +139,9 @@ it("summarises active grants, keeps retired history separate and localises the p
   api.getHeroAchievements.mockResolvedValue({
     asOf,
     items: [
-      { ...goal, achievementId: "dungeons_completed", version: 1, label: "Retour victorieux", grantedAt: "2026-01-03T11:00:00Z" },
+      { ...goal, achievementId: "dungeons_completed", version: 1, labelEn: undefined, grantedAt: "2026-01-03T11:00:00Z" },
       { ...goal, achievementId: "retired", retired: true, unlockRate: 0.001, grantedAt: "2026-01-02T11:00:00Z" },
-      { ...goal, achievementId: "later", label: "Later grant", grantedAt: "2026-01-04T11:00:00Z", unlockRate: null },
+      { ...goal, achievementId: "later", labelEn: "Later grant", grantedAt: "2026-01-04T11:00:00Z", unlockRate: null },
       { ...goal, achievementId: "threshold", value: 10 },
       { ...goal, achievementId: "unknown", complete: false, value: null },
     ],
@@ -159,7 +163,6 @@ it("summarises active grants, keeps retired history separate and localises the p
   expect(cards[1]?.text()).toContain("12.5% of heroes");
   expect(cards[2]?.get("dd").text()).toBe("1");
   expect(summary).toContain("Retired achievements unlocked");
-  expect(view.text()).not.toContain("Retour victorieux");
   view.unmount();
 });
 
@@ -190,9 +193,9 @@ it("refreshes visible grants, skips concurrent requests and clears stale private
     expect(view.get(".achievements__grant").text()).toContain("Unlocked");
     await vi.advanceTimersByTimeAsync(30_000);
     expect(view.text()).toContain("Refresh failed");
-    expect(view.text()).toContain(goal.label);
+    expect(view.text()).toContain(goal.labelEn);
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(view.text()).not.toContain(goal.label);
+    expect(view.text()).not.toContain(goal.labelEn);
     expect(view.text()).toContain("Achievements could not be loaded");
   } finally {
     view.unmount();
@@ -212,7 +215,7 @@ it("ignores an earlier hero's delayed response", async () => {
   await view.setProps({ heroId: "other" });
   pending.resolve({ asOf, items: [goal] });
   await flushPromises();
-  expect(view.text()).not.toContain(goal.label);
+  expect(view.text()).not.toContain(goal.labelEn);
   expect(view.text()).toContain("No achievements");
   expect(api.getHeroAchievements.mock.calls[0]?.[1]?.aborted).toBe(true);
   view.unmount();
@@ -236,7 +239,7 @@ it("explains all 36 initial definitions and filters by title, condition and unlo
     items: keys.map((key) => ({
       ...goal,
       version: 1,
-      label: "Untranslated",
+      labelEn: undefined,
       achievementId: key,
       statKey: key,
       grantedAt: key === "critical_hits" ? asOf : null,
@@ -248,7 +251,6 @@ it("explains all 36 initial definitions and filters by title, condition and unlo
     await flushPromises();
     expect(view.findAll("li")).toHaveLength(36);
     expect(view.text()).not.toContain("Condition unavailable");
-    expect(view.text()).not.toContain("Untranslated");
     expect(view.get('[data-scope="hero"]').text()).toContain("1 / 36 unlocked");
     await view.get("#achievement-search").setValue("20% HP");
     expect(view.get("li h2").text()).toBe("First aid");
@@ -271,7 +273,6 @@ const accountGoal: HeroAchievement = {
   achievementId: "all_classes_victory",
   statKey: "classes_with_win",
   scope: "player",
-  label: "Maître des trois classes",
   labelEn: "Master of three classes",
   conditionEn: "Win a dungeon with each of the three classes.",
   target: 3,
@@ -336,7 +337,6 @@ it("keeps hero and account counts, class rules, filters and rarity separate", as
     expect(player.text()).toContain("10%");
     expect(view.get(".achievements__summary").text()).toContain("1.1% of accounts");
     expect(view.find(".achievements__date").exists()).toBe(false);
-    expect(view.text()).not.toContain("Maître des trois classes");
     await view.get("#achievement-order").setValue("rarest");
     await view.get("#achievement-state").setValue("active");
     await view.get("#achievement-search").setValue("three classes");
@@ -424,11 +424,11 @@ it("orders by the rarest published rate with retired and missing rates last", as
   api.getPlayerAchievements.mockResolvedValue({
     asOf,
     items: [
-      { ...goal, achievementId: "a", label: "Unknown", unlockRate: null },
-      { ...goal, achievementId: "b", label: "Retired", unlockRate: 0.01, retired: true },
-      { ...goal, achievementId: "c", label: "Common", unlockRate: 0.75 },
-      { ...goal, achievementId: "d", label: "Rare", unlockRate: 0.05 },
-      { ...goal, achievementId: "e", label: "Zero", unlockRate: 0 },
+      { ...goal, achievementId: "a", labelEn: "Unknown", unlockRate: null },
+      { ...goal, achievementId: "b", labelEn: "Retired", unlockRate: 0.01, retired: true },
+      { ...goal, achievementId: "c", labelEn: "Common", unlockRate: 0.75 },
+      { ...goal, achievementId: "d", labelEn: "Rare", unlockRate: 0.05 },
+      { ...goal, achievementId: "e", labelEn: "Zero", unlockRate: 0 },
     ],
   });
   useLeaderboardApi.mockReturnValue(api);

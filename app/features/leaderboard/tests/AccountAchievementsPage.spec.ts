@@ -29,7 +29,6 @@ const account = {
     statKey: "classes_with_win",
     scope: "player" as const,
     version: 1,
-    label: "Maître des trois classes",
     labelEn: "Master of three classes",
     conditionEn: "Win a dungeon with each class.",
     classProgress: [],

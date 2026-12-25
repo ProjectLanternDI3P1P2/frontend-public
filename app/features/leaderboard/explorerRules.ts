@@ -15,11 +15,11 @@ export const scopeLabels: Record<StatisticScope, string> = {
 const units = new Set(["number", "ratio", "seconds", "date", "text", "gold"]);
 const statuses = new Set(["available", "partial", "unavailable"]);
 const integer = new Intl.NumberFormat("en-GB");
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 const tenthsPerUnit = BigInt(10);
 const secondsPerMinute = BigInt(60);
 const minutesPerHour = BigInt(60);
-const instant = new Intl.DateTimeFormat(undefined, {
+const instant = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
 });

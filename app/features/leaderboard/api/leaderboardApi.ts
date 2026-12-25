@@ -89,7 +89,6 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
         return {
           achievementId: item.achievementId,
           version: item.version,
-          label: item.label,
           statKey: item.statKey,
           target: item.target,
           value: item.value,
@@ -100,7 +99,6 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
           scope: expected,
           heroClass: item.heroClass,
           labelEn: item.labelEn,
-          conditionFr: item.conditionFr,
           conditionEn: item.conditionEn,
           classProgress: item.classProgress,
         };

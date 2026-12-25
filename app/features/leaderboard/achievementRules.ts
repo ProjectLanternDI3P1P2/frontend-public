@@ -86,7 +86,7 @@ export function achievementTitle(item: HeroAchievement): string {
   const legacy = item.scope !== "player" && item.version === 1
     ? titles.get(item.achievementId)
     : null;
-  return item.labelEn?.trim() || legacy || item.label?.trim() || "Achievement";
+  return item.labelEn?.trim() || legacy || "Achievement";
 }
 
 export function achievementCondition(item: HeroAchievement): string {

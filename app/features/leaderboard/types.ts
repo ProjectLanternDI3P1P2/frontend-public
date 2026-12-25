@@ -44,11 +44,10 @@ export interface HeroExplorerResponse {
 
 export type AchievementScope = "hero" | "player";
 
-/** Both private endpoints share this shape. Earlier hero publications omit scope and translations. */
+/** The public site reads English copy. Earlier hero publications omit scope and English fields. */
 export interface HeroAchievement {
   achievementId: string;
   version: number;
-  label: string;
   statKey: string;
   target: number;
   value: number | null;
@@ -59,7 +58,6 @@ export interface HeroAchievement {
   scope?: AchievementScope;
   heroClass?: HeroClass | null;
   labelEn?: string;
-  conditionFr?: string;
   conditionEn?: string;
   classProgress?: HeroClass[] | null;
 }

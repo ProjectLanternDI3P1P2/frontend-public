@@ -103,7 +103,7 @@ it("searches all labels and scopes locally, focuses the requested value and retu
 
 it("distinguishes partial totals, missing evidence, zero and labelled breakdowns", async () => {
   const api = apiStub();
-  const localRunTime = new Intl.DateTimeFormat(undefined, {
+  const localRunTime = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date("2026-12-17T08:43:22Z"));

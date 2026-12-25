@@ -3,8 +3,8 @@ import { formatMeasurement, readExplorer } from "../explorerRules";
 import type { ExplorerItem, StatisticUnit } from "../types";
 
 describe("statistic formats", () => {
-  const localDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
-  const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const localDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+  const localTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
   const cases: [StatisticUnit, string, string | null][] = [
     ["number", "0", "0"],
     ["number", "159872148712312312398", "159,872,148,712,312,312,398"],
