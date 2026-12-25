@@ -22,6 +22,7 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
       :key="`${scope}-${item.achievementId}-${item.version}`"
       :class="{ achievements__earned: item.grantedAt }"
     >
+      <span v-if="item.grantedAt" class="achievements__light" aria-hidden="true" />
       <h2>{{ achievementTitle(item) }}</h2>
       <div v-if="item.heroClass || item.retired" class="achievements__labels">
         <UiBadge v-if="item.heroClass" :tone="BadgeTone.ARCANE" outlined>
@@ -81,22 +82,10 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
       overflow-wrap: anywhere;
       &.achievements__earned {
         position: relative;
-        box-shadow: var(--frame-accent);
-
-        &::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          box-shadow:
-            0 0 var(--space-2) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 58%, transparent),
-            0 0 var(--space-4) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 38%, transparent);
-          opacity: 0.6;
-
-          @include bp.motion-safe {
-            animation: achievement-halo 2.6s ease-in-out infinite alternate;
-          }
-        }
+        box-shadow:
+          var(--frame-accent),
+          0 0 var(--space-2) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 32%, transparent),
+          0 0 var(--space-4) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 22%, transparent);
       }
     }
     h2, p, dl, dd {
@@ -111,6 +100,49 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     }
     &[data-owner="player"] progress {
       accent-color: var(--color-arcane);
+    }
+  }
+  &__light {
+    position: absolute;
+    inset: calc(-1 * var(--space-3));
+    overflow: hidden;
+    pointer-events: none;
+
+    @supports (offset-path: inset(0)) {
+      &::before {
+        --ray-color: color-mix(in srgb, var(--color-text-highlight) 74%, transparent);
+        content: "";
+        position: absolute;
+        inset: 0 auto auto 0;
+        inline-size: var(--space-8);
+        block-size: var(--space-4);
+        offset-path: inset(calc(var(--space-3) - var(--pixel)) round var(--space-1));
+        offset-anchor: center 80%;
+        offset-rotate: auto;
+        offset-distance: 14%;
+        background:
+          radial-gradient(ellipse, var(--color-text-highlight), var(--ray-color) 25%, transparent 68%)
+            center bottom / 100% var(--space-2) no-repeat,
+          conic-gradient(
+            from -65deg at 50% 82%,
+            transparent 0deg 15deg,
+            var(--ray-color) 17deg,
+            transparent 19deg 34deg,
+            var(--ray-color) 38deg,
+            transparent 42deg 61deg,
+            var(--color-text-highlight) 64deg,
+            transparent 67deg 83deg,
+            var(--ray-color) 86deg,
+            transparent 90deg 108deg,
+            var(--ray-color) 110deg,
+            transparent 113deg
+          );
+        mask-image: radial-gradient(ellipse at 50% 82%, black 20%, transparent 78%);
+
+        @include bp.motion-safe {
+          animation: achievement-light-orbit 6s linear infinite;
+        }
+      }
     }
   }
   &__labels {
@@ -140,9 +172,12 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
   }
 }
 
-@keyframes achievement-halo {
+@keyframes achievement-light-orbit {
+  from {
+    offset-distance: 0%;
+  }
   to {
-    opacity: 1;
+    offset-distance: 100%;
   }
 }
 </style>
