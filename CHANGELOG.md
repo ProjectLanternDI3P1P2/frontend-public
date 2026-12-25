@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.8.0...v0.9.0) (2026-12-25)
+
+
+### Added
+
+* **leaderboard:** browse 312 statistics and 36 achievements by hero ([209415e](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/209415e933ee85f8067ff8ab04f9a3e62138d4f4))
+* **leaderboard:** browse 312 statistics and separate hero and account achievements ([93de0ae](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/93de0ae7da5b0487096aad9daf359ead64803eca))
+* **leaderboard:** publier les statistiques et les journaux de succès ([ec1b976](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/ec1b9763681f5453f04d93b1e2bdcb6cd0218bf5))
+* **leaderboard:** separate ranking periods and refresh private achievements ([f949bcf](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/f949bcf0dee6a3efd203458341e1f317927b85e8))
+* **leaderboard:** show personal hero and account achievements separately ([39aa5ec](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/39aa5ecc7803b96594ae6d7749a52d9de42f2ea7))
+
+
+### Fixed
+
+* **leaderboard:** keep profile references public and separate career progress ([cfa1d31](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/cfa1d317d96bc0b43d0213854db366213274b606))
+* **leaderboard:** load account achievements on the first sign-in ([a9f365d](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/a9f365d222774cb89ebd1d97f0be6dbc5695d989))
+* **leaderboard:** load account achievements on the first sign-in ([7159405](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/7159405d46f1377b996ef40bf40ea15ace97b111))
+* **leaderboard:** open the requested achievement section after sign-in ([cc1b292](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/cc1b29219aeb0c78189cdfaaecbb994617a626aa))
+
 ## [0.8.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.7.1...v0.8.0) (2026-12-24)
 
 
