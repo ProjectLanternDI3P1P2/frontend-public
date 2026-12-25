@@ -82,10 +82,13 @@ it("distinguishes missing data and explicit zero for a hero without grants", asy
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   await flushPromises();
   const [uncovered, covered] = view.findAll("li");
-  expect(uncovered?.text()).toContain("Partial data coverage");
-  expect(uncovered?.text()).toContain("Progress unavailable");
+  expect(uncovered?.text()).toContain("Locked");
+  expect(uncovered?.get("progress").attributes()).toMatchObject({ value: "0", "aria-hidden": "true" });
+  expect(uncovered?.text()).not.toContain("Partial data coverage");
+  expect(uncovered?.text()).not.toContain("Progress 0");
   expect(uncovered?.text()).not.toContain("%");
   expect(covered?.text()).toContain("Progress 0 / 10");
+  expect(covered?.get("progress").attributes()).toMatchObject({ value: "0", max: "10" });
   expect(covered?.text()).toContain("0%");
   expect(view.find(".achievements__earned").exists()).toBe(false);
   view.unmount();

@@ -62,7 +62,8 @@ it.each(["empty", "error", "pending"])(
       expect(page.get('[data-scope="hero"]').attributes("disabled")).toBeDefined();
       expect(page.get('[data-scope="player"]').attributes("aria-pressed")).toBe("true");
       expect(page.get("li h2").text()).toBe("Master of three classes");
-      expect(page.get("li").text()).toContain("Progress unavailable");
+      expect(page.get("li").text()).toContain("Locked");
+      expect(page.get("li progress").attributes("value")).toBe("0");
       if (state === "pending") {
         await page.get('[data-scope="player"]').trigger("click");
         await page.get("#achievement-search").setValue("dungeon");

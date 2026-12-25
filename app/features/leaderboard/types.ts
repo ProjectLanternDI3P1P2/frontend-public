@@ -31,6 +31,7 @@ export interface ExplorerDefinition {
 
 export interface ExplorerItem extends ExplorerDefinition {
   status: StatisticStatus;
+  notOccurred?: boolean;
   values: { label: string | null; value: string }[];
 }
 

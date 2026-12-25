@@ -43,7 +43,10 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
             :max="item.target"
           />
         </template>
-        <p v-else>Progress unavailable</p>
+        <template v-else>
+          <p>Locked</p>
+          <progress aria-hidden="true" value="0" max="1" />
+        </template>
       </template>
       <dl v-if="item.classProgress != null" class="achievements__classes">
         <div v-for="code in classes" :key="code">
@@ -52,7 +55,6 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
           <dd v-else>Remaining</dd>
         </div>
       </dl>
-      <p v-if="!item.complete" class="achievements__coverage">Partial data coverage</p>
       <p v-if="!item.retired && validRate(item.unlockRate)" class="achievements__rate">
         Unlocked by {{ formatRate(item.unlockRate) }} of {{ scope === "hero" ? "heroes" : "accounts" }}
       </p>
@@ -117,8 +119,7 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  &__grant,
-  &__coverage {
+  &__grant {
     color: var(--color-text-highlight);
   }
 }

@@ -101,7 +101,7 @@ it("searches all labels and scopes locally, focuses the requested value and retu
   expect(view.get("h3").text()).toBe("Family 17");
 });
 
-it("distinguishes partial totals, missing evidence, zero and labelled breakdowns", async () => {
+it("distinguishes partial totals, missing data, no qualifying activity and zero", async () => {
   const api = apiStub();
   const localRunTime = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
@@ -124,15 +124,17 @@ it("distinguishes partial totals, missing evidence, zero and labelled breakdowns
     { ...item, number: 7, label: "XP by run", values: [
       { label: "2026-12-17 08:43:22 UTC · #1", value: "497" },
     ] },
+    { ...item, number: 8, label: "First victory", status: "unavailable", notOccurred: true, values: [] },
   ];
   api.getHeroExplorer.mockResolvedValue({ heroId: "selected", category: 1, items, asOf: null });
   const view = render(api);
   await flushPromises();
   expect(view.get("#measurement-1 .measurement__single").text()).toBe("0");
-  expect(view.get("#measurement-2 .measurement__single").text()).toBe("Unavailable");
+  expect(view.get("#measurement-2 .measurement__single").text()).toBe("Missing data");
   expect(view.get("#measurement-3").text()).toContain("Partial data");
   expect(view.get("#measurement-3").text()).toContain("11,200");
-  expect(view.get("#measurement-4").text()).toContain("No verified value");
+  expect(view.get("#measurement-4").text()).toContain("Missing data");
+  expect(view.get("#measurement-8 .measurement__single").text()).toBe("No qualifying activity");
   expect(view.get("summary").text()).toBe("Breakdown (2)");
   expect(view.findAll("#measurement-5 dt span").map((part) => part.text()))
     .toEqual([localRunTime, "#1", "v2", "Floor 2"]);

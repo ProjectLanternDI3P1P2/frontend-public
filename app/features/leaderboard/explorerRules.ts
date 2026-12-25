@@ -82,8 +82,11 @@ function validDefinition(item: ExplorerDefinition): boolean {
 
 function validMeasurement(item: ExplorerItem, category: number): boolean {
   if (!Array.isArray(item.values)) return false;
+  if (item.notOccurred !== undefined && typeof item.notOccurred !== "boolean") return false;
   if (item.category !== category)
-    return item.status === "notRequested" && item.values.length === 0;
+    return item.status === "notRequested" && item.values.length === 0 && !item.notOccurred;
+  if (item.notOccurred)
+    return item.status === "unavailable" && item.values.length === 0;
   return statuses.has(item.status) && item.values.every(({ value, label }) =>
     typeof value === "string" && (label === null || typeof label === "string"),
   );
@@ -107,6 +110,7 @@ export function readExplorer(response: HeroExplorerResponse, heroId: string, cat
       selected.push({
         ...definition,
         status: item.status,
+        ...(item.notOccurred ? { notOccurred: true } : {}),
         values: item.values.map(({ label, value }) => ({ label, value })),
       });
     }

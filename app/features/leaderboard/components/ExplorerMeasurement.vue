@@ -42,13 +42,14 @@ const single = computed(() => values.value[0]);
             <span v-for="(part, partIndex) in row.label" :key="partIndex">{{ part }}</span>
           </dt>
           <dt v-else>Result {{ index + 1 }}</dt>
-          <dd>{{ row.display ?? "Unavailable" }}</dd>
+          <dd>{{ row.display ?? "Missing data" }}</dd>
         </div>
       </dl>
     </details>
     <div v-else class="measurement__single">
       <strong v-if="single?.display">{{ single.display }}</strong>
-      <span v-else>{{ item.status === "partial" ? "No verified value" : "Unavailable" }}</span>
+      <span v-else-if="item.notOccurred">No qualifying activity</span>
+      <span v-else>Missing data</span>
       <small v-if="single?.label.length" class="measurement__label">
         <span v-for="(part, index) in single.label" :key="index">{{ part }}</span>
       </small>
