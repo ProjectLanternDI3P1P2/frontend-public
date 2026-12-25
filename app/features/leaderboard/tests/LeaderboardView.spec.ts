@@ -87,7 +87,7 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
-  it("shows boundaries and coverage even for an unpublished week", async () => {
+  it("shows boundaries for an unpublished week without a coverage message", async () => {
     useLeaderboardApi.mockReturnValue(apiStub());
     const periodInfo = {
       kind: RankingPeriod.WEEK,
@@ -97,7 +97,7 @@ describe("the unified leaderboard", () => {
     };
     const board = mountBoard({ ...DEFAULT_RANKING_STATE, period: RankingPeriod.WEEK },
       { ...ranking({ periodInfo, entries: [], totalCount: 0 }), period: RankingPeriod.WEEK });
-    expect(board.get(".leaderboard__meta").text()).toContain("Partial period coverage");
+    expect(board.text()).not.toContain("Partial period coverage");
     const dates = board.findAll(".leaderboard__window time");
     expect(dates.map((date) => date.attributes("datetime"))).toEqual([periodInfo.startAt, periodInfo.endAt]);
     expect(board.text()).toContain("No heroes are ranked for this period yet.");
@@ -201,7 +201,7 @@ describe("the unified leaderboard", () => {
     board.unmount();
   });
 
-  it("reports score coverage for the current publication without recomputing scores", async () => {
+  it("displays the published score without the update summary or coverage notices", async () => {
     const api = apiStub();
     const boss = {
       key: "bosses_killed",
@@ -215,18 +215,17 @@ describe("the unified leaderboard", () => {
     useLeaderboardApi.mockReturnValue(api);
     const board = mountBoard(undefined, ranking({
       catalogue,
-      consolidatedAt: null,
       entries: [entry(1, null, { score: 12345 })],
     }));
-    expect(board.get(".leaderboard__coverage").text()).toBe("Partial score · Unavailable inputs — Bosses killed");
-    expect(board.get(".leaderboard__meta").text()).toContain("Update time unknown");
+    expect(board.find(".leaderboard__meta").exists()).toBe(false);
+    expect(board.text()).not.toContain("Partial score");
     expect(board.get('[data-statistic="score"]').text()).toBe("12,345");
     api.getRanking.mockResolvedValue(ranking({
       catalogue: [{ ...boss, covered: true }],
     }));
     await board.setProps({ playerId: "player-1" });
     await flushPromises();
-    expect(board.find(".leaderboard__coverage").exists()).toBe(false);
+    expect(board.find(".leaderboard__meta").exists()).toBe(false);
     board.unmount();
   });
 
@@ -330,7 +329,7 @@ describe("the unified leaderboard", () => {
       expect(facts.get("time").attributes("datetime")).toBe(detail.createdAt);
       expect(board.get(".ranking-row-detail__runs").text()).toContain("Demo");
     } else {
-      expect(facts.text()).toContain("CreatedUnavailable");
+      expect(facts.text()).not.toContain("Created");
       expect(facts.find("time").exists()).toBe(false);
     }
     board.unmount();
@@ -365,13 +364,48 @@ describe("the unified leaderboard", () => {
     expect(period?.text()).toContain("Win rate");
     expect(period?.text()).not.toContain("Current level");
     expect(career?.text()).toContain("Current level12");
-    expect(career?.text()).toContain("NG+ tierUnavailable");
-    expect(detail.text()).toContain("XP progress unavailable");
+    expect(career?.text()).not.toContain("NG+ tier");
+    expect(detail.find(".ranking-row-detail__progress").exists()).toBe(false);
     expect(detail.text()).not.toContain("0% to level");
     expect(detail.get('a[href="/profiles/ari-12345678?heroId=hero-1"]').text()).toBe(
       "View full run history",
     );
     expect(detail.html()).not.toContain("private");
+    board.unmount();
+  });
+
+  it.each([true, false])("keeps measured zeroes in hero detail with boss coverage %s", async (bossesCovered) => {
+    const api = apiStub();
+    api.getRanking.mockResolvedValue(ranking({
+      entries: [entry(1, "me", { runs: 0, winRate: 0, lastActivityAt: null })],
+    }));
+    api.getRankingHeroDetail.mockResolvedValue(heroDetail({
+      ngTier: 0,
+      createdAt: null,
+      xpIntoLevel: 0,
+      bossesDefeated: 0,
+      bossesCovered,
+      deepestFloor: 0,
+    }));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard();
+    await board.setProps({ playerId: "player-1" });
+    await flushPromises();
+    await board.get("button[data-hero-id='hero-1']").trigger("click");
+    await flushPromises();
+
+    const detail = board.get(".ranking-row-detail");
+    expect(detail.findAll("dt").map((label) => label.text())).toEqual(["Runs", "Current level", "NG+ tier"]);
+    expect(detail.findAll("dd").map((value) => value.text())).toEqual(["0", "12", "NG+0"]);
+    expect(detail.get(".ranking-row-detail__progress").text()).toContain("0% to level");
+    expect(detail.get(".ranking-row-detail__run-list li:last-child").text()).toContain("0 XP");
+    expect(detail.findAll(".ui-stat__label").map((label) => label.text())).toEqual(
+      bossesCovered ? ["Bosses defeated", "Deepest floor"] : ["Deepest floor"],
+    );
+    expect(detail.findAll(".ui-stat__value").map((value) => value.text())).toEqual(
+      bossesCovered ? ["0", "0"] : ["0"],
+    );
+    expect(detail.text()).not.toMatch(/unavailable/i);
     board.unmount();
   });
 

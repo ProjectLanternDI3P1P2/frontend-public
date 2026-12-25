@@ -5,7 +5,12 @@ import UiBadge, { BadgeTone } from "~/shared/ui/UiBadge.vue";
 import UiSelect from "~/shared/ui/UiSelect.vue";
 import UiStat, { StatTone } from "~/shared/ui/UiStat.vue";
 import { formatWinRate } from "../leaderboardRules";
-import { formatNumber, formatXpGain, RUN_OUTCOME_LABELS } from "../rankingDetailRules";
+import {
+  formatBossCount,
+  formatNumber,
+  formatXpGain,
+  RUN_OUTCOME_LABELS,
+} from "../rankingDetailRules";
 import { RunOutcome, type PlayerProfile, type ProfileQuery } from "../types";
 
 import RunParty from "./RunParty.vue";
@@ -25,6 +30,10 @@ const highestLevel = computed(() =>
     ? formatNumber(Math.max(...props.profile.heroes.map((hero) => hero.level)))
     : "Unavailable",
 );
+const heroCards = computed(() => props.profile.heroes.map((hero) => ({
+  hero,
+  bossCount: formatBossCount(hero.bossesDefeated, props.profile.bossesCovered),
+})));
 const heroOptions = computed(() => [
   { label: "All heroes", value: "" },
   ...props.profile.heroes.map((hero) => ({
@@ -49,11 +58,6 @@ const tones = {
   [RunOutcome.DEFEAT]: BadgeTone.DANGER,
   [RunOutcome.ABANDONED]: BadgeTone.NEUTRAL,
 };
-
-function hasBossCount(count: number) {
-  const { bossesCovered } = props.profile;
-  return Number.isFinite(count) && bossesCovered !== false && (count !== 0 || bossesCovered === true);
-}
 
 function load(changes: Partial<ProfileQuery>, focusHistory = false) {
   emit("change", { ...props.query, ...changes });
@@ -90,7 +94,7 @@ onMounted(() => {
       <h2>Heroes · All time</h2>
       <p v-if="!profile.heroes.length">No active heroes.</p>
       <ul v-else class="heroes">
-        <li v-for="hero in profile.heroes" :key="hero.heroId">
+        <li v-for="{ hero, bossCount } in heroCards" :key="hero.heroId">
           <UiPanel :title="hero.name" :heading-level="3">
             <template #actions>
               <span v-if="hero.rank"
@@ -117,9 +121,9 @@ onMounted(() => {
                 <dt>Dungeons completed</dt>
                 <dd>{{ formatNumber(hero.victories) }}</dd>
               </template>
-              <template v-if="hasBossCount(hero.bossesDefeated)">
+              <template v-if="bossCount !== null">
                 <dt>Bosses defeated</dt>
-                <dd>{{ formatNumber(hero.bossesDefeated) }}</dd>
+                <dd>{{ bossCount }}</dd>
               </template>
             </dl>
           </UiPanel>

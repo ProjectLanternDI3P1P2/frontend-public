@@ -53,12 +53,6 @@ export function periodLabel(
   return RANKING_PERIOD_LABELS[period];
 }
 
-/** "1 hero ranked", "220 heroes ranked". */
-export function rankedCountLabel(totalCount: number): string {
-  const count = Math.max(0, Math.trunc(totalCount) || 0);
-  return `${count.toLocaleString("en-GB")} ${count === 1 ? "hero" : "heroes"} ranked`;
-}
-
 export function pageCount(totalCount: number, pageSize: number): number {
   if (pageSize <= 0 || totalCount <= 0) return 1;
   const pages = Math.ceil(totalCount / pageSize);

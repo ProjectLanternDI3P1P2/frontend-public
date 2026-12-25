@@ -3,6 +3,7 @@ import { rankingProfilePath } from "../profileRules";
 import { computed, useId } from "vue";
 import { useRankingHeroDetail } from "../composables/useRankingHeroDetail";
 import { RANKING_PERIOD_LABELS, formatWinRate } from "../leaderboardRules";
+import { parseConsolidationDate } from "../statisticsRules";
 import {
   formatBossCount,
   formatDate,
@@ -41,6 +42,15 @@ const percent = computed(() =>
     ? xpPercent(detail.value.xpIntoLevel, detail.value.xpForNextLevel)
     : null,
 );
+const winRate = computed(() => {
+  const { runs, winRate } = props.entry;
+  if (!Number.isFinite(runs) || runs <= 0) return null;
+  const value = formatWinRate(winRate);
+  return value === "—" ? null : value;
+});
+const bossCount = computed(() =>
+  formatBossCount(detail.value?.bossesDefeated, detail.value?.bossesCovered),
+);
 const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
 </script>
 
@@ -63,37 +73,36 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
         Ranking · {{ RANKING_PERIOD_LABELS[period] }}
       </h2>
       <dl class="ranking-row-detail__facts">
-        <div class="ranking-row-detail__fact">
+        <div v-if="Number.isFinite(entry.runs)" class="ranking-row-detail__fact">
           <dt>Runs</dt>
           <dd>{{ formatNumber(entry.runs) }}</dd>
         </div>
-        <div class="ranking-row-detail__fact">
+        <div v-if="winRate !== null" class="ranking-row-detail__fact">
           <dt>Win rate</dt>
-          <dd>{{ entry.runs ? formatWinRate(entry.winRate) : "—" }}</dd>
+          <dd>{{ winRate }}</dd>
         </div>
-        <div class="ranking-row-detail__fact">
+        <div v-if="parseConsolidationDate(entry.lastActivityAt)" class="ranking-row-detail__fact">
           <dt>Last activity</dt>
-          <dd><RankingDateTime :value="entry.lastActivityAt" fallback="Unavailable" /></dd>
+          <dd><RankingDateTime :value="entry.lastActivityAt" /></dd>
         </div>
       </dl>
 
       <h2 class="ranking-row-detail__subtitle">Hero career · All time</h2>
       <dl class="ranking-row-detail__facts">
-        <div class="ranking-row-detail__fact">
+        <div v-if="Number.isFinite(detail.level)" class="ranking-row-detail__fact">
           <dt>Current level</dt>
           <dd>{{ formatNumber(detail.level) }}</dd>
         </div>
-        <div class="ranking-row-detail__fact">
+        <div v-if="Number.isFinite(detail.ngTier)" class="ranking-row-detail__fact">
           <dt>NG+ tier</dt>
-          <dd>{{ detail.ngTier == null ? "Unavailable" : `NG+${detail.ngTier}` }}</dd>
+          <dd>NG+{{ detail.ngTier }}</dd>
         </div>
-        <div class="ranking-row-detail__fact">
+        <div v-if="parseConsolidationDate(detail.createdAt)" class="ranking-row-detail__fact">
           <dt>Created</dt>
           <dd>
-            <time v-if="detail.createdAt" :datetime="detail.createdAt">{{
+            <time :datetime="detail.createdAt ?? undefined">{{
               formatDate(detail.createdAt)
             }}</time>
-            <span v-else>Unavailable</span>
           </dd>
         </div>
       </dl>
@@ -108,8 +117,6 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           {{ percent }}% to level {{ detail.level + 1 }}
         </p>
       </div>
-
-      <p v-else>XP progress unavailable</p>
 
       <div class="ranking-row-detail__body">
         <section
@@ -131,12 +138,12 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
                   >{{ RUN_OUTCOME_LABELS[run.outcome] ?? run.outcome }}</UiBadge
                 >
                 <RunParty :run="run" />
-                <span>Floor {{ run.finalFloor }}</span>
-                <span>{{ formatXpGain(run.xp) }}</span>
+                <span v-if="Number.isFinite(run.finalFloor)">Floor {{ run.finalFloor }}</span>
+                <span v-if="Number.isFinite(run.xp)">{{ formatXpGain(run.xp) }}</span>
                 <RankingDateTime
+                  v-if="parseConsolidationDate(run.endedAt)"
                   class="ranking-row-detail__muted"
                   :value="run.endedAt"
-                  fallback="End date unavailable"
                 />
               </div>
             </li>
@@ -149,12 +156,14 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
           </NuxtLink>
         </section>
 
-        <div class="ranking-row-detail__stats">
+        <div v-if="bossCount !== null || Number.isFinite(detail.deepestFloor)" class="ranking-row-detail__stats">
           <UiStat
+            v-if="bossCount !== null"
             label="Bosses defeated"
-            :value="formatBossCount(detail.bossesDefeated, detail.bossesCovered)"
+            :value="bossCount"
           />
           <UiStat
+            v-if="Number.isFinite(detail.deepestFloor)"
             label="Deepest floor"
             :value="formatNumber(detail.deepestFloor)"
           />
@@ -214,8 +223,10 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
     display: grid;
     gap: var(--space-4);
 
-    @include bp.from("md") {
-      grid-template-columns: 2fr 1fr;
+    &:has(> .ranking-row-detail__stats) {
+      @include bp.from("md") {
+        grid-template-columns: 2fr 1fr;
+      }
     }
   }
 

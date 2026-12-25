@@ -25,8 +25,8 @@ describe("rankingDetailRules", () => {
 
   it("distinguishes confirmed zero, no coverage and legacy responses", () => {
     expect(formatBossCount(0, true)).toBe("0");
-    expect(formatBossCount(0, false)).toBe("Unavailable");
-    expect(formatBossCount(0)).toBe("Unknown");
+    expect(formatBossCount(0, false)).toBeNull();
+    expect(formatBossCount(0)).toBeNull();
     expect(formatBossCount(3)).toBe("3");
   });
 
