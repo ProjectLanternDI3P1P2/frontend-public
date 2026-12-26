@@ -18,6 +18,7 @@ import type {
   RankingQuery,
   RankingResponse,
 } from "../types";
+import { publicHeroVisual } from "../heroVisual";
 import { publicProfile, publicRun, validProfileRef } from "../profileRules";
 import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { RankingPeriod, RankingSort } from "../types";
@@ -31,6 +32,7 @@ const RANKING_HEROES = "leaderboard/heroes";
 function safeEntry(entry: RankingEntry): RankingEntry {
   return {
     ...entry,
+    ...(entry.visual && { visual: publicHeroVisual(entry.visual) }),
     playerId: entry.playerId === "me" ? "me" : null,
     profileRef: entry.profileRef && validProfileRef(entry.profileRef)
       ? entry.profileRef
@@ -118,6 +120,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
         cache: "no-store",
         query: {
           page,
+          includeVisuals: true,
           ...(heroId ? { heroId } : {}),
           ...(outcome ? { outcome } : {}),
           ...(party ? { party } : {}),
@@ -199,7 +202,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       signal?: AbortSignal,
     ): Promise<RankingResponse> {
       const ranking = await client.get<RankingResponse>(RANKING_HEROES, {
-        query: toRankingRequestQuery(query),
+        query: { ...toRankingRequestQuery(query), includeVisuals: true },
         signal,
         cache: "no-store",
       });
@@ -217,10 +220,11 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
     ): Promise<RankingHeroDetail> {
       const detail = await client.get<RankingHeroDetail>(
         `${RANKING_HEROES}/${encodeURIComponent(heroId)}`,
-        { signal, cache: "no-store" },
+        { signal, cache: "no-store", query: { includeVisuals: true } },
       );
       return {
         ...detail,
+        ...(detail.visual && { visual: publicHeroVisual(detail.visual) }),
         playerId: detail.playerId === "me" ? "me" : null,
         lastRuns: detail.lastRuns.map(publicRun),
       };
@@ -233,8 +237,9 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
       const ranking = await client.get<PublicRankingResponse>(
         "leaderboard/public",
         {
-          query: toRankingRequestQuery(query),
+          query: { ...toRankingRequestQuery(query), includeVisuals: true },
           signal,
+          cache: "no-store",
         },
       );
       checkPeriod(query.period, ranking);
@@ -278,6 +283,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             runs,
             winRate,
             lastActivityAt,
+            visual,
           }) => ({
             rank,
             rankDelta,
@@ -290,6 +296,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
             score,
             sortValue,
             playerName,
+            ...(visual && { visual: publicHeroVisual(visual) }),
             ...(profileRef && validProfileRef(profileRef) ? { profileRef } : {}),
             ...(query.sort === RankingSort.WIN_RATE ? { runs, winRate } : {}),
             ...(query.sort === RankingSort.LAST_ACTIVITY

@@ -4,6 +4,7 @@ import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
 import UiIconButton, { IconButtonSize } from "~/shared/ui/UiIconButton.vue";
 import UiNotice from "~/shared/ui/UiNotice.vue";
 import { useLeaderboard } from "../composables/useLeaderboard";
+import { usePodiumVisuals } from "../composables/usePodiumVisuals";
 import { usePublicRanking } from "../composables/usePublicRanking";
 import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
 import {
@@ -54,6 +55,7 @@ const entries = computed(() => ranking.value?.entries ?? []);
 const podium = computed(() =>
   podiumEntries(entries.value, ranking.value?.page ?? query.value.page),
 );
+const podiumVisuals = usePodiumVisuals(query, podium);
 const rows = computed(() => entries.value.slice(podium.value.length));
 const me = computed(() => details.value?.me ?? []);
 const pinned = computed(() =>
@@ -277,6 +279,7 @@ function reload(): void {
         :sort="ranking?.sort ?? query.sort"
         :period="ranking?.period ?? query.period"
         :entries="podium"
+        :visuals="podiumVisuals"
         :catalogue="catalogue"
         :personal-entries="details?.entries ?? []"
       />

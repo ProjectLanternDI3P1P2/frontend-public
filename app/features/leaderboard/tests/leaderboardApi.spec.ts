@@ -48,6 +48,10 @@ describe("leaderboard API", () => {
         rankDelta: null,
         isNew: true,
       });
+      const visual = {
+        appearance: { gender: "male", skinTone: 8, hairStyle: "bald", hairColor: null },
+        equipment: [{ type: "SWORD", name: "Moonblade", rarity: "Rare" }],
+      };
       const { season, consolidatedAt, catalogue } = ranking();
       const periodInfo = {
         kind: RankingPeriod.WEEK,
@@ -63,7 +67,14 @@ describe("leaderboard API", () => {
           consolidatedAt,
           totalCount: 92,
           page: 2,
-          entries: [{ ...row, ...metrics }],
+          entries: [{
+            ...row,
+            ...metrics,
+            visual: {
+              appearance: { ...visual.appearance, playerId: "private" },
+              equipment: visual.equipment.map((item) => ({ ...item, itemInstanceId: "private" })),
+            },
+          }],
           top: [row],
           podium: [row],
         }),
@@ -86,7 +97,7 @@ describe("leaderboard API", () => {
       });
 
       expect(fetchImpl).toHaveBeenCalledWith(
-        `https://gateway.example.test/api/leaderboard/v1/public?class=warrior&period=week&search=A+%26+B&sort=${sort}&page=2&pageSize=50`,
+        `https://gateway.example.test/api/leaderboard/v1/public?class=warrior&period=week&search=A+%26+B&sort=${sort}&page=2&pageSize=50&includeVisuals=true`,
         expect.objectContaining({
           method: "GET",
         }),
@@ -114,6 +125,7 @@ describe("leaderboard API", () => {
             score: row.score,
             playerName: row.playerName,
             profileRef: row.profileRef,
+            visual,
             ...metrics,
           },
         ],

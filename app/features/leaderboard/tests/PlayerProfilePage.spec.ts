@@ -214,14 +214,14 @@ it("keeps the session and extra response fields out of public requests and HTML"
   });
   expect(await api.getPlayerProfile("ari-12345678", query)).toEqual(profile);
   expect(fetchImpl.mock.calls[0]?.[0]).toBe(
-    "https://test.invalid/api/leaderboard/v1/public/players/ari-12345678?page=2&heroId=hero-1&outcome=victory&party=group",
+    "https://test.invalid/api/leaderboard/v1/public/players/ari-12345678?page=2&includeVisuals=true&heroId=hero-1&outcome=victory&party=group",
   );
   expect(fetchImpl.mock.calls[0]?.[1]?.headers).not.toHaveProperty(
     "Authorization",
   );
   expect(await api.getOwnProfile(query)).toEqual(profile);
   expect(fetchImpl.mock.calls[1]?.[0]).toBe(
-    "https://test.invalid/api/leaderboard/v1/players/me/profile?page=2&heroId=hero-1&outcome=victory&party=group",
+    "https://test.invalid/api/leaderboard/v1/players/me/profile?page=2&includeVisuals=true&heroId=hero-1&outcome=victory&party=group",
   );
   expect(fetchImpl.mock.calls[1]?.[1]?.method).toBe("GET");
   expect(fetchImpl.mock.calls[1]?.[1]?.headers).toHaveProperty(

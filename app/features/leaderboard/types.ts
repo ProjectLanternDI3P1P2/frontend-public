@@ -1,3 +1,6 @@
+import type { EquipmentLook } from "./hero-look/equipmentLook";
+import type { HeroAppearance } from "./hero-look/heroLook";
+
 /**
  * Leaderboard capability — hand-written types (ADR-FE-011).
  *
@@ -129,6 +132,7 @@ export interface RankingQuery {
 }
 
 export interface PublicRankingEntry {
+  visual?: RankingHeroVisual | null;
   profileRef?: string | null;
   rank: number;
   rankDelta: number | null; // >0 monte, <0 descend, 0 stable
@@ -203,6 +207,7 @@ export interface RankingRun {
 }
 // GET leaderboard/heroes/{heroId}
 export interface RankingHeroDetail {
+  visual?: RankingHeroVisual | null;
   heroId: string;
   heroName: string;
   heroClass: HeroClass;
@@ -238,6 +243,7 @@ export interface PlayerHero {
 }
 
 export interface ProfileHero {
+  visual?: RankingHeroVisual | null;
   heroId: string;
   name: string;
   className: string;
@@ -344,4 +350,9 @@ export interface ConsolidationInfo {
   /** "Updated 3 min ago", "Not consolidated yet"… */
   label: string;
   isConsolidating: boolean;
+}
+
+export interface RankingHeroVisual {
+  appearance: Partial<HeroAppearance>;
+  equipment?: EquipmentLook[] | null;
 }

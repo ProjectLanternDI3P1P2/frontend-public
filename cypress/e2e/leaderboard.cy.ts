@@ -3,6 +3,7 @@ const defaultQuery = {
   period: "all-time",
   page: "1",
   pageSize: "50",
+  includeVisuals: "true",
 };
 const browserOrigin = new URL(Cypress.config("baseUrl")!).origin;
 
@@ -47,6 +48,8 @@ describe("leaderboard in a production build", () => {
       .should("match", />Gateway ranking hero</);
     cy.visit("/leaderboard");
     cy.contains("table", "Gateway ranking hero").should("be.visible");
+    cy.get("table .ranking-hero-sprite [data-slot='weapon']").should("have.length", 1);
+    cy.get("table .ranking-hero-sprite [data-slot='shield']").should("not.exist");
   });
 
   it("renders public run history and keeps filters in the URL without logging in", () => {
@@ -74,12 +77,12 @@ describe("leaderboard in a production build", () => {
     cy.get("#history-outcome").select("victory");
     cy.wait("@profile")
       .its("request.query")
-      .should("deep.equal", { outcome: "victory", page: "1" });
+      .should("deep.equal", { outcome: "victory", page: "1", includeVisuals: "true" });
     cy.location("search").should("eq", "?outcome=victory");
     cy.get("#history-party").select("group");
     cy.wait("@profile")
       .its("request.query")
-      .should("deep.equal", { outcome: "victory", party: "group", page: "1" });
+      .should("deep.equal", { outcome: "victory", party: "group", page: "1", includeVisuals: "true" });
     cy.location("search").should("eq", "?outcome=victory&party=group");
     cy.contains(".runs", "+340 XP").should("be.visible");
     cy.contains(".runs", "Group of 3").should("be.visible");
@@ -396,7 +399,7 @@ describe("leaderboard in a production build", () => {
       .its("body")
       .should("contain", "Checking your session");
 
-    cy.intercept("GET", "/api/leaderboard/v1/players/me/profile", { fixture: "public-profile.json" });
+    cy.intercept({ method: "GET", pathname: "/api/leaderboard/v1/players/me/profile" }, { fixture: "public-profile.json" });
     const heroesPath = "/api/player/v1/me/heroes";
     cy.intercept({ method: "GET", pathname: heroesPath }, (request) => {
       expect(request.url).to.equal(`${browserOrigin}${heroesPath}`);

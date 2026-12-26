@@ -9,6 +9,7 @@ import {
   type PublicRankingEntry,
   type RankingEntry,
 } from "../types";
+import RankingHeroSprite from "./RankingHeroSprite.vue";
 import RankingRankBadge from "./RankingRankBadge.vue";
 import PlayerName from "./PlayerName.vue";
 import RankingDateTime from "./RankingDateTime.vue";
@@ -44,25 +45,31 @@ const detailId = useId();
       </span>
     </td>
     <th scope="row">
-      <button
-        v-if="personalEntry"
-        type="button"
-        class="ranking-row__detail-toggle"
-        :data-hero-id="entry.heroId"
-        :aria-expanded="expanded"
-        :aria-controls="expanded ? detailId : undefined"
-        @click="$emit('toggle')"
-      >
-        {{ entry.heroName }}
-      </button>
-      <template v-else>{{ entry.heroName }}</template>
-      <UiBadge
-        v-if="personalEntry?.playerId === 'me'"
-        :tone="BadgeTone.SUCCESS"
-        :size="BadgeSize.SM"
-      >
-        You
-      </UiBadge>
+      <div class="ranking-row__hero">
+        <RankingHeroSprite
+          :class-code="entry.heroClass"
+          :visual="entry.visual"
+        />
+        <button
+          v-if="personalEntry"
+          type="button"
+          class="ranking-row__detail-toggle"
+          :data-hero-id="entry.heroId"
+          :aria-expanded="expanded"
+          :aria-controls="expanded ? detailId : undefined"
+          @click="$emit('toggle')"
+        >
+          {{ entry.heroName }}
+        </button>
+        <template v-else>{{ entry.heroName }}</template>
+        <UiBadge
+          v-if="personalEntry?.playerId === 'me'"
+          :tone="BadgeTone.SUCCESS"
+          :size="BadgeSize.SM"
+        >
+          You
+        </UiBadge>
+      </div>
     </th>
     <td>
       <PlayerName :entry="entry" :personal-entry="personalEntry" />
@@ -87,7 +94,9 @@ const detailId = useId();
     :id="detailId"
     class="ranking-row__detail"
   >
-    <td :colspan="columnCount"><RankingRowDetail :period="period" :entry="personalEntry" /></td>
+    <td :colspan="columnCount">
+      <RankingRowDetail :period="period" :entry="personalEntry" />
+    </td>
   </tr>
 </template>
 
@@ -104,6 +113,12 @@ const detailId = useId();
     white-space: nowrap;
   }
 
+  &__hero {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   &__detail-toggle {
     min-block-size: 2rem;
     border: 0;
@@ -115,10 +130,6 @@ const detailId = useId();
     text-decoration: underline;
     text-underline-offset: 0.2em;
     cursor: pointer;
-  }
-
-  th .ui-badge {
-    margin-inline-start: var(--space-2);
   }
 
   &__number {

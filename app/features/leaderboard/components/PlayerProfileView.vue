@@ -16,6 +16,7 @@ import { RunOutcome, type PlayerProfile, type ProfileQuery } from "../types";
 import RunParty from "./RunParty.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingPagination from "./RankingPagination.vue";
+import RankingHeroSprite from "./RankingHeroSprite.vue";
 import RankingRankBadge from "./RankingRankBadge.vue";
 
 const props = defineProps<{
@@ -102,11 +103,16 @@ onMounted(() => {
               /></span>
               <span v-else>Unranked</span>
             </template>
+            <RankingHeroSprite :class-code="hero.className" :visual="hero.visual" />
             <p class="class-name">
               {{ hero.className }}, Level {{ hero.level }}
               <span class="hero-xp">({{ formatNumber(hero.totalXp) }} XP)</span>
             </p>
             <dl>
+              <template v-if="hero.visual?.equipment">
+                <dt>Equipment</dt>
+                <dd>{{ hero.visual.equipment.map(({ name }) => name).join(", ") || "None equipped" }}</dd>
+              </template>
               <template v-if="Number.isFinite(hero.runs)">
                 <dt>Runs</dt>
                 <dd>{{ formatNumber(hero.runs) }}</dd>
