@@ -128,7 +128,7 @@ describe("the unified leaderboard", () => {
     const bodyPosition = (selector: string) =>
       board.get<HTMLElement>(`${selector} [data-slot="body"]`).element.style.backgroundPosition;
     expect(bodyPosition(".podium__place--1")).toBe(bodyPosition(".podium__place--2"));
-    expect(bodyPosition(".podium__place--1")).not.toBe(bodyPosition(".podium__place--3"));
+    expect(bodyPosition(".podium__place--1")).toBe(bodyPosition(".podium__place--3"));
     expect(bodyPosition(".podium__place--1")).not.toBe(bodyPosition("tbody"));
     board.unmount();
   });

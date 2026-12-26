@@ -90,7 +90,7 @@ defineExpose({ focusHero });
               class="podium__hero"
               :class-code="entry.heroClass"
               :visual="visuals.get(entry.heroId) ?? entry.visual"
-              :facing="index === 2 ? 'west' : 'east'"
+              pose="podium"
             />
           </div>
           <span class="podium__step">
@@ -231,20 +231,21 @@ defineExpose({ focusHero });
   }
 
   &__portrait {
-    // Both feet meet the step at row 36 of the portrait crop.
+    // The soles are at row 36. Start the slab at row 34 so they sit on its top face.
     position: relative;
+    inset-block-start: 2px;
     inline-size: min(100%, calc(48 * var(--u)));
-    aspect-ratio: 48 / 36;
+    aspect-ratio: 48 / 34;
 
     &::before {
       position: absolute;
       z-index: var(--z-content);
-      inset-block-start: 100%;
+      inset-block-start: calc(100% * 36 / 34);
       inset-inline-start: 50%;
-      inline-size: 42%;
-      aspect-ratio: 7;
-      translate: -50% -33%;
-      background: rgb(16 13 20 / 30%);
+      inline-size: 34%;
+      aspect-ratio: 8;
+      translate: -50% -50%;
+      background: rgb(16 13 20 / 38%);
       clip-path: polygon(
         20% 0, 80% 0, 80% 33%, 100% 33%, 100% 67%, 80% 67%,
         80% 100%, 20% 100%, 20% 67%, 0 67%, 0 33%, 20% 33%
@@ -263,29 +264,73 @@ defineExpose({ focusHero });
     inset-inline: 0;
   }
 
-  // A block of the dungeon's stone under a slab of the medal's metal.
   &__step {
+    --tread: calc(4 * var(--u));
+    --slab-height: calc(6 * var(--u));
+    --slab-bevel: calc(2 * var(--u));
+    --slab-border: max(1px, calc(0.75 * var(--u)));
+    // Match the mortar in the podium stone texture.
+    --step-frame: #4e3b52;
+
+    position: relative;
     display: grid;
     inline-size: min(100%, calc(52 * var(--u)));
     block-size: calc((var(--step) + 8) * var(--u));
     place-items: end center;
     padding-block-end: calc(2 * var(--u));
     background:
-      linear-gradient(rgb(255 255 255 / 45%) 0 0) 0 0 / 100% var(--u) no-repeat,
-      linear-gradient(var(--medal) 0 0) 0 0 / 100% calc(6 * var(--u)) no-repeat,
-      linear-gradient(rgb(16 13 20 / 60%) 0 0) 0 calc(6 * var(--u)) / 100%
-        calc(2 * var(--u)) no-repeat,
-      linear-gradient(rgb(16 13 20 / 18%) 0 0),
-      url("~/assets/dungeon/wall.png") 50% 100% / calc(96 * var(--u));
-    box-shadow:
-      calc(-1 * var(--u)) 0 var(--color-surface-sunken),
-      var(--u) 0 var(--color-surface-sunken);
+      linear-gradient(
+        to right,
+        var(--step-frame) 0 var(--slab-border),
+        transparent var(--slab-border) calc(100% - var(--slab-border)),
+        var(--step-frame) 0
+      ) 0 var(--slab-height) / 100% calc(100% - var(--slab-height)) no-repeat,
+      linear-gradient(var(--step-frame) 0 0) bottom / 100% var(--slab-border) no-repeat,
+      url("~/assets/dungeon/podium-stone.png") 50% 100% / calc(24 * var(--u));
+    clip-path: polygon(
+      var(--slab-bevel) 0,
+      calc(100% - var(--slab-bevel)) 0,
+      100% var(--tread),
+      100% 100%,
+      0 100%,
+      0 var(--tread)
+    );
     color: var(--medal);
     font-family: var(--font-family-display);
     font-size: calc(14 * var(--u));
     line-height: 0.62;
     image-rendering: pixelated;
     text-shadow: var(--u) var(--u) var(--color-surface-sunken);
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset: 0 0 auto;
+      block-size: var(--slab-height);
+      content: "";
+      pointer-events: none;
+    }
+
+    &::before {
+      background: var(--step-frame);
+    }
+
+    &::after {
+      background:
+        linear-gradient(rgb(16 13 20 / 22%), rgb(255 255 255 / 12%)) 0 0 /
+          100% var(--tread) no-repeat,
+        linear-gradient(rgb(255 255 255 / 38%) 0 0) 0 var(--tread) /
+          100% var(--u) no-repeat,
+        var(--medal);
+      clip-path: polygon(
+        calc(var(--slab-bevel) + var(--slab-border) / 2) var(--slab-border),
+        calc(100% - var(--slab-bevel) - var(--slab-border) / 2) var(--slab-border),
+        calc(100% - var(--slab-border)) var(--tread),
+        calc(100% - var(--slab-border)) calc(100% - var(--slab-border)),
+        var(--slab-border) calc(100% - var(--slab-border)),
+        var(--slab-border) var(--tread)
+      );
+    }
   }
 
   &__caption {

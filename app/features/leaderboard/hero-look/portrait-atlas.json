@@ -1,10 +1,9 @@
 {
   "columns": 8,
-  "rows": 39,
-  "facingOffsets": {
-    "south": 0,
-    "east": 13,
-    "west": 26
+  "rows": 26,
+  "poseOffsets": {
+    "guard": 0,
+    "podium": 13
   },
   "pieces": {
     "body/char_a_pONE2_0bas_humn_v01.webp": [
