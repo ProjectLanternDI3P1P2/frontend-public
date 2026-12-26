@@ -30,6 +30,7 @@ export default defineNuxtConfig({
     "/account": { prerender: true },
     "/account/statistics": { prerender: true },
     "/account/achievements": { prerender: true },
+    "/auth": { prerender: true },
     "/demo": { prerender: true },
     "/demo/actions": { prerender: true },
     "/demo/display": { prerender: true },

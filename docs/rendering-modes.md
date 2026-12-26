@@ -55,6 +55,11 @@ Account achievements load independently of the roster. The profile page
 renders the deletion form for the authenticated Player endpoint. Generated
 HTML contains no account data.
 
+`/auth` is a prerendered sign-in shell. The browser guard waits for the
+Keycloak session check and sends anonymous visits to Account routes through
+`/auth` with the original path, query and fragment. The sign-in flow then
+returns to that local destination.
+
 The prerendered `/leaderboard/statistics` page forwards old links to Account in
 the browser so it can also recognize the `#achievement-title` fragment.
 

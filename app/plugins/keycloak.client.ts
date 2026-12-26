@@ -8,13 +8,28 @@ import {
   watchLoginNotice,
 } from "~/features/auth/loginNotice";
 import type { AuthUser } from "~/features/auth/types";
+import { publicAuthRedirect } from "~/features/auth/publicAuthRoutes";
 
 export default defineNuxtPlugin((nuxtApp) => {
   const { app } = useRuntimeConfig();
+  const router = useRouter();
   const initialNotice = readLoginNotice();
   const keycloak = shallowRef<Keycloak | null>(null);
   const user = shallowRef<AuthUser | null>(null);
   const ready = ref(false);
+
+  function applyAuthRedirect() {
+    if (!ready.value) return;
+
+    const redirect = publicAuthRedirect(router.currentRoute.value, user.value !== null);
+    if (redirect) void router.replace(redirect);
+  }
+
+  // The initial guard can run before the browser has checked its session.
+  watch([ready, router.currentRoute], applyAuthRedirect);
+  watch(user, (account) => {
+    if (account) applyAuthRedirect();
+  });
 
   // Session state is established after hydration. The server and the shared
   // rendering cache only see the anonymous site.

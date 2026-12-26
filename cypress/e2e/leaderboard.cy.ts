@@ -469,11 +469,27 @@ describe("leaderboard in a production build", () => {
     cy.contains("time", "Updated just now").should("be.visible");
   });
 
-  it("redirects bookmarked achievement links to Account", () => {
+  it("preserves the full account destination when sign-in is required", () => {
+    const destination = "/account/statistics?hero=private-hero#measurement-1";
+    cy.visit(destination);
+    cy.location("pathname").should("eq", "/auth");
+    cy.location("search").should((search) => {
+      expect(new URLSearchParams(search).get("redirect")).to.equal(destination);
+    });
+    cy.get("main h1").should("have.text", "Sign in to Project Lantern");
+    cy.contains("main button", "Sign in").should("be.enabled");
+  });
+
+  it("resolves bookmarked achievement links before asking for sign-in", () => {
     cy.visit("/leaderboard/statistics?section=achievements");
-    cy.location("pathname").should("eq", "/account/achievements");
-    cy.get("h1").should("have.text", "Achievements");
+    cy.location("pathname").should("eq", "/auth");
+    cy.location("search").should((search) => {
+      expect(new URLSearchParams(search).get("redirect")).to.equal("/account/achievements");
+    });
     cy.visit("/leaderboard/statistics#achievement-title");
-    cy.location("pathname").should("eq", "/account/achievements");
+    cy.location("pathname").should("eq", "/auth");
+    cy.location("search").should((search) => {
+      expect(new URLSearchParams(search).get("redirect")).to.equal("/account/achievements");
+    });
   });
 });

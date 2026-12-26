@@ -20,6 +20,10 @@ export function useAuth() {
     await auth?.keycloak.value?.login({ redirectUri: currentPageUrl() });
   }
 
+  async function register() {
+    await auth?.keycloak.value?.register({ redirectUri: currentPageUrl() });
+  }
+
   async function logout() {
     const keycloak = auth?.keycloak.value;
     if (!keycloak) return;
@@ -34,5 +38,5 @@ export function useAuth() {
     auth?.keycloak.value?.clearToken();
   }
 
-  return { ready, canSignIn, isAuthenticated, user, login, logout, clearSession };
+  return { ready, canSignIn, isAuthenticated, user, login, register, logout, clearSession };
 }
