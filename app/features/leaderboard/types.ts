@@ -21,7 +21,7 @@ export type StatisticUnit = "number" | "ratio" | "seconds" | "date" | "text" | "
 export type StatisticStatus = "available" | "partial" | "unavailable" | "notRequested";
 
 export interface ExplorerDefinition {
-  number: number;
+  key: string;
   category: number;
   family: string;
   label: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMeasurement, readExplorer } from "../explorerRules";
+import { familiesOf, formatMeasurement, readExplorer } from "../explorerRules";
 import type { ExplorerItem, StatisticUnit } from "../types";
 
 describe("statistic formats", () => {
@@ -38,7 +38,7 @@ describe("statistic formats", () => {
 describe("catalogue integrity", () => {
   const item: ExplorerItem = {
     label: "Total XP",
-    number: 2,
+    key: "total-xp",
     scope: "hero",
     category: 1,
     family: "Ranking",
@@ -49,22 +49,28 @@ describe("catalogue integrity", () => {
   const read = (items: ExplorerItem[]) =>
     readExplorer({ heroId: "one", asOf: null, category: 1, items }, "one", 1);
 
-  it("accepts non-contiguous numbers and retains only labels in navigation", () => {
+  it("keeps catalogue order and uses keys without retaining values in navigation", () => {
+    const level: ExplorerItem = { ...item, key: "level", label: "Level" };
     const response = read([
+      {
+        ...item, key: "latest_achievement", category: 17, family: "Achievements",
+        status: "notRequested", values: [],
+      },
       item,
-      { ...item, number: 330, category: 17, status: "notRequested", values: [] },
+      level,
     ]);
-    expect(response.selected).toEqual([item]);
-    expect(response.catalogue.map((row) => row.number)).toEqual([2, 330]);
+    expect(response.selected).toEqual([item, level]);
+    expect(response.catalogue.map((row) => row.key)).toEqual(["latest_achievement", "total-xp", "level"]);
+    expect(familiesOf(response.catalogue).map((family) => family.category)).toEqual([17, 1]);
     expect(response.catalogue[0]).not.toHaveProperty("values");
   });
 
-  it("rejects foreign values, duplicate numbers, invalid scopes and unrequested data", () => {
+  it("rejects foreign values, duplicate keys, invalid scopes and unrequested data", () => {
     expect(() => read([item, item])).toThrow();
     for (const patch of [
       { scope: "private" },
       { unit: "private" },
-      { number: -1 },
+      { key: "" },
       { label: "" },
       { category: 2 },
       { category: 2, status: "notRequested" },

@@ -17,13 +17,13 @@ const single = computed(() => values.value[0]);
 
 <template>
   <article
-    :id="`measurement-${item.number}`"
+    :id="`measurement-${item.key}`"
     class="measurement"
     tabindex="-1"
-    :aria-labelledby="`metric-title-${item.number}`"
+    :aria-labelledby="`metric-title-${item.key}`"
   >
     <div class="measurement__identity">
-      <h4 :id="`metric-title-${item.number}`">{{ item.label }}</h4>
+      <h4 :id="`metric-title-${item.key}`">{{ item.label }}</h4>
       <div class="measurement__scope">
         <UiBadge :size="BadgeSize.SM">{{ scopeLabels[item.scope] }}</UiBadge>
         <UiBadge

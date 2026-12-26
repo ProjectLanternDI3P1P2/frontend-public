@@ -24,7 +24,7 @@ const catalogue = shallowRef<ExplorerDefinition[]>([]);
 const search = ref("");
 const scope = ref("");
 const previous = ref<{ term: string; scope: string }>();
-const target = ref<number>();
+const target = ref<string>();
 const scopes = [
   { label: "All scopes", value: "" },
   ...Object.entries(scopeLabels).map(([value, label]) => ({ value, label })),
@@ -66,13 +66,13 @@ function clearFilters() {
     emit("update:heroId", props.defaultHeroId);
 }
 
-function browse(value: number, number?: number) {
+function browse(value: number, key?: string) {
   const criteria = { term: search.value, scope: scope.value };
   clearSearch();
-  if (number) previous.value = criteria;
-  target.value = number;
+  if (key) previous.value = criteria;
+  target.value = key;
   category.value = value;
-  if (!number) void nextTick(() =>
+  if (!key) void nextTick(() =>
     document.getElementById("category-title")?.scrollIntoView?.({ block: "nearest" }),
   );
 }
@@ -99,9 +99,9 @@ watch([result, failed], () => {
   else if (failed.value) catalogue.value = [];
 });
 
-watch([result, target], ([data, number]) => {
-  if (!number || searching.value || !data?.selected.some((item) => item.number === number)) return;
-  document.getElementById(`measurement-${number}`)?.focus();
+watch([result, target], ([data, key]) => {
+  if (!key || searching.value || !data?.selected.some((item) => item.key === key)) return;
+  document.getElementById(`measurement-${key}`)?.focus();
   target.value = undefined;
 }, { flush: "post" });
 </script>
@@ -153,8 +153,8 @@ watch([result, target], ([data, number]) => {
       </output>
       <p v-if="!matches.length">Try another term or select a different scope.</p>
       <ul v-else role="list">
-        <li v-for="item in matches" :key="item.number">
-          <button type="button" @click="browse(item.category, item.number)">
+        <li v-for="item in matches" :key="item.key">
+          <button type="button" @click="browse(item.category, item.key)">
             <span>
               {{ item.label }}
               <span class="explorer__result-meta">
@@ -212,7 +212,7 @@ watch([result, target], ([data, number]) => {
         <p v-if="result && !result.selected.length">No detailed statistics available yet.</p>
         <ExplorerMeasurement
           v-for="item in result?.selected"
-          :key="item.number"
+          :key="item.key"
           :item="item"
         />
       </div>

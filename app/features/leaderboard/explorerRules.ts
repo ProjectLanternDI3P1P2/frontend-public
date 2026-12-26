@@ -72,7 +72,7 @@ export function formatMeasurement(raw: string, unit: StatisticUnit): string | nu
 
 function validDefinition(item: ExplorerDefinition): boolean {
   return (
-    Number.isSafeInteger(item.number) && item.number > 0 &&
+    typeof item.key === "string" && !!item.key.trim() &&
     Number.isSafeInteger(item.category) && item.category >= 1 && item.category <= 17 &&
     typeof item.label === "string" && !!item.label.trim() &&
     typeof item.family === "string" && !!item.family.trim() &&
@@ -98,13 +98,13 @@ export function readExplorer(response: HeroExplorerResponse, heroId: string, cat
     throw new Error("Unexpected statistics response");
   const catalogue: ExplorerDefinition[] = [];
   const selected: ExplorerItem[] = [];
-  const numbers = new Set<number>();
+  const keys = new Set<string>();
   for (const item of response.items) {
-    if (!validDefinition(item) || !validMeasurement(item, category) || numbers.has(item.number))
+    if (!validDefinition(item) || !validMeasurement(item, category) || keys.has(item.key))
       throw new Error("Invalid statistics catalogue");
-    const { number, family, label, scope, unit } = item;
-    numbers.add(number);
-    const definition = { number, category: item.category, family, label, scope, unit };
+    const { key, family, label, scope, unit } = item;
+    keys.add(key);
+    const definition = { key, category: item.category, family, label, scope, unit };
     catalogue.push(definition);
     if (item.category === category) {
       selected.push({
@@ -126,7 +126,7 @@ export function familiesOf(catalogue: ExplorerDefinition[]) {
     if (existing) existing.count++;
     else families.set(category, { name: family, category, count: 1 });
   }
-  return [...families.values()].sort((a, b) => a.category - b.category);
+  return [...families.values()];
 }
 
 /** Multi-word queries match across the visible labels, regardless of word order. */

@@ -4,7 +4,7 @@ import { publicAuthRedirect } from "../publicAuthRoutes";
 describe("public account route guard", () => {
   const statistics = {
     path: "/account/statistics",
-    fullPath: "/account/statistics?hero=one#measurement-1",
+    fullPath: "/account/statistics?hero=one#measurement-score",
     query: { hero: "one" },
   };
 

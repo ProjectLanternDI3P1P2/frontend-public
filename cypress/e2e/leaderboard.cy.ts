@@ -419,7 +419,7 @@ describe("leaderboard in a production build", () => {
         asOf: new Date((issuedAt - (published ? 0 : 4 * 3600)) * 1000).toISOString(),
         items: [
           {
-            number: 1,
+            key: "games_completed",
             family: "Ranking",
             category: 1,
             scope: "hero",
@@ -429,7 +429,7 @@ describe("leaderboard in a production build", () => {
             values: [{ label: null, value: published ? "4" : "3" }],
           },
           {
-            number: 2,
+            key: "dungeons_completed",
             family: "Ranking",
             category: 1,
             scope: "hero",
@@ -455,8 +455,8 @@ describe("leaderboard in a production build", () => {
     cy.get(".ui-filter-bar #statistics-hero option:selected").should("have.text", "Private hero");
     cy.get(".ui-filter-bar__clear").should("be.disabled");
     cy.get('nav[aria-label="Account"] a[href="/account/achievements"]').should("be.visible");
-    cy.get("#measurement-1 .measurement__single").should("have.text", "3");
-    cy.get("#measurement-2 .measurement__single").should("have.text", "0");
+    cy.get("#measurement-games_completed .measurement__single").should("have.text", "3");
+    cy.get("#measurement-dungeons_completed .measurement__single").should("have.text", "0");
     cy.contains("time", "Updated 4 h ago").should("be.visible");
 
     cy.then(() => {
@@ -464,13 +464,13 @@ describe("leaderboard in a production build", () => {
     });
     cy.tick(30_000);
     cy.wait("@statistics");
-    cy.get("#measurement-1 .measurement__single").should("have.text", "4");
-    cy.get("#measurement-2 .measurement__single").should("have.text", "1");
+    cy.get("#measurement-games_completed .measurement__single").should("have.text", "4");
+    cy.get("#measurement-dungeons_completed .measurement__single").should("have.text", "1");
     cy.contains("time", "Updated just now").should("be.visible");
   });
 
   it("preserves the full account destination when sign-in is required", () => {
-    const destination = "/account/statistics?hero=private-hero#measurement-1";
+    const destination = "/account/statistics?hero=private-hero#measurement-games_completed";
     cy.visit(destination);
     cy.location("pathname").should("eq", "/auth");
     cy.location("search").should((search) => {
