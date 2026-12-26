@@ -15,6 +15,7 @@ import {
   xpPercent,
 } from "../rankingDetailRules";
 import { LoadStatus, type RankingPeriod, RunOutcome, type RankingEntry } from "../types";
+import RankingHeroSprite from "./RankingHeroSprite.vue";
 import RunParty from "./RunParty.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
@@ -88,6 +89,13 @@ const runs = computed(() => (detail.value?.lastRuns ?? []).slice(0, 4));
       </dl>
 
       <h2 class="ranking-row-detail__subtitle">Hero career (All time)</h2>
+      <RankingHeroSprite :class-code="detail.heroClass" :visual="detail.visual" />
+      <dl v-if="detail.visual?.equipment" class="ranking-row-detail__facts">
+        <div class="ranking-row-detail__fact">
+          <dt>Equipment</dt>
+          <dd>{{ detail.visual.equipment.map(({ name }) => name).join(", ") || "None equipped" }}</dd>
+        </div>
+      </dl>
       <dl class="ranking-row-detail__facts">
         <div v-if="Number.isFinite(detail.level)" class="ranking-row-detail__fact">
           <dt>Current level</dt>

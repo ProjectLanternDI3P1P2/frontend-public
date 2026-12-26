@@ -75,7 +75,7 @@ it("requires a signed-in player and confirmation, then clears the session on 204
   expect(page.get("h1").text()).toBe("Ari");
   expect(page.text()).toContain("Run history");
   expect(fetchImpl).toHaveBeenCalledExactlyOnceWith(
-    "/api/leaderboard/v1/players/me/profile?page=1",
+    "/api/leaderboard/v1/players/me/profile?page=1&includeVisuals=true",
     expect.objectContaining({
       headers: expect.objectContaining({ Authorization: "Bearer test-token" }),
     }),

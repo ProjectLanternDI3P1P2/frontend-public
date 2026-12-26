@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RankingHeroSprite from "./RankingHeroSprite.vue";
 import { useId } from "vue";
 import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { formatCount } from "../statisticsRules";
@@ -32,6 +33,10 @@ const titleId = useId();
     <ol>
       <li v-for="hero in heroes" :key="hero.heroId" :value="hero.rank">
         <div class="my-rank__hero">
+          <RankingHeroSprite
+            :class-code="hero.heroClass"
+            :visual="hero.visual"
+          />
           <strong>{{ hero.heroName }}</strong>
           <span>{{ HERO_CLASS_LABELS[hero.heroClass] ?? hero.heroClass }}</span>
         </div>

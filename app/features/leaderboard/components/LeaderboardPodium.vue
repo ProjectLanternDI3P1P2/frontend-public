@@ -5,14 +5,10 @@
  * only the drawing places them.
  */
 import { computed, ref, useId, watch } from "vue";
-import mageUrl from "~/assets/dungeon/hero-mage.webp";
-import shamanUrl from "~/assets/dungeon/hero-shaman.webp";
-import warriorUrl from "~/assets/dungeon/hero-warrior.webp";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { displayMetric, medalLabel } from "../rankingViewRules";
 import {
-  HeroClass,
   RankingSort,
   type PublicRankingEntry,
   type RankingEntry,
@@ -22,6 +18,7 @@ import {
 import PlayerName from "./PlayerName.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
+import RankingHeroSprite from "./RankingHeroSprite.vue";
 import RankingTrend from "./RankingTrend.vue";
 
 const props = defineProps<{
@@ -31,12 +28,6 @@ const props = defineProps<{
   catalogue: RankingStatistic[];
   period: RankingPeriod;
 }>();
-
-const SHEETS: Record<HeroClass, string> = {
-  [HeroClass.WARRIOR]: warriorUrl,
-  [HeroClass.SHAMAN]: shamanUrl,
-  [HeroClass.MAGE]: mageUrl,
-};
 
 const metricLabel = computed(
   () =>
@@ -92,10 +83,10 @@ defineExpose({ focusHero });
         :class="`podium__place--${index + 1}`"
       >
         <div class="podium__figure">
-          <span
+          <RankingHeroSprite
             class="podium__hero"
-            :style="{ backgroundImage: `url(${SHEETS[entry.heroClass]})` }"
-            aria-hidden="true"
+            :class-code="entry.heroClass"
+            :visual="entry.visual"
           />
           <span class="podium__step">
             {{ entry.rank }}
@@ -234,18 +225,11 @@ defineExpose({ focusHero });
     overflow: hidden;
   }
 
-  // "On guard", facing the visitor; the feet stand seven pixels above the cell's edge.
   &__hero {
     z-index: var(--z-content);
     inline-size: calc(48 * var(--u));
-    block-size: calc(48 * var(--u));
-    margin-block-end: calc(-10 * var(--u));
-    background-size: calc(384 * var(--u)) calc(192 * var(--u));
-    image-rendering: pixelated;
-
-    @include bp.motion-safe {
-      animation: podium-guard 0.9s steps(4) infinite;
-    }
+    max-inline-size: 100%;
+    margin-block-end: calc(-5 * var(--u));
   }
 
   // A block of the dungeon's stone under a slab of the medal's metal.
@@ -335,12 +319,6 @@ defineExpose({ focusHero });
   &__detail {
     padding: var(--space-4) var(--space-5);
     background: var(--color-surface-sunken);
-  }
-}
-
-@keyframes podium-guard {
-  to {
-    background-position-x: calc(-192 * var(--u));
   }
 }
 </style>
