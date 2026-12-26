@@ -239,6 +239,7 @@ export function createLeaderboardApi(client: GatewayClient): LeaderboardApi {
         {
           query: { ...toRankingRequestQuery(query), includeVisuals: true },
           signal,
+          cache: "no-store",
         },
       );
       checkPeriod(query.period, ranking);

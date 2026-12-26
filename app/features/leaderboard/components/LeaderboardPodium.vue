@@ -12,6 +12,7 @@ import {
   RankingSort,
   type PublicRankingEntry,
   type RankingEntry,
+  type RankingHeroVisual,
   type RankingPeriod,
   type RankingStatistic,
 } from "../types";
@@ -23,6 +24,7 @@ import RankingTrend from "./RankingTrend.vue";
 
 const props = defineProps<{
   entries: PublicRankingEntry[];
+  visuals: ReadonlyMap<string, RankingHeroVisual>;
   personalEntries: RankingEntry[];
   sort: string;
   catalogue: RankingStatistic[];
@@ -86,7 +88,7 @@ defineExpose({ focusHero });
           <RankingHeroSprite
             class="podium__hero"
             :class-code="entry.heroClass"
-            :visual="entry.visual"
+            :visual="visuals.get(entry.heroId) ?? entry.visual"
           />
           <span class="podium__step">
             {{ entry.rank }}
