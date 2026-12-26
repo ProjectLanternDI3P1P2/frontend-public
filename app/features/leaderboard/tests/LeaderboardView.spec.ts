@@ -125,6 +125,11 @@ describe("the unified leaderboard", () => {
     ]);
     expect(board.get("tbody tr").text()).toContain("Hero 4");
     expect(board.get("tbody").text()).not.toContain("Hero 3 ");
+    const bodyPosition = (selector: string) =>
+      board.get<HTMLElement>(`${selector} [data-slot="body"]`).element.style.backgroundPosition;
+    expect(bodyPosition(".podium__place--1")).toBe(bodyPosition(".podium__place--2"));
+    expect(bodyPosition(".podium__place--1")).not.toBe(bodyPosition(".podium__place--3"));
+    expect(bodyPosition(".podium__place--1")).not.toBe(bodyPosition("tbody"));
     board.unmount();
   });
 

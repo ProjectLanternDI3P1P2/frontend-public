@@ -1,6 +1,11 @@
 {
   "columns": 8,
-  "rows": 13,
+  "rows": 39,
+  "facingOffsets": {
+    "south": 0,
+    "east": 13,
+    "west": 26
+  },
   "pieces": {
     "body/char_a_pONE2_0bas_humn_v01.webp": [
       0,

@@ -3,6 +3,7 @@ import { computed } from "vue";
 import atlasUrl from "~/assets/heroes/portrait-atlas.webp";
 import { heroGear, heroJewels } from "../hero-look/equipmentLook";
 import {
+  HERO_SLOTS,
   heroCombatPieces,
   heroSheetPath,
   type HeroClassCode,
@@ -10,31 +11,41 @@ import {
 import atlas from "../hero-look/portrait-atlas.json";
 import type { RankingHeroVisual } from "../types";
 
-const props = defineProps<{
-  classCode: string;
-  visual?: RankingHeroVisual | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    classCode: string;
+    visual?: RankingHeroVisual | null;
+    facing?: keyof typeof atlas.facingOffsets;
+  }>(),
+  { facing: "south", visual: null },
+);
 
 const jewels = computed(() => heroJewels(props.visual?.equipment));
 
+// On side views the off-hand sits behind the body.
+const sideSlots = ["shield", "body", "outfit", "hair", "hat", "weapon"] as const;
 const pieces: Record<string, number[]> = atlas.pieces;
-const layers = computed(() =>
-  heroCombatPieces(
+const layers = computed(() => {
+  const equipped = heroCombatPieces(
     props.classCode.toLowerCase() as HeroClassCode,
     props.visual?.appearance,
     heroGear(props.visual?.equipment),
-  ).flatMap(({ slot, piece }) => {
-    const cell = pieces[heroSheetPath("pONE2", slot, piece)];
+  );
+  const slots = props.facing === "south" ? HERO_SLOTS : sideSlots;
+  const offset = atlas.facingOffsets[props.facing];
+  return slots.flatMap((slot) => {
+    const piece = equipped.find((layer) => layer.slot === slot)?.piece;
+    const cell = piece && pieces[heroSheetPath("pONE2", slot, piece)];
     if (!cell) return [];
     const [column = 0, row = 0] = cell;
     return [
       {
         slot,
-        position: `${(column * 100) / (atlas.columns - 1)}% ${(row * 100) / (atlas.rows - 1)}%`,
+        position: `${(column * 100) / (atlas.columns - 1)}% ${((row + offset) * 100) / (atlas.rows - 1)}%`,
       },
     ];
-  }),
-);
+  });
+});
 </script>
 
 <template>

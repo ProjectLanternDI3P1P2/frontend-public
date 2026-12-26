@@ -85,11 +85,14 @@ defineExpose({ focusHero });
         :class="`podium__place--${index + 1}`"
       >
         <div class="podium__figure">
-          <RankingHeroSprite
-            class="podium__hero"
-            :class-code="entry.heroClass"
-            :visual="visuals.get(entry.heroId) ?? entry.visual"
-          />
+          <div class="podium__portrait">
+            <RankingHeroSprite
+              class="podium__hero"
+              :class-code="entry.heroClass"
+              :visual="visuals.get(entry.heroId) ?? entry.visual"
+              :facing="index === 2 ? 'west' : 'east'"
+            />
+          </div>
           <span class="podium__step">
             {{ entry.rank }}
             <span class="visually-hidden">{{ medalLabel(entry.rank) }}</span>
@@ -227,11 +230,37 @@ defineExpose({ focusHero });
     overflow: hidden;
   }
 
-  &__hero {
-    z-index: var(--z-content);
-    --hero-portrait-width: calc(48 * var(--u));
-    max-inline-size: 100%;
-    margin-block-end: calc(-5 * var(--u));
+  &__portrait {
+    // Both feet meet the step at row 36 of the portrait crop.
+    position: relative;
+    inline-size: min(100%, calc(48 * var(--u)));
+    aspect-ratio: 48 / 36;
+
+    &::before {
+      position: absolute;
+      z-index: var(--z-content);
+      inset-block-start: 100%;
+      inset-inline-start: 50%;
+      inline-size: 42%;
+      aspect-ratio: 7;
+      translate: -50% -33%;
+      background: rgb(16 13 20 / 30%);
+      clip-path: polygon(
+        20% 0, 80% 0, 80% 33%, 100% 33%, 100% 67%, 80% 67%,
+        80% 100%, 20% 100%, 20% 67%, 0 67%, 0 33%, 20% 33%
+      );
+      content: "";
+      pointer-events: none;
+    }
+  }
+
+  &__portrait &__hero {
+    --hero-portrait-width: 100%;
+
+    position: absolute;
+    z-index: calc(var(--z-content) + 1);
+    inset-block-start: 0;
+    inset-inline: 0;
   }
 
   // A block of the dungeon's stone under a slab of the medal's metal.
