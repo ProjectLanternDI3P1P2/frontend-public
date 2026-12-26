@@ -48,8 +48,8 @@ describe("leaderboard in a production build", () => {
       .should("match", />Gateway ranking hero</);
     cy.visit("/leaderboard");
     cy.contains("table", "Gateway ranking hero").should("be.visible");
-    cy.get(".podium__hero [data-slot='weapon']").should("have.length", 1);
-    cy.get(".podium__hero [data-slot='shield']").should("not.exist");
+    cy.get("table .ranking-hero-sprite [data-slot='weapon']").should("have.length", 1);
+    cy.get("table .ranking-hero-sprite [data-slot='shield']").should("not.exist");
   });
 
   it("renders public run history and keeps filters in the URL without logging in", () => {

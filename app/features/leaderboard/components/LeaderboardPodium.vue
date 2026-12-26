@@ -227,7 +227,7 @@ defineExpose({ focusHero });
 
   &__hero {
     z-index: var(--z-content);
-    inline-size: calc(48 * var(--u));
+    --hero-portrait-width: calc(48 * var(--u));
     max-inline-size: 100%;
     margin-block-end: calc(-5 * var(--u));
   }

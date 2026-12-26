@@ -64,7 +64,7 @@ const layers = computed(() =>
   position: relative;
   display: inline-block;
   flex: none;
-  inline-size: 3rem;
+  inline-size: var(--hero-portrait-width, 3rem);
   aspect-ratio: 48 / 40;
   image-rendering: pixelated;
 
