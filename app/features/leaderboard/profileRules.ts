@@ -1,3 +1,4 @@
+import { publicHeroVisual } from "./heroVisual";
 import {
   RunOutcome,
   type PlayerProfile,
@@ -101,6 +102,7 @@ export function publicProfile(raw: PlayerProfile): PlayerProfile {
         runs,
         victories,
         bossesDefeated,
+        visual,
       }) => ({
         heroId,
         name,
@@ -111,6 +113,7 @@ export function publicProfile(raw: PlayerProfile): PlayerProfile {
         runs,
         victories,
         bossesDefeated,
+        ...(visual && { visual: publicHeroVisual(visual) }),
       }),
     ),
     runs: raw.runs.map(publicRun),

@@ -125,7 +125,62 @@ describe("the unified leaderboard", () => {
     ]);
     expect(board.get("tbody tr").text()).toContain("Hero 4");
     expect(board.get("tbody").text()).not.toContain("Hero 3 ");
+    const bodyPosition = (selector: string) =>
+      board.get<HTMLElement>(`${selector} [data-slot="body"]`).element.style.backgroundPosition;
+    expect(bodyPosition(".podium__place--1")).toBe(bodyPosition(".podium__place--2"));
+    expect(bodyPosition(".podium__place--1")).not.toBe(bodyPosition(".podium__place--3"));
+    expect(bodyPosition(".podium__place--1")).not.toBe(bodyPosition("tbody"));
     board.unmount();
+  });
+
+  it("updates equipped layers when returning to the podium and when it stays visible", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const unequipped = { appearance: { skinTone: 3 }, equipment: [] };
+    const first = entry(1, "me", { visual: unequipped });
+    const published = ranking({ entries: [first, entry(2), entry(3)] });
+    const equipped = {
+      ...unequipped,
+      equipment: [{ type: "SWORD", name: "Moonblade", rarity: "Rare" }],
+    };
+    const api = apiStub();
+    api.getRanking.mockResolvedValue(published);
+    api.getPublicRanking
+      .mockResolvedValueOnce(ranking({ entries: [entry(2, null, { rank: 1 }), { ...first, rank: 2, visual: equipped }] }))
+      .mockResolvedValueOnce(ranking({ entries: [first] }));
+    useLeaderboardApi.mockReturnValue(api);
+    const board = mountBoard(undefined, published);
+    const weapon = () => board.find(".podium__place--1 [data-slot='weapon']");
+
+    try {
+      await board.setProps({ playerId: "player-1" });
+      await flushPromises();
+      expect(weapon().exists()).toBe(false);
+
+      window.dispatchEvent(new Event("focus"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flushPromises();
+      expect(api.getPublicRanking).toHaveBeenCalledOnce();
+      expect(api.getPublicRanking).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 1, pageSize: 3 }),
+        expect.any(AbortSignal),
+      );
+      expect(weapon().exists()).toBe(true);
+
+      hidden.mockReturnValue(true);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(api.getPublicRanking).toHaveBeenCalledOnce();
+
+      hidden.mockReturnValue(false);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(weapon().exists()).toBe(false);
+      expect(api.getPublicRanking).toHaveBeenCalledTimes(2);
+      expect(api.getRanking).toHaveBeenCalledOnce();
+    } finally {
+      board.unmount();
+      hidden.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("links the players of the podium to their profile, as the table does", () => {

@@ -5,38 +5,31 @@
  * only the drawing places them.
  */
 import { computed, ref, useId, watch } from "vue";
-import mageUrl from "~/assets/dungeon/hero-mage.webp";
-import shamanUrl from "~/assets/dungeon/hero-shaman.webp";
-import warriorUrl from "~/assets/dungeon/hero-warrior.webp";
 import UiBadge, { BadgeSize, BadgeTone } from "~/shared/ui/UiBadge.vue";
 import { HERO_CLASS_LABELS } from "../leaderboardRules";
 import { displayMetric, medalLabel } from "../rankingViewRules";
 import {
-  HeroClass,
   RankingSort,
   type PublicRankingEntry,
   type RankingEntry,
+  type RankingHeroVisual,
   type RankingPeriod,
   type RankingStatistic,
 } from "../types";
 import PlayerName from "./PlayerName.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 import RankingRowDetail from "./RankingRowDetail.vue";
+import RankingHeroSprite from "./RankingHeroSprite.vue";
 import RankingTrend from "./RankingTrend.vue";
 
 const props = defineProps<{
   entries: PublicRankingEntry[];
+  visuals: ReadonlyMap<string, RankingHeroVisual>;
   personalEntries: RankingEntry[];
   sort: string;
   catalogue: RankingStatistic[];
   period: RankingPeriod;
 }>();
-
-const SHEETS: Record<HeroClass, string> = {
-  [HeroClass.WARRIOR]: warriorUrl,
-  [HeroClass.SHAMAN]: shamanUrl,
-  [HeroClass.MAGE]: mageUrl,
-};
 
 const metricLabel = computed(
   () =>
@@ -92,11 +85,14 @@ defineExpose({ focusHero });
         :class="`podium__place--${index + 1}`"
       >
         <div class="podium__figure">
-          <span
-            class="podium__hero"
-            :style="{ backgroundImage: `url(${SHEETS[entry.heroClass]})` }"
-            aria-hidden="true"
-          />
+          <div class="podium__portrait">
+            <RankingHeroSprite
+              class="podium__hero"
+              :class-code="entry.heroClass"
+              :visual="visuals.get(entry.heroId) ?? entry.visual"
+              :facing="index === 2 ? 'west' : 'east'"
+            />
+          </div>
           <span class="podium__step">
             {{ entry.rank }}
             <span class="visually-hidden">{{ medalLabel(entry.rank) }}</span>
@@ -234,18 +230,37 @@ defineExpose({ focusHero });
     overflow: hidden;
   }
 
-  // "On guard", facing the visitor; the feet stand seven pixels above the cell's edge.
-  &__hero {
-    z-index: var(--z-content);
-    inline-size: calc(48 * var(--u));
-    block-size: calc(48 * var(--u));
-    margin-block-end: calc(-10 * var(--u));
-    background-size: calc(384 * var(--u)) calc(192 * var(--u));
-    image-rendering: pixelated;
+  &__portrait {
+    // Both feet meet the step at row 36 of the portrait crop.
+    position: relative;
+    inline-size: min(100%, calc(48 * var(--u)));
+    aspect-ratio: 48 / 36;
 
-    @include bp.motion-safe {
-      animation: podium-guard 0.9s steps(4) infinite;
+    &::before {
+      position: absolute;
+      z-index: var(--z-content);
+      inset-block-start: 100%;
+      inset-inline-start: 50%;
+      inline-size: 42%;
+      aspect-ratio: 7;
+      translate: -50% -33%;
+      background: rgb(16 13 20 / 30%);
+      clip-path: polygon(
+        20% 0, 80% 0, 80% 33%, 100% 33%, 100% 67%, 80% 67%,
+        80% 100%, 20% 100%, 20% 67%, 0 67%, 0 33%, 20% 33%
+      );
+      content: "";
+      pointer-events: none;
     }
+  }
+
+  &__portrait &__hero {
+    --hero-portrait-width: 100%;
+
+    position: absolute;
+    z-index: calc(var(--z-content) + 1);
+    inset-block-start: 0;
+    inset-inline: 0;
   }
 
   // A block of the dungeon's stone under a slab of the medal's metal.
@@ -335,12 +350,6 @@ defineExpose({ focusHero });
   &__detail {
     padding: var(--space-4) var(--space-5);
     background: var(--color-surface-sunken);
-  }
-}
-
-@keyframes podium-guard {
-  to {
-    background-position-x: calc(-192 * var(--u));
   }
 }
 </style>
