@@ -25,11 +25,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (redirect) void router.replace(redirect);
   }
 
-  // The initial guard can run before the browser has checked its session.
-  watch([ready, router.currentRoute], applyAuthRedirect);
-  watch(user, (account) => {
-    if (account) applyAuthRedirect();
-  });
+  // Recheck the active page after startup and whenever the session changes.
+  watch([ready, user, router.currentRoute], applyAuthRedirect);
 
   // Session state is established after hydration. The server and the shared
   // rendering cache only see the anonymous site.
@@ -49,6 +46,12 @@ export default defineNuxtPlugin((nuxtApp) => {
         "silent-check-sso.html",
         new URL(app.baseURL, window.location.origin),
       );
+      // A top-level SSO check carries the destination in /auth's query.
+      const signIn = publicAuthRedirect(router.currentRoute.value, false);
+      const redirectUri = signIn
+        ? new URL(router.resolve(signIn).href, window.location.origin).href
+        : undefined;
+
       function setUser(account: AuthUser | null) {
         if (
           user.value?.id !== account?.id ||
@@ -68,7 +71,7 @@ export default defineNuxtPlugin((nuxtApp) => {
             account = currentUser;
             if (keycloak.value === client) setUser(currentUser);
           },
-          silentOnly,
+          { silentOnly, redirectUri },
         );
 
         if (!silentOnly || client.authenticated) {

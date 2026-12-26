@@ -67,7 +67,7 @@ describe("initializeKeycloakSession", () => {
     );
     const keycloak = createClient();
 
-    await initializeKeycloakSession(keycloak, callback, vi.fn(), true);
+    await initializeKeycloakSession(keycloak, callback, vi.fn(), { silentOnly: true });
 
     expect(keycloak.init).toHaveBeenCalledWith(
       expect.objectContaining({ onLoad: "check-sso", silentCheckSsoFallback: false }),

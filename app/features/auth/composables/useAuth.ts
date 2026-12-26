@@ -31,7 +31,6 @@ export function useAuth() {
     await keycloak.logout({
       redirectUri: new URL(app.baseURL, window.location.origin).href,
     });
-    keycloak.clearToken();
   }
 
   function clearSession() {

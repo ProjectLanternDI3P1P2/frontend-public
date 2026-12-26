@@ -19,7 +19,7 @@ const api = useAccountApi();
 const leaderboard = useLeaderboardApi({ authenticated: true });
 const confirmed = ref(false);
 const pending = ref(false);
-const deleted = ref(false);
+const deleted = useState("lantern.account.deleted", () => false);
 const error = ref("");
 const viewerId = computed(() => (ready.value && !deleted.value ? user.value?.id : undefined));
 const query = computed(() => parseProfileQuery(route.query));

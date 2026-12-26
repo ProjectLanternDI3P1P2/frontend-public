@@ -54,6 +54,7 @@ function setup(status: number, profileAvailable = true) {
   );
   vi.stubGlobal("useSeoMeta", vi.fn());
   vi.stubGlobal("useRoute", () => ({ query: {} }));
+  vi.stubGlobal("useState", () => ref(false));
   const page = mount(AccountPage, {
     global: { components: { UiButton, UiCheckbox, UiNotice } },
   });

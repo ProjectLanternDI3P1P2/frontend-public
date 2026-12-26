@@ -476,7 +476,7 @@ describe("leaderboard in a production build", () => {
     cy.location("search").should((search) => {
       expect(new URLSearchParams(search).get("redirect")).to.equal(destination);
     });
-    cy.get("main h1").should("have.text", "Sign in to Project Lantern");
+    cy.get("main h1").should("have.text", "Sign in to access the game");
     cy.contains("main button", "Sign in").should("be.enabled");
   });
 
