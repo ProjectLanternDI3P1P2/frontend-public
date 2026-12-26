@@ -2,8 +2,8 @@
 import { computed, reactive, ref, watch } from "vue";
 import { GatewayError } from "~/shared/utils/gateway";
 import UiCheckbox from "~/shared/ui/UiCheckbox.vue";
-import UiInput, { InputType } from "~/shared/ui/UiInput.vue";
-import UiSelect from "~/shared/ui/UiSelect.vue";
+import UiFilterBar from "~/shared/ui/UiFilterBar.vue";
+import UiSelect, { type SelectOption } from "~/shared/ui/UiSelect.vue";
 import {
   achievementFilters,
   achievementSummary,
@@ -16,12 +16,17 @@ import { usePrivateHeroPanel } from "../composables/usePrivateHeroPanel";
 import type { AchievementScope } from "../types";
 import AchievementCards from "./AchievementCards.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
+import ProgressUpdated from "./ProgressUpdated.vue";
 import RankingDateTime from "./RankingDateTime.vue";
 
 const props = defineProps<{
   heroId: string;
+  defaultHeroId?: string;
+  heroOptions?: SelectOption[];
   initialRoster?: Promise<boolean>;
 }>();
+const emit = defineEmits<{ "update:heroId": [id: string] }>();
+const completionPercent = new Intl.NumberFormat("en", { style: "percent" });
 const api = useLeaderboardApi({ authenticated: true });
 const scopes = [
   { id: "hero", label: "Hero" },
@@ -76,6 +81,15 @@ const filter = computed(() => filters[scope.value]);
 const items = computed(() => current.value.result?.items ?? []);
 const hasClassRules = computed(() => panels.hero.result?.items.some((item) => item.heroClass));
 const matches = computed(() => filterAchievements(items.value, filter.value));
+const filtering = computed(() => !!(filter.value.search || filter.value.state || filter.value.classOnly));
+const differentHero = computed(() =>
+  scope.value === "hero" && !!props.defaultHeroId && props.heroId !== props.defaultHeroId,
+);
+function clearFilters() {
+  filters[scope.value] = achievementFilters();
+  if (differentHero.value && props.defaultHeroId)
+    emit("update:heroId", props.defaultHeroId);
+}
 watch(() => props.heroId, () => { filters.hero = achievementFilters(); });
 watch(hasClassRules, (available) => {
   if (!available) filters.hero.classOnly = false;
@@ -83,8 +97,7 @@ watch(hasClassRules, (available) => {
 </script>
 
 <template>
-  <section class="achievements" aria-labelledby="achievement-title">
-    <h2 id="achievement-title">Achievements</h2>
+  <div class="achievements">
     <div role="group" aria-label="Achievement scope" class="achievements__scopes">
       <button
         v-for="{ id, label } in scopes"
@@ -95,15 +108,22 @@ watch(hasClassRules, (available) => {
         :data-scope="id"
         @click="preferred = id"
       >
-        <strong>{{ label }}</strong>
+        <span class="achievements__scope-title">
+          <strong>{{ label }}</strong>
+          <ProgressUpdated
+            v-if="scope === id && current.result?.asOf"
+            class="achievements__date"
+            :value="current.result.asOf"
+          />
+        </span>
         <span v-if="id === 'hero' && !heroId">No hero selected</span>
         <span v-else-if="!panels[id].result">
           {{ panels[id].failed ? "Unavailable" : "Loading…" }}
         </span>
         <template v-else-if="summaries[id].active">
-          <span>
-            {{ summaries[id].unlocked }} / {{ summaries[id].active }} unlocked
-            <template v-if="panels[id].failed"> · Last known</template>
+          <span class="achievements__progress-label">
+            <span>{{ summaries[id].unlocked }} / {{ summaries[id].active }} unlocked</span>
+            <b>{{ completionPercent.format(summaries[id].unlocked / summaries[id].active) }}</b>
           </span>
           <progress
             aria-hidden="true"
@@ -115,9 +135,72 @@ watch(hasClassRules, (available) => {
       </button>
     </div>
 
-    <p class="achievements__scope-note">
-      {{ scope === "hero" ? "Progress for this hero only." : "Shared progress across your heroes." }}
-    </p>
+    <details
+      v-if="summary.latest || summary.rarest || summary.retired"
+      :key="scope"
+      class="achievements__details"
+    >
+      <summary>Unlock details</summary>
+      <dl class="achievements__summary">
+        <div v-if="summary.latest">
+          <dt>Latest unlock</dt>
+          <dd>{{ achievementTitle(summary.latest) }}</dd>
+          <dd class="achievements__detail"><RankingDateTime :value="summary.latest.grantedAt" /></dd>
+        </div>
+        <div v-if="summary.rarest && summary.rarest.unlockRate != null">
+          <dt>Rarest active unlock</dt>
+          <dd>{{ achievementTitle(summary.rarest) }}</dd>
+          <dd class="achievements__detail">
+            {{ formatRate(summary.rarest.unlockRate) }} of {{ scope === "hero" ? "heroes" : "accounts" }}
+          </dd>
+        </div>
+        <div v-if="summary.retired">
+          <dt>Retired achievements unlocked</dt>
+          <dd>{{ summary.retired }}</dd>
+        </div>
+      </dl>
+    </details>
+
+    <UiFilterBar
+      v-model="filter.search"
+      search-id="achievement-search"
+      search-label="Search achievements"
+      placeholder="Title or condition"
+      :search-disabled="!items.length"
+      :can-clear="filtering || !!filter.order || differentHero"
+      @clear="clearFilters"
+    >
+      <UiSelect
+        v-if="scope === 'hero' && heroOptions?.length"
+        id="achievement-hero"
+        :model-value="heroId"
+        label="Hero"
+        :options="heroOptions"
+        @update:model-value="emit('update:heroId', $event)"
+      />
+      <UiSelect
+        id="achievement-state"
+        v-model="filter.state"
+        label="Status"
+        :options="states"
+        :disabled="!items.length"
+      />
+      <UiSelect
+        id="achievement-order"
+        v-model="filter.order"
+        label="Sort by"
+        :options="orders"
+        :disabled="!items.length"
+      />
+      <template v-if="scope === 'hero' && hasClassRules" #options>
+        <UiCheckbox
+          id="achievement-class"
+          v-model="filter.classOnly"
+          label="Class-specific achievements only"
+        />
+      </template>
+    </UiFilterBar>
+
     <LeaderboardLoadState
       :loading="current.busy && !current.result"
       loading-label="Loading achievements…"
@@ -130,55 +213,8 @@ watch(hasClassRules, (available) => {
       <output v-if="current.failed" aria-label="Achievements refresh status">
         Refresh failed. Showing the last available achievements.
       </output>
-      <p v-if="current.result.asOf" class="achievements__date">
-        Progress as of <RankingDateTime :value="current.result.asOf" />
-      </p>
-      <div v-if="items.length" class="achievements__summary">
-        <p v-if="summary.active">
-          <strong>{{ summary.unlocked }} of {{ summary.active }} active achievements unlocked</strong>
-          · {{ formatRate(summary.unlocked / summary.active) }} complete
-          · {{ summary.remaining }} remaining
-        </p>
-        <p v-if="summary.retired">Retired achievements unlocked · {{ summary.retired }}</p>
-        <p v-if="summary.latest">
-          Latest unlock · {{ achievementTitle(summary.latest) }}
-          · <RankingDateTime :value="summary.latest.grantedAt" />
-        </p>
-        <p v-if="summary.rarest && summary.rarest.unlockRate != null">
-          Rarest active unlock with a published rate · {{ achievementTitle(summary.rarest) }}
-          ({{ formatRate(summary.rarest.unlockRate) }})
-        </p>
-      </div>
-      <div v-if="items.length" class="achievements__controls">
-        <UiInput
-          id="achievement-search"
-          v-model="filter.search"
-          :type="InputType.SEARCH"
-          autocomplete="off"
-          label="Search achievements"
-          placeholder="Title or condition"
-        />
-        <UiSelect
-          id="achievement-state"
-          v-model="filter.state"
-          label="Status"
-          :options="states"
-        />
-        <UiSelect
-          id="achievement-order"
-          v-model="filter.order"
-          label="Sort by"
-          :options="orders"
-        />
-      </div>
-      <UiCheckbox
-        v-if="scope === 'hero' && hasClassRules"
-        id="achievement-class"
-        v-model="filter.classOnly"
-        label="Class-specific achievements only"
-      />
       <output
-        v-if="items.length && (filter.search || filter.state || filter.classOnly)"
+        v-if="items.length && filtering"
         aria-label="Matching achievements"
       >
         {{ matches.length }} of {{ items.length }} achievements
@@ -187,24 +223,23 @@ watch(hasClassRules, (available) => {
       <p v-else-if="!matches.length">No achievements match your filters.</p>
       <AchievementCards v-else :items="matches" :scope="scope" />
     </template>
-  </section>
+  </div>
 </template>
 
 <style scoped lang="scss">
 .achievements {
+  display: grid;
+  gap: var(--space-4);
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  h2 {
-    scroll-margin-block-start: var(--hero-anchor-offset, var(--space-9));
-  }
-  h2, p {
+
+  dl, dd, p {
     margin: 0;
   }
   &__scopes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
-    margin-block: var(--space-4);
     button {
       --progress-color: var(--color-accent);
       display: grid;
@@ -256,33 +291,64 @@ watch(hasClassRules, (available) => {
       }
     }
   }
-  &__date, &__scope-note, output {
-    color: var(--color-text-muted);
+  &__scope-title, &__progress-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  &__scope-title {
+    align-items: center;
+  }
+
+  &__progress-label b {
+    color: var(--progress-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__details summary {
+    inline-size: fit-content;
+    min-block-size: 2rem;
+    padding-block: var(--space-1);
     font-size: var(--font-size-sm);
+    color: var(--color-text-highlight);
+    cursor: pointer;
   }
-  output {
-    display: block;
-    margin-block: var(--space-2);
-  }
+
   &__summary {
     display: grid;
-    gap: var(--space-2);
-    margin-block: var(--space-3);
-  }
-  &__controls {
-    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
     gap: var(--space-3);
-    margin-block: var(--space-4);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    > :first-child {
-      grid-column: 1 / -1;
+    margin-block-start: var(--space-2);
+
+    > div {
+      display: grid;
+      gap: var(--space-1);
+      align-content: start;
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-surface-raised);
+      box-shadow: var(--frame-subtle);
     }
-    @include bp.from("md") {
-      grid-template-columns: 2fr 1fr 1fr;
-      > :first-child {
-        grid-column: auto;
-      }
+
+    dt, .achievements__detail {
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
     }
+
+    dd {
+      color: var(--color-text-primary);
+      font-weight: var(--font-weight-medium);
+    }
+  }
+
+  &__date {
+    margin-inline-start: auto;
+  }
+
+  output {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 }
 </style>

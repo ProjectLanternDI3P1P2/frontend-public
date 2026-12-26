@@ -1,24 +1,30 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import UiButton, { ButtonSize, ButtonVariant } from "~/shared/ui/UiButton.vue";
-import UiInput, { InputType } from "~/shared/ui/UiInput.vue";
-import UiSelect from "~/shared/ui/UiSelect.vue";
+import UiBadge from "~/shared/ui/UiBadge.vue";
+import UiFilterBar from "~/shared/ui/UiFilterBar.vue";
+import UiSelect, { type SelectOption } from "~/shared/ui/UiSelect.vue";
 import { useLeaderboardApi } from "../api/leaderboardApi";
 import { usePrivateHeroPanel } from "../composables/usePrivateHeroPanel";
 import { familiesOf, matchesSearch, readExplorer, scopeLabels } from "../explorerRules";
 import type { ExplorerDefinition } from "../types";
 import ExplorerMeasurement from "./ExplorerMeasurement.vue";
 import LeaderboardLoadState from "./LeaderboardLoadState.vue";
-import RankingDateTime from "./RankingDateTime.vue";
+import ProgressUpdated from "./ProgressUpdated.vue";
 
-const props = defineProps<{ heroId: string }>();
+const props = defineProps<{
+  heroId: string;
+  defaultHeroId?: string;
+  heroOptions?: SelectOption[];
+}>();
+const emit = defineEmits<{ "update:heroId": [id: string] }>();
 const api = useLeaderboardApi({ authenticated: true });
 const category = ref(1);
 const catalogue = shallowRef<ExplorerDefinition[]>([]);
 const search = ref("");
 const scope = ref("");
 const previous = ref<{ term: string; scope: string }>();
-const target = ref<number>();
+const target = ref<string>();
 const scopes = [
   { label: "All scopes", value: "" },
   ...Object.entries(scopeLabels).map(([value, label]) => ({ value, label })),
@@ -40,6 +46,9 @@ const options = computed(() => families.value.map((family) => ({
 })));
 const current = computed(() => families.value.find((family) => family.category === category.value));
 const searching = computed(() => !!search.value.trim() || !!scope.value);
+const canClear = computed(() =>
+  !!search.value || !!scope.value || (!!props.defaultHeroId && props.heroId !== props.defaultHeroId),
+);
 const matches = computed(() => catalogue.value.filter((item) =>
   (!scope.value || scope.value === item.scope) &&
   matchesSearch(search.value, item.label, item.family, scopeLabels[item.scope]),
@@ -51,13 +60,19 @@ function clearSearch() {
   previous.value = undefined;
 }
 
-function browse(value: number, number?: number) {
+function clearFilters() {
+  clearSearch();
+  if (props.defaultHeroId && props.heroId !== props.defaultHeroId)
+    emit("update:heroId", props.defaultHeroId);
+}
+
+function browse(value: number, key?: string) {
   const criteria = { term: search.value, scope: scope.value };
   clearSearch();
-  if (number) previous.value = criteria;
-  target.value = number;
+  if (key) previous.value = criteria;
+  target.value = key;
   category.value = value;
-  if (!number) void nextTick(() =>
+  if (!key) void nextTick(() =>
     document.getElementById("category-title")?.scrollIntoView?.({ block: "nearest" }),
   );
 }
@@ -84,9 +99,9 @@ watch([result, failed], () => {
   else if (failed.value) catalogue.value = [];
 });
 
-watch([result, target], ([data, number]) => {
-  if (!number || searching.value || !data?.selected.some((item) => item.number === number)) return;
-  document.getElementById(`measurement-${number}`)?.focus();
+watch([result, target], ([data, key]) => {
+  if (!key || searching.value || !data?.selected.some((item) => item.key === key)) return;
+  document.getElementById(`measurement-${key}`)?.focus();
   target.value = undefined;
 }, { flush: "post" });
 </script>
@@ -94,32 +109,43 @@ watch([result, target], ([data, number]) => {
 <template>
   <section id="statistics-explorer" class="explorer" aria-labelledby="explorer-title">
     <header class="explorer__heading">
-      <div>
-        <h2 id="explorer-title">All statistics</h2>
-        <p v-if="catalogue.length">
-          {{ catalogue.length }} statistics · {{ families.length }} categories
-        </p>
+      <h2 id="explorer-title">All statistics</h2>
+      <div class="explorer__meta">
+        <UiBadge v-if="catalogue.length">
+          {{ catalogue.length }} {{ catalogue.length === 1 ? "statistic" : "statistics" }}
+        </UiBadge>
+        <UiBadge v-if="families.length">
+          {{ families.length }} {{ families.length === 1 ? "category" : "categories" }}
+        </UiBadge>
+        <ProgressUpdated :value="result?.asOf" />
       </div>
-      <p v-if="result?.asOf">As of <RankingDateTime :value="result.asOf" /></p>
     </header>
 
-    <div v-if="catalogue.length" class="explorer__controls">
-      <UiInput
-        id="metric-search"
-        v-model="search"
-        label="Search all statistics"
-        placeholder="Try damage, gold or boss"
-        :type="InputType.SEARCH"
-        autocomplete="off"
+    <UiFilterBar
+      v-model="search"
+      search-id="metric-search"
+      search-label="Search all statistics"
+      placeholder="Try damage, gold or boss"
+      :search-disabled="!catalogue.length"
+      :can-clear="canClear"
+      @clear="clearFilters"
+    >
+      <UiSelect
+        v-if="heroOptions?.length"
+        id="statistics-hero"
+        :model-value="heroId"
+        label="Hero"
+        :options="heroOptions"
+        @update:model-value="emit('update:heroId', $event)"
       />
-      <UiSelect id="metric-scope" v-model="scope" label="Scope" :options="scopes" />
-      <UiButton
-        v-if="searching"
-        :variant="ButtonVariant.GHOST"
-        :size="ButtonSize.SM"
-        @click="clearSearch"
-      >Clear filters</UiButton>
-    </div>
+      <UiSelect
+        id="metric-scope"
+        v-model="scope"
+        label="Scope"
+        :options="scopes"
+        :disabled="!catalogue.length"
+      />
+    </UiFilterBar>
 
     <div v-if="searching && catalogue.length" class="explorer__results">
       <output aria-label="Matching statistics">
@@ -127,9 +153,15 @@ watch([result, target], ([data, number]) => {
       </output>
       <p v-if="!matches.length">Try another term or select a different scope.</p>
       <ul v-else role="list">
-        <li v-for="item in matches" :key="item.number">
-          <button type="button" @click="browse(item.category, item.number)">
-            <span>{{ item.label }}<small>{{ item.family }} · {{ scopeLabels[item.scope] }}</small></span>
+        <li v-for="item in matches" :key="item.key">
+          <button type="button" @click="browse(item.category, item.key)">
+            <span>
+              {{ item.label }}
+              <span class="explorer__result-meta">
+                <UiBadge>{{ item.family }}</UiBadge>
+                <UiBadge>{{ scopeLabels[item.scope] }}</UiBadge>
+              </span>
+            </span>
             <span aria-hidden="true">→</span>
           </button>
         </li>
@@ -180,7 +212,7 @@ watch([result, target], ([data, number]) => {
         <p v-if="result && !result.selected.length">No detailed statistics available yet.</p>
         <ExplorerMeasurement
           v-for="item in result?.selected"
-          :key="item.number"
+          :key="item.key"
           :item="item"
         />
       </div>
@@ -192,7 +224,6 @@ watch([result, target], ([data, number]) => {
 .explorer {
   display: grid;
   gap: var(--space-4);
-  margin-block: var(--space-5);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 
@@ -212,7 +243,7 @@ watch([result, target], ([data, number]) => {
     list-style: none;
     padding: 0;
   }
-  p, output, small {
+  p, output {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
@@ -223,16 +254,13 @@ watch([result, target], ([data, number]) => {
     align-items: end;
     gap: var(--space-2);
   }
-  &__controls {
-    display: grid;
-    align-items: end;
-    gap: var(--space-3);
-    background: var(--color-surface-raised);
-    padding: var(--space-4);
-    box-shadow: var(--frame-subtle);
-    @include bp.from("md") {
-      grid-template-columns: minmax(0, 1fr) 12rem auto;
-    }
+  &__meta, &__result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  &__result-meta {
+    margin-block-start: var(--space-1);
   }
   &__browse {
     display: grid;
@@ -278,9 +306,6 @@ watch([result, target], ([data, number]) => {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
     gap: var(--space-2);
     margin-block-start: var(--space-3);
-    small {
-      display: block;
-    }
     button {
       block-size: 100%;
       padding-block: var(--space-3);

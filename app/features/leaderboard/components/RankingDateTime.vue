@@ -27,10 +27,7 @@ const date = computed(() => parseConsolidationDate(props.value));
 const formatter = shallowRef(serverFormat);
 
 onMounted(() => {
-  browserFormat ??= new Intl.DateTimeFormat(
-    navigator.languages,
-    dateTimeOptions,
-  );
+  browserFormat ??= new Intl.DateTimeFormat("en-GB", dateTimeOptions);
   formatter.value = browserFormat;
 });
 </script>

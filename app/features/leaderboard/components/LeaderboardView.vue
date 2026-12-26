@@ -9,10 +9,8 @@ import { RANKING_PAGE_SIZE, type RankingUrlState } from "../leaderboardRules";
 import {
   hasNarrowingFilters,
   pageCount,
-  periodLabel,
   pinnedHeroes,
   podiumEntries,
-  rankedCountLabel,
   withChange,
 } from "../rankingViewRules";
 import { LoadStatus, RankingPeriod } from "../types";
@@ -44,12 +42,7 @@ const status = computed(() =>
 const details = computed(() => (player.value ? personal.ranking.value : null));
 const catalogue = computed(() => ranking.value?.catalogue ?? []);
 const scoreRules = computed(() => catalogue.value.filter((rule) => rule.counted));
-const unavailable = computed(() =>
-  scoreRules.value
-    .filter((rule) => rule.covered === false)
-    .map((rule) => rule.label)
-    .join(", "),
-);
+const hasUncoveredInputs = computed(() => scoreRules.value.some((rule) => rule.covered === false));
 const scoreFormula = computed(() =>
   scoreRules.value
     .map((rule) =>
@@ -174,19 +167,11 @@ function reload(): void {
             <path d="M12 11v5M12 8h.01" />
           </svg>
         </UiIconButton>
-        <nav v-if="player" aria-label="My progress" class="leaderboard__progress">
-          <NuxtLink to="/leaderboard/statistics" class="leaderboard__statistics-link">
-            My hero statistics
-          </NuxtLink>
-          <NuxtLink to="/leaderboard/statistics?section=achievements">
-            Achievements
-          </NuxtLink>
-        </nav>
       </div>
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
         <span v-if="scoreFormula" class="leaderboard__formula">
-          <strong>{{ unavailable ? "Scoring rules" : "Score" }}</strong> = {{ scoreFormula }}
+          <strong>{{ hasUncoveredInputs ? "Scoring rules" : "Score" }}</strong> = {{ scoreFormula }}
         </span>
       </p>
     </header>
@@ -201,28 +186,15 @@ function reload(): void {
     <MyRank v-if="showRanking && me.length" :heroes="me" :aria-busy="loading" />
 
     <div v-if="status !== LoadStatus.ERROR" class="leaderboard__toolbar">
-      <p v-if="showTable || periodInfo" class="leaderboard__meta">
-        {{ periodLabel(ranking?.period ?? query.period, seasonLabel) }} ·
-        {{ rankedCountLabel(totalCount) }}
-        <template v-if="ranking?.consolidatedAt">
-          · Updated
-          <RankingDateTime :value="ranking.consolidatedAt" />
-        </template>
-        <template v-else> · Update time unknown</template>
+      <p v-if="query.period !== RankingPeriod.ALL_TIME && (showTable || periodInfo)" class="leaderboard__meta">
         <span v-if="periodInfo?.startAt" class="leaderboard__window">
           From <RankingDateTime :value="periodInfo.startAt" />
           <template v-if="periodInfo.endAt">
             until <RankingDateTime :value="periodInfo.endAt" /> (exclusive)
           </template>
         </span>
-        <span v-if="query.period !== RankingPeriod.ALL_TIME" class="leaderboard__window">
+        <span class="leaderboard__window">
           Hero levels show career progress. XP, wins and activity cover the selected period.
-        </span>
-        <span v-if="periodInfo?.complete === false" class="leaderboard__coverage">
-          Partial period coverage
-        </span>
-        <span v-if="unavailable" class="leaderboard__coverage">
-          Partial score · Unavailable inputs — {{ unavailable }}
         </span>
       </p>
       <div class="leaderboard__actions">
@@ -363,27 +335,8 @@ function reload(): void {
     display: block;
   }
 
-  &__coverage {
-    display: block;
-    margin-block-start: var(--space-1);
-    color: var(--color-text-highlight);
-  }
-
   &__actions {
     margin-inline-start: auto;
-  }
-
-  &__progress {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--space-4);
-    margin-inline-start: auto;
-    font-weight: var(--font-weight-bold);
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 2.75rem;
-    }
   }
 
   &__update-content,

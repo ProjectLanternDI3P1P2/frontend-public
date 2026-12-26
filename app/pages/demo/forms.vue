@@ -5,7 +5,7 @@ import {
   NoticeTone,
   PanelHeadingLevel,
 } from "~/shared/ui/ui.types";
-useHead({ title: "Forms · UI kit" });
+useHead({ title: "Forms (UI kit)" });
 const heroName = ref("Mira the Scout");
 const className = ref("");
 const agreed = ref(false);

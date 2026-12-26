@@ -18,6 +18,33 @@ body {
   color: var(--color-text-inverse);
 }
 
+// A shared, unobtrusive scrollbar treatment for every scrollable surface.
+// Firefox uses the standard properties; WebKit browsers use the pseudo-elements.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-accent) var(--color-surface-overlay);
+}
+
+*::-webkit-scrollbar {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+*::-webkit-scrollbar-track {
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-overlay);
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-surface-overlay);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent-strong);
+}
+
 h1,
 h2,
 h3 {
@@ -44,6 +71,30 @@ a {
 
   &:hover {
     color: var(--color-text-primary);
+  }
+}
+
+.navigation-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border-block-end: var(--pixel) solid transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-display);
+  font-size: 1.125rem;
+  text-decoration: none;
+
+  &:hover,
+  &[aria-current="page"],
+  &--current {
+    background-color: var(--color-surface-overlay);
+    color: var(--color-text-highlight);
+  }
+
+  &[aria-current="page"],
+  &--current {
+    border-block-end-color: var(--color-accent);
   }
 }
 

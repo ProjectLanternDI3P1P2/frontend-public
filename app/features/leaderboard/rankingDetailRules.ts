@@ -19,10 +19,12 @@ export function formatNumber(value: number | null | undefined): string {
 }
 
 /** An uncovered boss counter cannot establish that the hero defeated none. */
-export function formatBossCount(value: number | null, covered?: boolean): string {
-  if (covered === false) return "Unavailable";
-  if (covered === undefined && value === 0) return "Unknown";
-  return formatNumber(value);
+export function formatBossCount(
+  value: number | null | undefined,
+  covered?: boolean,
+): string | null {
+  if (covered === false || (value === 0 && covered !== true)) return null;
+  return value == null || !Number.isFinite(value) ? null : formatCount(value);
 }
 
 /** Progress inside the level, clamped to 0..100 (whole percent). */

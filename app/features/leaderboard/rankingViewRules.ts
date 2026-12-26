@@ -53,19 +53,13 @@ export function periodLabel(
   return RANKING_PERIOD_LABELS[period];
 }
 
-/** "1 hero ranked", "220 heroes ranked". */
-export function rankedCountLabel(totalCount: number): string {
-  const count = Math.max(0, Math.trunc(totalCount) || 0);
-  return `${count.toLocaleString("en-GB")} ${count === 1 ? "hero" : "heroes"} ranked`;
-}
-
 export function pageCount(totalCount: number, pageSize: number): number {
   if (pageSize <= 0 || totalCount <= 0) return 1;
   const pages = Math.ceil(totalCount / pageSize);
   return Number.isFinite(pages) ? Math.max(1, pages) : 1;
 }
 
-/** "50 of 220 · page 1 of 5". */
+/** "50 of 220 (page 1 of 5)". */
 export function paginationSummary(
   shown: number,
   totalCount: number,
@@ -73,7 +67,7 @@ export function paginationSummary(
   pageSize: number,
 ): string {
   const total = Math.max(0, totalCount);
-  return `${shown} of ${total} · page ${page} of ${pageCount(total, pageSize)}`;
+  return `${shown} of ${total} (page ${page} of ${pageCount(total, pageSize)})`;
 }
 
 const TREND_NAMES: Record<RankDeltaDirection, (places: number) => string> = {

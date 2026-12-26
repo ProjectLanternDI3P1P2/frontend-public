@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initializeKeycloakSession } from "../keycloakSession";
 
 const storageKey = "lantern.keycloak.tokens";
+const callback = "https://lantern.example/silent-check-sso.html";
 
 function createClient(): Keycloak {
   return {
@@ -16,14 +17,20 @@ function createClient(): Keycloak {
 describe("initializeKeycloakSession", () => {
   beforeEach(() => sessionStorage.clear());
 
-  it("initializes anonymously without requiring sign-in", async () => {
+  it("checks for an existing Keycloak session without requiring sign-in", async () => {
     const keycloak = createClient();
     const onUserChange = vi.fn();
 
-    await initializeKeycloakSession(keycloak, onUserChange);
+    await initializeKeycloakSession(keycloak, callback, onUserChange);
 
     expect(keycloak.init).toHaveBeenCalledWith(
-      expect.objectContaining({ pkceMethod: "S256", checkLoginIframe: false }),
+      expect.objectContaining({
+        onLoad: "check-sso",
+        silentCheckSsoRedirectUri: callback,
+        pkceMethod: "S256",
+        checkLoginIframe: true,
+        checkLoginIframeInterval: 1,
+      }),
     );
     expect(onUserChange).toHaveBeenLastCalledWith(null);
   });
@@ -40,7 +47,7 @@ describe("initializeKeycloakSession", () => {
     vi.mocked(keycloak.init).mockRejectedValue(new Error("Session not active"));
     const onUserChange = vi.fn();
 
-    await initializeKeycloakSession(keycloak, onUserChange);
+    await initializeKeycloakSession(keycloak, callback, onUserChange);
 
     expect(keycloak.init).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -53,6 +60,21 @@ describe("initializeKeycloakSession", () => {
     expect(onUserChange).toHaveBeenLastCalledWith(null);
   });
 
+  it("checks a new login notice silently against Keycloak", async () => {
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ token: "old-access", refreshToken: "old-refresh" }),
+    );
+    const keycloak = createClient();
+
+    await initializeKeycloakSession(keycloak, callback, vi.fn(), { silentOnly: true });
+
+    expect(keycloak.init).toHaveBeenCalledWith(
+      expect.objectContaining({ onLoad: "check-sso", silentCheckSsoFallback: false }),
+    );
+    expect(vi.mocked(keycloak.init).mock.calls[0]?.[0]).not.toHaveProperty("token");
+  });
+
   it("publishes the authenticated user and clears the session on logout", async () => {
     const keycloak = createClient();
     keycloak.authenticated = true;
@@ -61,7 +83,7 @@ describe("initializeKeycloakSession", () => {
     keycloak.refreshToken = "refresh";
     const onUserChange = vi.fn();
 
-    await initializeKeycloakSession(keycloak, onUserChange);
+    await initializeKeycloakSession(keycloak, callback, onUserChange);
 
     expect(onUserChange).toHaveBeenLastCalledWith({
       id: "player-id",

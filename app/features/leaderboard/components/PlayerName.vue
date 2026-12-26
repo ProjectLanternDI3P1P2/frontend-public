@@ -24,7 +24,7 @@ const profileLink = computed(() =>
   <NuxtLink
     v-if="profileLink"
     :to="profileLink"
-    :aria-label="`${entry.playerName?.trim() || 'View profile'} · Player profile for ${entry.heroName}`"
+    :aria-label="`${entry.playerName?.trim() || 'View profile'}, player profile for ${entry.heroName}`"
   >
     {{ entry.playerName?.trim() || "View profile" }}
   </NuxtLink>

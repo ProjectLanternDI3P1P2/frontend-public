@@ -49,6 +49,7 @@ withDefaults(
 }
 .ui-progress__track {
   --progress-fill: var(--color-accent);
+  display: block;
   appearance: none;
   width: 100%;
   height: var(--space-3);

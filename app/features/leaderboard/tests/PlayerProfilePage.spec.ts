@@ -43,7 +43,8 @@ it("shows heroes and full history without a session and resets pagination when f
     props: { profile, query: parseProfileQuery({}), loading: false },
   });
   expect(page.get("h1").text()).toBe("Ari");
-  expect(page.text()).toContain("24,000 XP");
+  expect(page.get("h2").text()).toBe("Heroes (All time)");
+  expect(page.get(".class-name").text()).toBe("Warrior, Level 12 (24,000 XP)");
   expect(page.text()).toContain("Highest level");
   expect(page.text()).toContain("Floor 4");
   expect(page.text()).toContain("Abandoned");
@@ -94,6 +95,7 @@ it("filters by initial party, resets paging and keeps other filters", async () =
 it("retains party size without exposing private teammates, IDs or unreported boss totals", () => {
   const teammates = [
     { heroName: "Rune", publicHandle: "bea-12345678", playerId: "private" },
+    { heroName: "Oak", publicHandle: "dan-12345678" },
     { heroName: "private hero", publicHandle: "" },
     { heroName: "private UUID", publicHandle: "00000000-0000-0000-0000-000000000001" },
   ];
@@ -114,11 +116,33 @@ it("retains party size without exposing private teammates, IDs or unreported bos
     props: { profile: filtered, query: parseProfileQuery({}), loading: false },
   });
   const parties = page.findAll(".run-party");
-  expect(parties[0]!.text()).toContain("Group of 4");
+  expect(parties[0]!.text()).toBe("Group of 4 (Rune, Oak)");
   expect(page.get('.runs a[href="/profiles/bea-12345678"]').text()).toBe("Rune");
   expect(parties[1]!.text()).toBe("Solo");
   expect(parties[2]!.text()).toBe("Party unknown");
-  expect(page.get(".heroes dd:last-child").text()).toBe("Unavailable");
+  expect(page.findAll(".heroes dt").map(item => item.text())).toEqual([
+    "Runs",
+    "Win rate",
+    "Dungeons completed",
+  ]);
+  expect(page.findAll(".heroes dd")).toHaveLength(3);
+  page.unmount();
+});
+
+it("keeps measured zeroes and hides hero rows without a measurement", async () => {
+  const hero = { ...profile.heroes[0]!, runs: 0, victories: 0, bossesDefeated: 0 };
+  const page = mount(PlayerProfileView, {
+    props: { profile: { ...profile, heroes: [hero] }, query: parseProfileQuery({}), loading: false },
+  });
+  const labels = () => page.findAll(".heroes dt").map(item => item.text());
+  expect(labels()).toEqual(["Runs", "Dungeons completed"]);
+  expect(page.findAll(".heroes dd").map(item => item.text())).toEqual(["0", "0"]);
+
+  await page.setProps({
+    profile: { ...profile, heroes: [{ ...hero, runs: 1 }], bossesCovered: true },
+  });
+  expect(labels()).toEqual(["Runs", "Win rate", "Dungeons completed", "Bosses defeated"]);
+  expect(page.findAll(".heroes dd").map(item => item.text())).toEqual(["1", "0.0%", "0", "0"]);
   page.unmount();
 });
 

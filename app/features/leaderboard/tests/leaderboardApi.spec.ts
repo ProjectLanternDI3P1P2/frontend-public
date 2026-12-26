@@ -138,12 +138,19 @@ it.each(["getRanking", "getPublicRanking"] as const)(
   },
 );
 
-it("limits achievement data to the authenticated hero and strips private fields", async () => {
+it("keeps English achievement copy for the authenticated hero", async () => {
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
       evidenceId: "private",
       asOf: null,
-      items: [{ label: "Welcome", evidence: "private", playerId: "private" }],
+      items: [{
+        label: "Bienvenue",
+        labelEn: "Welcome",
+        conditionFr: "Terminer une partie.",
+        conditionEn: "Finish a run.",
+        evidence: "private",
+        playerId: "private",
+      }],
     }),
   );
   const api = createLeaderboardApi(
@@ -164,7 +171,9 @@ it("limits achievement data to the authenticated hero and strips private fields"
       headers: expect.objectContaining({ Authorization: "Bearer session" }),
     }),
   );
-  expect(result.items[0]?.label).toBe("Welcome");
+  expect(result.items[0]).toMatchObject({ labelEn: "Welcome", conditionEn: "Finish a run." });
+  expect(result.items[0]).not.toHaveProperty("label");
+  expect(result.items[0]).not.toHaveProperty("conditionFr");
   expect(JSON.stringify(result)).not.toContain("private");
 });
 
@@ -232,9 +241,7 @@ it("reads account achievements without a hero or owner ID and retains only displ
     achievementId: "all_classes_victory",
     scope: "player",
     heroClass: null,
-    label: "Maître des trois classes",
     labelEn: "Master of three classes",
-    conditionFr: "Gagner avec les trois classes.",
     conditionEn: "Win with all three classes.",
     classProgress: [HeroClass.MAGE],
     statKey: "classes_with_win",
@@ -249,7 +256,14 @@ it("reads account achievements without a hero or owner ID and retains only displ
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
     asOf: null,
     playerId: "internal",
-    items: [{ ...item, proof: "private", evidenceId: "private", heroId: "private" }],
+    items: [{
+      ...item,
+      label: "Maître des trois classes",
+      conditionFr: "Gagner avec les trois classes.",
+      proof: "private",
+      evidenceId: "private",
+      heroId: "private",
+    }],
   }));
   const api = createLeaderboardApi(createGatewayClient({
     baseUrl: "/",
