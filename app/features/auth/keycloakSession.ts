@@ -48,6 +48,7 @@ export async function initializeKeycloakSession(
   keycloak: Keycloak,
   silentCheckSsoRedirectUri: string,
   onUserChange: (user: AuthUser | null) => void,
+  silentOnly = false,
 ): Promise<void> {
   const clearSession = () => {
     writeTokens({});
@@ -77,11 +78,12 @@ export async function initializeKeycloakSession(
     await keycloak.init({
       onLoad: "check-sso",
       silentCheckSsoRedirectUri,
+      silentCheckSsoFallback: !silentOnly,
       pkceMethod: "S256",
       checkLoginIframe: true,
       checkLoginIframeInterval: 1,
       logoutMethod: "POST",
-      ...readTokens(),
+      ...(silentOnly ? {} : readTokens()),
     });
     syncSession();
   } catch {

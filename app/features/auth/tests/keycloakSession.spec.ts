@@ -60,6 +60,21 @@ describe("initializeKeycloakSession", () => {
     expect(onUserChange).toHaveBeenLastCalledWith(null);
   });
 
+  it("checks a new login notice silently against Keycloak", async () => {
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ token: "old-access", refreshToken: "old-refresh" }),
+    );
+    const keycloak = createClient();
+
+    await initializeKeycloakSession(keycloak, callback, vi.fn(), true);
+
+    expect(keycloak.init).toHaveBeenCalledWith(
+      expect.objectContaining({ onLoad: "check-sso", silentCheckSsoFallback: false }),
+    );
+    expect(vi.mocked(keycloak.init).mock.calls[0]?.[0]).not.toHaveProperty("token");
+  });
+
   it("publishes the authenticated user and clears the session on logout", async () => {
     const keycloak = createClient();
     keycloak.authenticated = true;

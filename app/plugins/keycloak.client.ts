@@ -1,10 +1,17 @@
 import type Keycloak from "keycloak-js";
 import type { KeycloakConfig } from "keycloak-js";
 import { initializeKeycloakSession } from "~/features/auth/keycloakSession";
+import {
+  hasLoginCallback,
+  publishLoginNotice,
+  readLoginNotice,
+  watchLoginNotice,
+} from "~/features/auth/loginNotice";
 import type { AuthUser } from "~/features/auth/types";
 
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
   const { app } = useRuntimeConfig();
+  const initialNotice = readLoginNotice();
   const keycloak = shallowRef<Keycloak | null>(null);
   const user = shallowRef<AuthUser | null>(null);
   const ready = ref(false);
@@ -15,6 +22,7 @@ export default defineNuxtPlugin(() => {
     try {
       if (!window.isSecureContext) return;
 
+      const completingLogin = hasLoginCallback();
       const [{ default: KeycloakClient }, config] = await Promise.all([
         import("keycloak-js"),
         $fetch<KeycloakConfig>("/api/auth/config", {
@@ -22,20 +30,45 @@ export default defineNuxtPlugin(() => {
           timeout: 5000,
         }),
       ]);
-      const client = new KeycloakClient(config);
       const callback = new URL(
         "silent-check-sso.html",
         new URL(app.baseURL, window.location.origin),
       );
-      await initializeKeycloakSession(client, callback.href, (account) => {
+      function setUser(account: AuthUser | null) {
         if (
           user.value?.id !== account?.id ||
           user.value?.username !== account?.username
         ) {
           user.value = account;
         }
-      });
-      keycloak.value = client;
+      }
+
+      async function connect(silentOnly: boolean) {
+        const client = new KeycloakClient(config);
+        let account: AuthUser | null = null;
+        await initializeKeycloakSession(
+          client,
+          callback.href,
+          (currentUser) => {
+            account = currentUser;
+            if (keycloak.value === client) setUser(currentUser);
+          },
+          silentOnly,
+        );
+
+        if (!silentOnly || client.authenticated) {
+          keycloak.value = client;
+          setUser(account);
+        }
+      }
+
+      await connect(false);
+      if (completingLogin && user.value) publishLoginNotice();
+      nuxtApp.vueApp.onUnmount(
+        watchLoginNotice(initialNotice, async () => {
+          if (!user.value) await connect(true);
+        }),
+      );
     } catch {
       // The public pages still work when the identity provider is unavailable.
     } finally {
