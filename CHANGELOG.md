@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.10.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.9.0...v0.10.0) (2026-12-26)
+
+
+### Added
+
+* **account:** split hero statistics and achievements ([255f0e4](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/255f0e4f4a526b7bf49d999e9f0becffe960b1d0))
+* **achievements:** animate the unlocked card glow ([0c96e69](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0c96e69f668c8de6b8de56474a1d406e945a4f84))
+* **achievements:** move golden rays around unlocked cards ([b08e1cb](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b08e1cb947236247e0f968af563821d3e9137be9))
+* **ui:** add a signed-in account menu to the header ([f50d483](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/f50d483c5f6b0089d60a7b481ee8e72ad211b914))
+* **ui:** align the public site with the game shell ([4c84cde](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/4c84cde9f2d859f3916e44a649f8fa2c260175ce))
+
+
+### Fixed
+
+* **account:** clarify locked achievements and missing statistics ([41e1aab](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/41e1aabc87ec5c2d8c3b40ade360fc2133b1a72b))
+* **account:** keep achievement lighting static and hide unmeasured hero stats ([7ff2113](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/7ff2113c705745359778e097b0e7992220d30c0d))
+* **account:** keep public dates and achievements in English ([b5508bd](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/b5508bdf24666765fcd212558cef55440f808814))
+* **account:** localize run labels and compact achievement details ([138f0a3](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/138f0a394e3dbef9c1cd6a0cf8dfc34f709ae3d8))
+* **account:** restore legacy achievement bookmarks after hydration ([c4de27f](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/c4de27f5d367b9e5c97d1d0264462b5ce83f06b3))
+* **auth:** align sign-in screens and redirect protected tabs on logout ([d9e58c6](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/d9e58c6eaca6b1b61536fba8522f257649231a86))
+* **auth:** preserve protected routes through sign-in ([208360c](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/208360ca2bf1cbb73f56443024af0d92f520576b))
+* **auth:** restore new Keycloak sessions in open tabs ([2b457d7](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/2b457d705ba2fcda05490cb378c5e3b726975981))
+* **auth:** restore the shared Keycloak session on navigation ([62b4e99](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/62b4e9935904d5e28fa0da6a8d28ee85416f1456))
+* **auth:** return to the public home after signing out ([6dc03a3](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/6dc03a305a7bb476abac25665ce49e0174a2c205))
+* **auth:** sign out open tabs when the Keycloak session ends ([300aebe](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/300aebeb1d34c97b34aae10b95a5dd7599de64c7))
+* **frontend-public:** remove remaining middle-dot separators ([5ddd338](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/5ddd338355f7cb7c25bffb802ad06eca69fdbcaa))
+* **leaderboard:** hide unavailable details and coverage summary ([0c37519](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/0c375197c31001ac12fca2b55597db25e44aa901))
+* **leaderboard:** remove middle dots from hero detail titles ([9c47c14](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/9c47c1476e60bda4b28d168378f10edb61015709))
+* **profile:** remove middle dots from hero card headings ([8763706](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/8763706b9e136a6c1a29ba7cbb10f67564de5cd3))
+
+
+### Changed
+
+* **statistics:** use catalogue keys for explorer navigation ([10004a7](https://github.com/ProjectLanternDI3P1P2/frontend-public/commit/10004a7bc6ae02d06cbb068d16ac7cf2a5bd3de5))
+
 ## [0.9.0](https://github.com/ProjectLanternDI3P1P2/frontend-public/compare/v0.8.0...v0.9.0) (2026-12-25)
 
 
