@@ -7,6 +7,7 @@ function currentPageUrl(): string {
 }
 
 export function useAuth() {
+  const { app } = useRuntimeConfig();
   const auth = import.meta.client ? useNuxtApp().$auth : null;
   const ready = computed(() => auth?.ready.value ?? false);
   const user = computed<AuthUser | null>(() =>
@@ -23,7 +24,9 @@ export function useAuth() {
     const keycloak = auth?.keycloak.value;
     if (!keycloak) return;
 
-    await keycloak.logout({ redirectUri: currentPageUrl() });
+    await keycloak.logout({
+      redirectUri: new URL(app.baseURL, window.location.origin).href,
+    });
     keycloak.clearToken();
   }
 
