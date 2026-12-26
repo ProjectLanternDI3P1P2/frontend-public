@@ -28,7 +28,8 @@ describe("initializeKeycloakSession", () => {
         onLoad: "check-sso",
         silentCheckSsoRedirectUri: callback,
         pkceMethod: "S256",
-        checkLoginIframe: false,
+        checkLoginIframe: true,
+        checkLoginIframeInterval: 1,
       }),
     );
     expect(onUserChange).toHaveBeenLastCalledWith(null);

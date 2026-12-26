@@ -78,7 +78,8 @@ export async function initializeKeycloakSession(
       onLoad: "check-sso",
       silentCheckSsoRedirectUri,
       pkceMethod: "S256",
-      checkLoginIframe: false,
+      checkLoginIframe: true,
+      checkLoginIframeInterval: 1,
       logoutMethod: "POST",
       ...readTokens(),
     });

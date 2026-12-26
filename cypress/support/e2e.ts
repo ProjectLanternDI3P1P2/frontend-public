@@ -14,17 +14,14 @@ beforeEach(() => {
     headers: { "content-type": "text/html" },
     body: "<script>parent.postMessage('supported', location.origin)</script>",
   });
-  cy.intercept(
-    { method: "GET", pathname: `${oidcPath}/auth`, query: { prompt: "none" } },
-    (request) => {
-      const callback = new URL("/silent-check-sso.html", request.url);
-      callback.hash = new URLSearchParams({
-        error: "login_required",
-        state: String(request.query.state),
-      }).toString();
-      request.redirect(callback.href, 302);
-    },
-  );
+  cy.intercept("GET", `${oidcPath}/login-status-iframe.html`, {
+    headers: { "content-type": "text/html" },
+    body: `<script>
+      addEventListener("message", (event) => {
+        if (event.source === parent) parent.postMessage("unchanged", event.origin);
+      });
+    </script>`,
+  });
   cy.intercept({ url: "**/api/v1/**", middleware: true }, (req) => {
     req.headers["x-e2e"] = "true";
   });

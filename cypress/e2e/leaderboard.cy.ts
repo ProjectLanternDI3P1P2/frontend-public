@@ -25,7 +25,7 @@ function rankingSession() {
   cy.intercept("POST", "/auth/realms/lantern/protocol/openid-connect/token", {
     access_token: token,
     refresh_token: token,
-  }).as("keycloakRefresh");
+  });
 
   function visit(path: string) {
     cy.visit(path, {
@@ -445,7 +445,6 @@ describe("leaderboard in a production build", () => {
       realm: "lantern",
       clientId: "lantern-public",
     });
-    cy.wait("@keycloakRefresh");
     cy.get('nav[aria-label="Account"] a[href="/account/statistics"]').click();
     cy.location("pathname").should("eq", "/account/statistics");
     cy.wait("@heroes");
