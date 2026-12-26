@@ -71,8 +71,8 @@ useSeoMeta({
     const current = profile.value;
     if (!current) return undefined;
     const ng = current.newGamePlusLevel;
-    const tier = ng == null ? "" : ` · New Game+ ${ng}`;
-    return `${current.displayName}${tier} · ${current.heroes.length} heroes. View ranks, victories and run history.`;
+    const tier = ng == null ? "" : ` (New Game+ ${ng})`;
+    return `${current.displayName}${tier}, ${current.heroes.length} heroes. View ranks, victories and run history.`;
   },
   robots: () =>
     canonical.value && !profile.value?.isDemo ? "index,follow" : "noindex",

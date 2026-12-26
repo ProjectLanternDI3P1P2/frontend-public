@@ -17,7 +17,7 @@ afterEach(() => {
 
 const asOf = "2026-03-26T14:00:00Z";
 const item: ExplorerItem = {
-  number: 1,
+  key: "score",
   label: "Published score",
   scope: "hero",
   unit: "number",
@@ -32,7 +32,7 @@ function response(heroId = "selected", category = 1): HeroExplorerResponse {
     const requested = group === category;
     return {
       ...item,
-      number: i < 50 ? i + 1 : i + 19,
+      key: i === 311 ? "rarest_achievement" : `stat-${i + 1}`,
       label: i === 311 ? "Rare rewards unlocked" : `Statistic ${i + 1}`,
       scope: i === 311 ? "account" : group === 15 ? "wallet" : "hero",
       category: group,
@@ -56,7 +56,8 @@ it("browses every family and reaches all 312 values with one authenticated read 
   expect(view.text()).toContain("Loading statistics");
   await flushPromises();
   expect(useLeaderboardApi).toHaveBeenCalledWith({ authenticated: true });
-  expect(view.text()).toContain("312 statistics · 17 categories");
+  expect(view.text()).toContain("312 statistics");
+  expect(view.text()).toContain("17 categories");
   expect(view.get("time").attributes("datetime")).toBe(asOf);
   expect(view.findAll("nav button")).toHaveLength(17);
   expect(view.findAll("#metric-category option")).toHaveLength(17);
@@ -71,7 +72,7 @@ it("browses every family and reaches all 312 values with one authenticated read 
     view.findAll(".measurement").forEach((row) => seen.add(row.attributes("id")!));
   }
   expect(seen.size).toBe(312);
-  expect(view.get("#measurement-330").text()).toContain("1,311");
+  expect(view.get("#measurement-rarest_achievement").text()).toContain("1,311");
   expect(api.getHeroExplorer).toHaveBeenCalledTimes(17);
 });
 
@@ -91,45 +92,57 @@ it("searches all labels and scopes locally, focuses the requested value and retu
   await view.get(".explorer__results button").trigger("click");
   await flushPromises();
   expect(api.getHeroExplorer).toHaveBeenLastCalledWith("selected", 17, expect.anything());
-  expect(document.activeElement?.id).toBe("measurement-330");
-  expect(view.get("#measurement-330").text()).toContain("Account");
+  expect(document.activeElement?.id).toBe("measurement-rarest_achievement");
+  expect(view.get("#measurement-rarest_achievement").text()).toContain("Account");
   await view.get(".explorer__category button").trigger("click");
   expect(view.get("output").text()).toContain("1 match");
   expect(document.activeElement?.id).toBe("metric-search");
-  await view.get(".explorer__controls button").trigger("click");
+  await view.get(".ui-filter-bar__clear").trigger("click");
   expect(view.get("h3").text()).toBe("Family 17");
 });
 
-it("distinguishes partial totals, missing evidence, zero and labelled breakdowns", async () => {
+it("distinguishes partial totals, missing data, no qualifying activity and zero", async () => {
   const api = apiStub();
+  const localRunTime = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date("2026-12-17T08:43:22Z"));
   const items: ExplorerItem[] = [
     { ...item, values: [{ label: null, value: "0" }] },
-    { ...item, number: 2, label: "Not yet tracked", status: "unavailable", values: [] },
-    { ...item, number: 3, label: "Partial total", status: "partial" },
-    { ...item, number: 4, label: "No evidence", status: "partial", values: [] },
+    { ...item, key: "not_yet_tracked", label: "Not yet tracked", status: "unavailable", values: [] },
+    { ...item, key: "partial_total", label: "Partial total", status: "partial" },
+    { ...item, key: "no_evidence", label: "No evidence", status: "partial", values: [] },
     {
-      ...item, number: 5, label: "Win rate", unit: "ratio", values: [
-        { label: "Floor 1", value: "0.125" },
+      ...item, key: "win-rate", label: "Win rate", unit: "ratio", values: [
+        { label: "2026-12-17 08:43:22 UTC\u00a0·\u00a0#1·v2", value: "0.125" },
         { label: "Floor 2", value: "0" },
       ],
     },
-    { ...item, number: 6, scope: "wallet", unit: "gold", values: [
+    { ...item, key: "gold_by_source", scope: "wallet", unit: "gold", values: [
       { label: "Purchases", value: "9.99" },
     ] },
+    { ...item, key: "run_xp", label: "XP by run", values: [
+      { label: "2026-12-17 08:43:22 UTC · #1", value: "497" },
+    ] },
+    { ...item, key: "first_victory", label: "First victory", status: "unavailable", notOccurred: true, values: [] },
   ];
   api.getHeroExplorer.mockResolvedValue({ heroId: "selected", category: 1, items, asOf: null });
   const view = render(api);
   await flushPromises();
-  expect(view.get("#measurement-1 .measurement__single").text()).toBe("0");
-  expect(view.get("#measurement-2 .measurement__single").text()).toBe("Unavailable");
-  expect(view.get("#measurement-3").text()).toContain("Partial data");
-  expect(view.get("#measurement-3").text()).toContain("11,200");
-  expect(view.get("#measurement-4").text()).toContain("No verified value");
+  expect(view.get("#measurement-score .measurement__single").text()).toBe("0");
+  expect(view.get("#measurement-not_yet_tracked .measurement__single").text()).toBe("Missing data");
+  expect(view.get("#measurement-partial_total").text()).toContain("Partial data");
+  expect(view.get("#measurement-partial_total").text()).toContain("11,200");
+  expect(view.get("#measurement-no_evidence").text()).toContain("Missing data");
+  expect(view.get("#measurement-first_victory .measurement__single").text()).toBe("No qualifying activity");
   expect(view.get("summary").text()).toBe("Breakdown (2)");
-  expect(view.findAll("dt").map((row) => row.text())).toEqual(["Floor 1", "Floor 2"]);
+  expect(view.findAll("#measurement-win-rate dt span").map((part) => part.text()))
+    .toEqual([localRunTime, "#1", "v2", "Floor 2"]);
   expect(view.findAll("dd").map((row) => row.text())).toEqual(["12.5%", "0%"]);
-  expect(view.get("#measurement-6").text()).toContain("Purchases");
-  expect(view.get("#measurement-6").text()).toContain("9.99 gold");
+  expect(view.get("#measurement-gold_by_source").text()).toContain("Purchases");
+  expect(view.get("#measurement-gold_by_source").text()).toContain("10 gold");
+  expect(view.findAll("#measurement-run_xp small span").map((part) => part.text()))
+    .toEqual([localRunTime, "#1"]);
   expect(view.find("time").exists()).toBe(false);
 });
 
@@ -170,10 +183,10 @@ it("refuses a response for another hero or category and retries without exposing
     expect(view.text()).toContain("These statistics could not be loaded");
     expect(view.text()).not.toContain("confidential");
     expect(view.find(".measurement").exists()).toBe(false);
-    await view.get("button").trigger("click");
+    await view.get(".leaderboard-load-state button").trigger("click");
     await flushPromises();
   }
-  expect(view.get("#measurement-1").text()).toContain("1,000");
+  expect(view.get("#measurement-stat-1").text()).toContain("1,000");
 });
 
 it("retains a failed refresh only for temporary errors and clears private data on denial", async () => {

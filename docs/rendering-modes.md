@@ -48,14 +48,20 @@ The `me` alias renders an uncached shell. Only a signed-in browser resolves it.
 
 `/rankings` redirects to `/leaderboard`.
 
-`/leaderboard/statistics` is prerendered as a page shell. The browser requests
-the roster and account achievements independently after Keycloak establishes a
-session. Only a selected hero triggers hero statistics and hero achievements.
-The `?section=achievements` link places the journal first after hydration.
+`/account`, `/account/statistics` and `/account/achievements` are prerendered as
+page shells. The browser requests private data only after Keycloak establishes
+a session. Hero statistics and hero achievements require a selected hero.
+Account achievements load independently of the roster. The profile page
+renders the deletion form for the authenticated Player endpoint. Generated
+HTML contains no account data.
 
-`/account` is also prerendered as a shell. Only a signed-in browser fetches the
-player's roster and history from Leaderboard and renders the deletion form for the
-authenticated Player endpoint. No account data is included in the generated HTML.
+`/auth` is a prerendered sign-in shell. The browser guard waits for the
+Keycloak session check and sends anonymous visits to Account routes through
+`/auth` with the original path, query and fragment. The sign-in flow then
+returns to that local destination.
+
+The prerendered `/leaderboard/statistics` page forwards old links to Account in
+the browser so it can also recognize the `#achievement-title` fragment.
 
 `/demo` and its child routes intentionally follow the static default: their
 component examples contain no request-specific data and remain usable when the

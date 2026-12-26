@@ -16,46 +16,53 @@ const units = new Set(["number", "ratio", "seconds", "date", "text", "gold"]);
 const statuses = new Set(["available", "partial", "unavailable"]);
 const integer = new Intl.NumberFormat("en-GB");
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const tenthsPerUnit = BigInt(10);
+const secondsPerMinute = BigInt(60);
+const minutesPerHour = BigInt(60);
 const instant = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
-  timeStyle: "medium",
-  timeZone: "UTC",
+  timeStyle: "short",
 });
 
 function formatDate(raw: string): string | null {
   // PostgreSQL may send a space instead of T and a two-digit UTC offset.
   const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
   if (!dayOnly && !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(raw)) return null;
-  const iso = raw.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
+  const iso = raw.replace(" ", "T").replace(/ UTC$/, "Z").replace(/([+-]\d{2})$/, "$1:00");
   const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + "Z";
   const parsed = Date.parse(dayOnly ? raw : zoned);
-  if (!Number.isFinite(parsed)) return null;
-  return dayOnly ? date.format(parsed) : `${instant.format(parsed)} UTC`;
+  return Number.isFinite(parsed) ? (dayOnly ? date : instant).format(parsed) : null;
 }
 
-/** Keep integer and fractional digits exact, including numbers beyond 2^53. */
+export function measurementLabelParts(label: string | null): string[] {
+  // The API separates timestamps and details like run numbers with middle dots.
+  return label ? label.split(/\s*·\s*/u).map((part) => formatDate(part) ?? part) : [];
+}
+
+/** Round to tenths without losing precision on large values. */
 export function formatMeasurement(raw: string, unit: StatisticUnit): string | null {
   const value = raw.trim();
   if (unit === "text") return value || null;
   if (unit === "date") return formatDate(value);
   if (!/^-?\d+(?:\.\d+)?$/.test(value)) return null;
-  const negative = value.startsWith("-");
   const [whole = "0", fraction = ""] = value.replace("-", "").split(".");
   const offset = unit === "ratio" ? 2 : 0;
-  const digits = whole + fraction.padEnd(offset, "0").slice(0, offset);
-  let end = fraction.length;
-  while (end > offset && fraction[end - 1] === "0") end--;
-  const decimal = fraction.slice(offset, end);
-  const amount = BigInt(digits);
-  const sign = negative && (amount > 0n || decimal) ? "−" : "";
-  const rest = decimal ? "." + decimal : "";
+  const keptDigits = offset + 1;
+  const roundedDigit = Number(fraction[keptDigits]) >= 5 ? 1 : 0;
+  const tenths = BigInt(whole + fraction.padEnd(keptDigits, "0").slice(0, keptDigits))
+    + BigInt(roundedDigit);
+  const amount = tenths / tenthsPerUnit;
+  const remainder = tenths % tenthsPerUnit;
+  const sign = value.startsWith("-") && tenths ? "−" : "";
+  const rest = remainder ? "." + remainder : "";
   if (unit === "seconds") {
-    const hours = amount / 3600n;
-    const minutes = (amount / 60n) % 60n;
+    const totalMinutes = amount / secondsPerMinute;
+    const hours = totalMinutes / minutesPerHour;
+    const minutes = totalMinutes % minutesPerHour;
     const parts = [
       hours && `${integer.format(hours)}h`,
       minutes && `${minutes}m`,
-      `${amount % 60n}${rest}s`,
+      `${amount % secondsPerMinute}${rest}s`,
     ];
     return sign + parts.filter(Boolean).join(" ");
   }
@@ -65,7 +72,7 @@ export function formatMeasurement(raw: string, unit: StatisticUnit): string | nu
 
 function validDefinition(item: ExplorerDefinition): boolean {
   return (
-    Number.isSafeInteger(item.number) && item.number > 0 &&
+    typeof item.key === "string" && !!item.key.trim() &&
     Number.isSafeInteger(item.category) && item.category >= 1 && item.category <= 17 &&
     typeof item.label === "string" && !!item.label.trim() &&
     typeof item.family === "string" && !!item.family.trim() &&
@@ -75,8 +82,11 @@ function validDefinition(item: ExplorerDefinition): boolean {
 
 function validMeasurement(item: ExplorerItem, category: number): boolean {
   if (!Array.isArray(item.values)) return false;
+  if (item.notOccurred !== undefined && typeof item.notOccurred !== "boolean") return false;
   if (item.category !== category)
-    return item.status === "notRequested" && item.values.length === 0;
+    return item.status === "notRequested" && item.values.length === 0 && !item.notOccurred;
+  if (item.notOccurred)
+    return item.status === "unavailable" && item.values.length === 0;
   return statuses.has(item.status) && item.values.every(({ value, label }) =>
     typeof value === "string" && (label === null || typeof label === "string"),
   );
@@ -88,18 +98,19 @@ export function readExplorer(response: HeroExplorerResponse, heroId: string, cat
     throw new Error("Unexpected statistics response");
   const catalogue: ExplorerDefinition[] = [];
   const selected: ExplorerItem[] = [];
-  const numbers = new Set<number>();
+  const keys = new Set<string>();
   for (const item of response.items) {
-    if (!validDefinition(item) || !validMeasurement(item, category) || numbers.has(item.number))
+    if (!validDefinition(item) || !validMeasurement(item, category) || keys.has(item.key))
       throw new Error("Invalid statistics catalogue");
-    const { number, family, label, scope, unit } = item;
-    numbers.add(number);
-    const definition = { number, category: item.category, family, label, scope, unit };
+    const { key, family, label, scope, unit } = item;
+    keys.add(key);
+    const definition = { key, category: item.category, family, label, scope, unit };
     catalogue.push(definition);
     if (item.category === category) {
       selected.push({
         ...definition,
         status: item.status,
+        ...(item.notOccurred ? { notOccurred: true } : {}),
         values: item.values.map(({ label, value }) => ({ label, value })),
       });
     }
@@ -115,7 +126,7 @@ export function familiesOf(catalogue: ExplorerDefinition[]) {
     if (existing) existing.count++;
     else families.set(category, { name: family, category, count: 1 });
   }
-  return [...families.values()].sort((a, b) => a.category - b.category);
+  return [...families.values()];
 }
 
 /** Multi-word queries match across the visible labels, regardless of word order. */

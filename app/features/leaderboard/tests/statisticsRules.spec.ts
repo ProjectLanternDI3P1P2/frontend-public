@@ -3,6 +3,7 @@ import { STATISTICS_CATALOGUE } from "../statisticsCatalogue";
 import {
   formatConsolidationAge,
   formatCount,
+  formatProgressAge,
   groupHeroStatistics,
   parseConsolidationDate,
 } from "../statisticsRules";
@@ -75,6 +76,22 @@ describe("formatConsolidationAge", () => {
     ["2026-10-18T11:00:00Z", "Updated 3 days ago"],
   ])("%s → %s", (consolidatedAt, label) => {
     expect(formatConsolidationAge(consolidatedAt, NOW)).toBe(label);
+  });
+});
+
+describe("formatProgressAge", () => {
+  it.each([
+    [0, "Updated just now"],
+    [9, "Updated just now"],
+    [10, "Updated 10 min ago"],
+    [59, "Updated 50 min ago"],
+    [60, "Updated 1 h ago"],
+    [299, "Updated 4 h ago"],
+    [1_439, "Updated 23 h ago"],
+    [1_440, "Updated 1 day ago"],
+    [2_999, "Updated 2 days ago"],
+  ])("formats %i minutes as %s", (minutes, label) => {
+    expect(formatProgressAge(new Date(NOW.getTime() - minutes * 60_000), NOW)).toBe(label);
   });
 });
 

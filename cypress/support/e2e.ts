@@ -8,6 +8,20 @@ import "cypress-axe";
 // ADR-FE-012: a journey never depends on an unpredictable shared environment.
 // Specs stub the Gateway with `cy.intercept` and fixture data instead.
 beforeEach(() => {
+  // CI runs the public frontend without a Keycloak server.
+  const oidcPath = "/auth/realms/lantern/protocol/openid-connect";
+  cy.intercept("GET", `${oidcPath}/3p-cookies/step1.html`, {
+    headers: { "content-type": "text/html" },
+    body: "<script>parent.postMessage('supported', location.origin)</script>",
+  });
+  cy.intercept("GET", `${oidcPath}/login-status-iframe.html`, {
+    headers: { "content-type": "text/html" },
+    body: `<script>
+      addEventListener("message", (event) => {
+        if (event.source === parent) parent.postMessage("unchanged", event.origin);
+      });
+    </script>`,
+  });
   cy.intercept({ url: "**/api/v1/**", middleware: true }, (req) => {
     req.headers["x-e2e"] = "true";
   });

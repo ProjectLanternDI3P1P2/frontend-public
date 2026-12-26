@@ -25,7 +25,7 @@ function rankingSession() {
   cy.intercept("POST", "/auth/realms/lantern/protocol/openid-connect/token", {
     access_token: token,
     refresh_token: token,
-  }).as("keycloakRefresh");
+  });
 
   function visit(path: string) {
     cy.visit(path, {
@@ -100,7 +100,10 @@ describe("leaderboard in a production build", () => {
       },
     ).as("mine");
     visit("/");
-    cy.get('header a[href="/account"]').click();
+    cy.get('header button[aria-label="Account menu for gateway-tester"]')
+      .click()
+      .should("have.attr", "aria-expanded", "true");
+    cy.get('nav[aria-label="Account shortcuts"] a[href="/account"]').click();
     cy.location("pathname").should("eq", "/account");
     cy.wait("@mine");
     cy.get("h1").should("have.text", "Gateway player");
@@ -387,12 +390,13 @@ describe("leaderboard in a production build", () => {
     cy.contains("tbody", "Gateway ranking hero").should("be.visible");
   });
 
-  it("keeps private statistics visible until the next publication on the current origin", () => {
+  it("opens private statistics from Account and refreshes the selected hero on the current origin", () => {
     const { issuedAt, token, visit } = rankingSession();
-    cy.request("/leaderboard/statistics")
+    cy.request("/account/statistics")
       .its("body")
       .should("contain", "Checking your session");
 
+    cy.intercept("GET", "/api/leaderboard/v1/players/me/profile", { fixture: "public-profile.json" });
     const heroesPath = "/api/player/v1/me/heroes";
     cy.intercept({ method: "GET", pathname: heroesPath }, (request) => {
       expect(request.url).to.equal(`${browserOrigin}${heroesPath}`);
@@ -405,52 +409,87 @@ describe("leaderboard in a production build", () => {
     cy.clock(Date.now(), ["setInterval", "clearInterval"]);
     let published = false;
     const statisticsPath =
-      "/api/leaderboard/v1/players/me/heroes/private-hero/statistics";
+      "/api/leaderboard/v1/players/me/heroes/private-hero/statistics/explorer";
     cy.intercept({ method: "GET", pathname: statisticsPath }, (request) => {
-      expect(request.url).to.equal(`${browserOrigin}${statisticsPath}`);
+      expect(new URL(request.url).origin).to.equal(browserOrigin);
       expect(request.headers.authorization).to.equal(`Bearer ${token}`);
       request.reply({
         heroId: "private-hero",
-        consolidatedAt: new Date((issuedAt - (published ? 0 : 60)) * 1000).toISOString(),
-        isConsolidating: !published,
-        statistics: [
-          { key: "games_played", value: 12 },
-          { key: "games_completed", value: published ? 4 : 3 },
-          { key: "dungeons_completed", value: published ? 1 : 0 },
+        category: 1,
+        asOf: new Date((issuedAt - (published ? 0 : 4 * 3600)) * 1000).toISOString(),
+        items: [
+          {
+            key: "games_completed",
+            family: "Ranking",
+            category: 1,
+            scope: "hero",
+            unit: "number",
+            label: "Games completed",
+            status: "available",
+            values: [{ label: null, value: published ? "4" : "3" }],
+          },
+          {
+            key: "dungeons_completed",
+            family: "Ranking",
+            category: 1,
+            scope: "hero",
+            unit: "number",
+            label: "Dungeons won",
+            status: "available",
+            values: [{ label: null, value: published ? "1" : "0" }],
+          },
         ],
       });
     }).as("statistics");
 
-    visit("/leaderboard/statistics");
-
+    visit("/account");
     cy.wait("@keycloakConfig").its("response.body").should("deep.equal", {
       url: "/auth",
       realm: "lantern",
       clientId: "lantern-public",
     });
-    cy.wait("@keycloakRefresh");
+    cy.get('nav[aria-label="Account"] a[href="/account/statistics"]').click();
+    cy.location("pathname").should("eq", "/account/statistics");
     cy.wait("@heroes");
     cy.wait("@statistics");
-    cy.get("#statistics-hero")
-      .find("option:selected")
-      .should("have.text", "Private hero");
-    cy.contains("Games played").should("be.visible");
-    cy.get('[data-statistic="games_completed"] .ui-stat__value')
-      .should("be.visible")
-      .and("have.text", "3");
-    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value')
-      .should("be.visible")
-      .and("have.text", "0");
-    cy.contains("being consolidated").should("be.visible");
+    cy.get(".ui-filter-bar #statistics-hero option:selected").should("have.text", "Private hero");
+    cy.get(".ui-filter-bar__clear").should("be.disabled");
+    cy.get('nav[aria-label="Account"] a[href="/account/achievements"]').should("be.visible");
+    cy.get("#measurement-games_completed .measurement__single").should("have.text", "3");
+    cy.get("#measurement-dungeons_completed .measurement__single").should("have.text", "0");
+    cy.contains("time", "Updated 4 h ago").should("be.visible");
 
-    // Publication returns cumulative totals. The open page must replace both values.
     cy.then(() => {
       published = true;
     });
     cy.tick(30_000);
     cy.wait("@statistics");
-    cy.get('[data-statistic="games_completed"] .ui-stat__value').should("have.text", "4");
-    cy.get('[data-statistic="dungeons_completed"] .ui-stat__value').should("have.text", "1");
-    cy.contains("being consolidated").should("not.exist");
+    cy.get("#measurement-games_completed .measurement__single").should("have.text", "4");
+    cy.get("#measurement-dungeons_completed .measurement__single").should("have.text", "1");
+    cy.contains("time", "Updated just now").should("be.visible");
+  });
+
+  it("preserves the full account destination when sign-in is required", () => {
+    const destination = "/account/statistics?hero=private-hero#measurement-games_completed";
+    cy.visit(destination);
+    cy.location("pathname").should("eq", "/auth");
+    cy.location("search").should((search) => {
+      expect(new URLSearchParams(search).get("redirect")).to.equal(destination);
+    });
+    cy.get("main h1").should("have.text", "Sign in to access the game");
+    cy.contains("main button", "Sign in").should("be.enabled");
+  });
+
+  it("resolves bookmarked achievement links before asking for sign-in", () => {
+    cy.visit("/leaderboard/statistics?section=achievements");
+    cy.location("pathname").should("eq", "/auth");
+    cy.location("search").should((search) => {
+      expect(new URLSearchParams(search).get("redirect")).to.equal("/account/achievements");
+    });
+    cy.visit("/leaderboard/statistics#achievement-title");
+    cy.location("pathname").should("eq", "/auth");
+    cy.location("search").should((search) => {
+      expect(new URLSearchParams(search).get("redirect")).to.equal("/account/achievements");
+    });
   });
 });

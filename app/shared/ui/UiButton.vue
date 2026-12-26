@@ -6,6 +6,7 @@ export enum ButtonVariant {
   SECONDARY = "secondary",
   GHOST = "ghost",
   DANGER = "danger",
+  SUCCESS = "success",
 }
 
 export enum ButtonSize {
@@ -22,7 +23,6 @@ export enum ButtonType {
 </script>
 
 <script setup lang="ts">
-
 /**
  * ADR-FE-009 / ADR-FE-010 — Reusable presentational control.
  * One responsibility, typed props, explicit events, no HTTP call, no business
@@ -39,6 +39,7 @@ const props = withDefaults(
     fullWidth?: boolean;
     /** Where it leads: rendered as a link that looks like a button. */
     to?: string;
+    external?: boolean;
   }>(),
   {
     variant: ButtonVariant.PRIMARY,
@@ -48,6 +49,7 @@ const props = withDefaults(
     busy: false,
     fullWidth: false,
     to: undefined,
+    external: false,
   },
 );
 
@@ -68,7 +70,7 @@ const tag = props.to === undefined ? "button" : resolveComponent("NuxtLink");
     v-bind="
       to === undefined
         ? { type, disabled: disabled || busy, 'aria-busy': busy }
-        : { to }
+        : { to, external }
     "
     @click="$emit('click', $event)"
   >
@@ -115,6 +117,7 @@ const tag = props.to === undefined ? "button" : resolveComponent("NuxtLink");
     filter var(--duration-fast) var(--easing-standard);
 
   &:hover:not(:disabled) {
+    color: var(--ui-button-text);
     filter: brightness(1.12);
   }
 

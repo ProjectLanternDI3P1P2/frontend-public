@@ -11,7 +11,7 @@ const playerId = computed(() =>
 );
 
 useSeoMeta({
-  title: "Hero leaderboard · Project Lantern",
+  title: "Hero leaderboard",
   description:
     "See the highest-ranked Project Lantern heroes and compare their scores and statistics.",
 });

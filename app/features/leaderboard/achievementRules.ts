@@ -86,14 +86,14 @@ export function achievementTitle(item: HeroAchievement): string {
   const legacy = item.scope !== "player" && item.version === 1
     ? titles.get(item.achievementId)
     : null;
-  return item.labelEn?.trim() || legacy || item.label?.trim() || "Achievement";
+  return item.labelEn?.trim() || legacy || "Achievement";
 }
 
 export function achievementCondition(item: HeroAchievement): string {
   const condition = item.conditionEn?.trim();
   if (condition) return condition;
   const legacy = item.scope !== "player" && achievementConditions.get(item.statKey);
-  return legacy ? `${legacy} · Reach ${formatCount(item.target)}` : "Condition unavailable";
+  return legacy ? `${legacy}. Reach ${formatCount(item.target)}.` : "Condition unavailable";
 }
 
 export function validRate(value: number | null): value is number {
@@ -151,7 +151,6 @@ export function achievementSummary(items: HeroAchievement[]) {
     active: active.length,
     unlocked: earned.length,
     retired: grants.length - earned.length,
-    remaining: active.length - earned.length,
     latest,
     rarest,
   };

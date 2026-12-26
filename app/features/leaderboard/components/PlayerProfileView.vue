@@ -30,6 +30,10 @@ const highestLevel = computed(() =>
     ? formatNumber(Math.max(...props.profile.heroes.map((hero) => hero.level)))
     : "Unavailable",
 );
+const heroCards = computed(() => props.profile.heroes.map((hero) => ({
+  hero,
+  bossCount: formatBossCount(hero.bossesDefeated, props.profile.bossesCovered),
+})));
 const heroOptions = computed(() => [
   { label: "All heroes", value: "" },
   ...props.profile.heroes.map((hero) => ({
@@ -54,6 +58,7 @@ const tones = {
   [RunOutcome.DEFEAT]: BadgeTone.DANGER,
   [RunOutcome.ABANDONED]: BadgeTone.NEUTRAL,
 };
+
 function load(changes: Partial<ProfileQuery>, focusHistory = false) {
   emit("change", { ...props.query, ...changes });
   if (focusHistory) void nextTick(() => historyHeading.value?.focus());
@@ -86,10 +91,10 @@ onMounted(() => {
       />
     </div>
     <section>
-      <h2>Heroes · All time</h2>
+      <h2>Heroes (All time)</h2>
       <p v-if="!profile.heroes.length">No active heroes.</p>
       <ul v-else class="heroes">
-        <li v-for="hero in profile.heroes" :key="hero.heroId">
+        <li v-for="{ hero, bossCount } in heroCards" :key="hero.heroId">
           <UiPanel :title="hero.name" :heading-level="3">
             <template #actions>
               <span v-if="hero.rank"
@@ -98,24 +103,28 @@ onMounted(() => {
               <span v-else>Unranked</span>
             </template>
             <p class="class-name">
-              {{ hero.className }} · Level {{ hero.level }} ·
-              <span class="hero-xp">{{ formatNumber(hero.totalXp) }} XP</span>
+              {{ hero.className }}, Level {{ hero.level }}
+              <span class="hero-xp">({{ formatNumber(hero.totalXp) }} XP)</span>
             </p>
             <dl>
-              <dt>Runs</dt>
-              <dd>{{ formatNumber(hero.runs) }}</dd>
-              <dt>Win rate</dt>
-              <dd>
-                {{
-                  hero.runs ? formatWinRate(hero.victories / hero.runs) : "—"
-                }}
-              </dd>
-              <dt>Dungeons completed</dt>
-              <dd>{{ formatNumber(hero.victories) }}</dd>
-              <dt>Bosses defeated</dt>
-              <dd>
-                {{ formatBossCount(hero.bossesDefeated, profile.bossesCovered) }}
-              </dd>
+              <template v-if="Number.isFinite(hero.runs)">
+                <dt>Runs</dt>
+                <dd>{{ formatNumber(hero.runs) }}</dd>
+              </template>
+              <template
+                v-if="hero.runs > 0 && Number.isFinite(hero.runs) && Number.isFinite(hero.victories)"
+              >
+                <dt>Win rate</dt>
+                <dd>{{ formatWinRate(hero.victories / hero.runs) }}</dd>
+              </template>
+              <template v-if="Number.isFinite(hero.victories)">
+                <dt>Dungeons completed</dt>
+                <dd>{{ formatNumber(hero.victories) }}</dd>
+              </template>
+              <template v-if="bossCount !== null">
+                <dt>Bosses defeated</dt>
+                <dd>{{ bossCount }}</dd>
+              </template>
             </dl>
           </UiPanel>
         </li>

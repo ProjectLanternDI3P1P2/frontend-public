@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiBadge, { BadgeTone } from "~/shared/ui/UiBadge.vue";
 import {
   achievementCondition,
   achievementTitle,
@@ -21,12 +22,14 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
       :key="`${scope}-${item.achievementId}-${item.version}`"
       :class="{ achievements__earned: item.grantedAt }"
     >
-      <small v-if="item.heroClass">{{ HERO_CLASS_LABELS[item.heroClass] }} only</small>
-      <h3>{{ achievementTitle(item) }}</h3>
-      <p>
-        {{ achievementCondition(item) }}
-        <span v-if="item.retired">· Retired</span>
-      </p>
+      <h2>{{ achievementTitle(item) }}</h2>
+      <div v-if="item.heroClass || item.retired" class="achievements__labels">
+        <UiBadge v-if="item.heroClass" :tone="BadgeTone.ARCANE" outlined>
+          {{ HERO_CLASS_LABELS[item.heroClass] }} only
+        </UiBadge>
+        <UiBadge v-if="item.retired">Retired</UiBadge>
+      </div>
+      <p>{{ achievementCondition(item) }}</p>
       <p v-if="item.grantedAt" class="achievements__grant">
         Unlocked <RankingDateTime :value="item.grantedAt" />
       </p>
@@ -40,7 +43,10 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
             :max="item.target"
           />
         </template>
-        <p v-else>Progress unavailable</p>
+        <template v-else>
+          <p>Locked</p>
+          <progress aria-hidden="true" value="0" max="1" />
+        </template>
       </template>
       <dl v-if="item.classProgress != null" class="achievements__classes">
         <div v-for="code in classes" :key="code">
@@ -49,7 +55,6 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
           <dd v-else>Remaining</dd>
         </div>
       </dl>
-      <p v-if="!item.complete" class="achievements__coverage">Partial data coverage</p>
       <p v-if="!item.retired && validRate(item.unlockRate)" class="achievements__rate">
         Unlocked by {{ formatRate(item.unlockRate) }} of {{ scope === "hero" ? "heroes" : "accounts" }}
       </p>
@@ -64,7 +69,7 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: var(--space-4);
     padding: 0;
-    margin: var(--space-3) 0 0;
+    margin: 0;
     list-style: none;
     li {
       display: grid;
@@ -75,14 +80,48 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
       box-shadow: var(--frame-subtle);
       overflow-wrap: anywhere;
       &.achievements__earned {
-        box-shadow: var(--frame-accent);
+        position: relative;
+        box-shadow:
+          var(--frame-accent),
+          0 0 var(--space-2) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 32%, transparent),
+          0 0 var(--space-4) var(--pixel) color-mix(in srgb, var(--color-text-highlight) 22%, transparent);
+
+        &::after {
+          --ray-color: color-mix(in srgb, var(--color-text-highlight) 74%, transparent);
+          content: "";
+          position: absolute;
+          inset-block-end: 100%;
+          inset-inline-start: 50%;
+          inline-size: var(--space-8);
+          block-size: var(--space-4);
+          transform: translateX(-50%);
+          pointer-events: none;
+          background:
+            radial-gradient(ellipse, var(--color-text-highlight), var(--ray-color) 25%, transparent 68%)
+              center bottom / 100% var(--space-2) no-repeat,
+            conic-gradient(
+              from -65deg at 50% 82%,
+              transparent 0deg 15deg,
+              var(--ray-color) 17deg,
+              transparent 19deg 34deg,
+              var(--ray-color) 38deg,
+              transparent 42deg 61deg,
+              var(--color-text-highlight) 64deg,
+              transparent 67deg 83deg,
+              var(--ray-color) 86deg,
+              transparent 90deg 108deg,
+              var(--ray-color) 110deg,
+              transparent 113deg
+            );
+          mask-image: radial-gradient(ellipse at 50% 82%, black 20%, transparent 78%);
+        }
       }
     }
-    h3, p, dl, dd {
+    h2, p, dl, dd {
       margin: 0;
     }
-    small {
-      color: var(--color-arcane);
+    h2 {
+      font-size: var(--font-size-lg);
     }
     progress {
       inline-size: 100%;
@@ -91,6 +130,11 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     &[data-owner="player"] progress {
       accent-color: var(--color-arcane);
     }
+  }
+  &__labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
   &__classes {
     background: var(--color-surface-sunken);
@@ -109,8 +153,7 @@ const classes = [HeroClass.WARRIOR, HeroClass.MAGE, HeroClass.SHAMAN];
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
-  &__grant,
-  &__coverage {
+  &__grant {
     color: var(--color-text-highlight);
   }
 }

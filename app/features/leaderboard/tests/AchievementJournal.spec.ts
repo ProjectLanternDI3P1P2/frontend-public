@@ -18,7 +18,7 @@ afterEach(() => {
 const goal: HeroAchievement = {
   achievementId: "private-id",
   version: 2,
-  label: "Dungeon explorer",
+  labelEn: "Dungeon explorer",
   statKey: "dungeons_completed",
   target: 10,
   value: 3,
@@ -30,6 +30,7 @@ const goal: HeroAchievement = {
 const asOf = "2026-03-26T14:00:00Z";
 
 it("keeps historical grants alongside a replacement definition without inferring completion", async () => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
   const api = apiStub();
   api.getHeroAchievements.mockResolvedValue({
     asOf,
@@ -49,17 +50,19 @@ it("keeps historical grants alongside a replacement definition without inferring
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   expect(view.text()).toContain("Loading achievements");
   await flushPromises();
-  expect(view.get(".achievements__date time").attributes("datetime")).toBe(
+  expect(view.get('[data-scope="hero"] .achievements__date time').attributes("datetime")).toBe(
     asOf,
   );
   expect(view.get(".achievements__earned").text()).toContain(
-    "Reach 1 · Retired",
+    "Retired",
   );
-  expect(view.get(".achievements__grant time").attributes("datetime")).toBe(
-    "2026-01-03T11:00:00Z",
-  );
-  expect(view.get("li progress").attributes("aria-label")).toBe(goal.label);
-  expect(view.text()).toContain("Dungeons won · Reach 10");
+  const grantTime = view.get(".achievements__grant time");
+  expect(grantTime.attributes("datetime")).toBe("2026-01-03T11:00:00Z");
+  expect(grantTime.text()).toBe(new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium", timeStyle: "short",
+  }).format(new Date("2026-01-03T11:00:00Z")));
+  expect(view.get("li progress").attributes("aria-label")).toBe(goal.labelEn);
+  expect(view.text()).toContain("Dungeons won. Reach 10.");
   expect(view.text()).toContain("Progress 3 / 10");
   expect(view.text()).toContain("12.5%");
   expect(view.html()).not.toContain("private-id");
@@ -79,10 +82,13 @@ it("distinguishes missing data and explicit zero for a hero without grants", asy
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   await flushPromises();
   const [uncovered, covered] = view.findAll("li");
-  expect(uncovered?.text()).toContain("Partial data coverage");
-  expect(uncovered?.text()).toContain("Progress unavailable");
+  expect(uncovered?.text()).toContain("Locked");
+  expect(uncovered?.get("progress").attributes()).toMatchObject({ value: "0", "aria-hidden": "true" });
+  expect(uncovered?.text()).not.toContain("Partial data coverage");
+  expect(uncovered?.text()).not.toContain("Progress 0");
   expect(uncovered?.text()).not.toContain("%");
   expect(covered?.text()).toContain("Progress 0 / 10");
+  expect(covered?.get("progress").attributes()).toMatchObject({ value: "0", max: "10" });
   expect(covered?.text()).toContain("0%");
   expect(view.find(".achievements__earned").exists()).toBe(false);
   view.unmount();
@@ -115,18 +121,19 @@ it("explains specialised conditions while keeping unpublished statistic keys pri
         statKey: "wins_with_same_teammate",
         target: 5,
       },
-      { ...goal, achievementId: "future", statKey: "underlying_private_field" },
+      { ...goal, achievementId: "future", labelEn: undefined, statKey: "underlying_private_field" },
     ],
   });
   useLeaderboardApi.mockReturnValue(api);
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   await flushPromises();
   expect(view.text()).toContain(
-    "Global top-three finishes at season end · Reach 1",
+    "Global top-three finishes at season end. Reach 1.",
   );
-  expect(view.text()).toContain("Wins with the same teammate · Reach 5");
+  expect(view.text()).toContain("Wins with the same teammate. Reach 5.");
   expect(view.text()).not.toContain("underlying_private_field");
   expect(view.text()).toContain("Condition unavailable");
+  expect(view.findAll("li h2").at(-1)?.text()).toBe("Achievement");
   view.unmount();
 });
 
@@ -135,9 +142,9 @@ it("summarises active grants, keeps retired history separate and localises the p
   api.getHeroAchievements.mockResolvedValue({
     asOf,
     items: [
-      { ...goal, achievementId: "dungeons_completed", version: 1, label: "Retour victorieux", grantedAt: "2026-01-03T11:00:00Z" },
+      { ...goal, achievementId: "dungeons_completed", version: 1, labelEn: undefined, grantedAt: "2026-01-03T11:00:00Z" },
       { ...goal, achievementId: "retired", retired: true, unlockRate: 0.001, grantedAt: "2026-01-02T11:00:00Z" },
-      { ...goal, achievementId: "later", label: "Later grant", grantedAt: "2026-01-04T11:00:00Z", unlockRate: null },
+      { ...goal, achievementId: "later", labelEn: "Later grant", grantedAt: "2026-01-04T11:00:00Z", unlockRate: null },
       { ...goal, achievementId: "threshold", value: 10 },
       { ...goal, achievementId: "unknown", complete: false, value: null },
     ],
@@ -146,13 +153,19 @@ it("summarises active grants, keeps retired history separate and localises the p
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   await flushPromises();
   const summary = view.get(".achievements__summary").text();
-  expect(summary).toContain("2 of 4 active achievements unlocked");
-  expect(summary).toContain("50% complete");
-  expect(summary).toContain("2 remaining");
-  expect(summary).toContain("Retired achievements unlocked · 1");
-  expect(summary).toContain("Latest unlock · Later grant");
-  expect(summary).toContain("Victorious return (12.5%)");
-  expect(view.text()).not.toContain("Retour victorieux");
+  const details = view.get<HTMLDetailsElement>(".achievements__details");
+  expect(details.get("summary").text()).toBe("Unlock details");
+  expect(details.element.open).toBe(false);
+  const progress = view.get('[data-scope="hero"]');
+  expect(progress.text()).toContain("2 / 4 unlocked");
+  expect(progress.text()).toContain("50%");
+  expect(progress.get("progress").attributes("value")).toBe("2");
+  const cards = view.findAll(".achievements__summary > div");
+  expect(cards[0]?.text()).toContain("Later grant");
+  expect(cards[1]?.text()).toContain("Victorious return");
+  expect(cards[1]?.text()).toContain("12.5% of heroes");
+  expect(cards[2]?.get("dd").text()).toBe("1");
+  expect(summary).toContain("Retired achievements unlocked");
   view.unmount();
 });
 
@@ -183,9 +196,9 @@ it("refreshes visible grants, skips concurrent requests and clears stale private
     expect(view.get(".achievements__grant").text()).toContain("Unlocked");
     await vi.advanceTimersByTimeAsync(30_000);
     expect(view.text()).toContain("Refresh failed");
-    expect(view.text()).toContain(goal.label);
+    expect(view.text()).toContain(goal.labelEn);
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(view.text()).not.toContain(goal.label);
+    expect(view.text()).not.toContain(goal.labelEn);
     expect(view.text()).toContain("Achievements could not be loaded");
   } finally {
     view.unmount();
@@ -205,7 +218,7 @@ it("ignores an earlier hero's delayed response", async () => {
   await view.setProps({ heroId: "other" });
   pending.resolve({ asOf, items: [goal] });
   await flushPromises();
-  expect(view.text()).not.toContain(goal.label);
+  expect(view.text()).not.toContain(goal.labelEn);
   expect(view.text()).toContain("No achievements");
   expect(api.getHeroAchievements.mock.calls[0]?.[1]?.aborted).toBe(true);
   view.unmount();
@@ -229,7 +242,7 @@ it("explains all 36 initial definitions and filters by title, condition and unlo
     items: keys.map((key) => ({
       ...goal,
       version: 1,
-      label: "Untranslated",
+      labelEn: undefined,
       achievementId: key,
       statKey: key,
       grantedAt: key === "critical_hits" ? asOf : null,
@@ -241,10 +254,9 @@ it("explains all 36 initial definitions and filters by title, condition and unlo
     await flushPromises();
     expect(view.findAll("li")).toHaveLength(36);
     expect(view.text()).not.toContain("Condition unavailable");
-    expect(view.text()).not.toContain("Untranslated");
-    expect(view.get(".achievements__summary").text()).toContain("1 of 36");
+    expect(view.get('[data-scope="hero"]').text()).toContain("1 / 36 unlocked");
     await view.get("#achievement-search").setValue("20% HP");
-    expect(view.get("li h3").text()).toBe("First aid");
+    expect(view.get("li h2").text()).toBe("First aid");
     expect(view.get("li").text()).toContain("Progress 3 / 10");
     await view.get("#achievement-state").setValue("earned");
     expect(view.text()).toContain("No achievements match");
@@ -252,7 +264,7 @@ it("explains all 36 initial definitions and filters by title, condition and unlo
     expect(view.findAll("li")).toHaveLength(1);
     expect(view.get("li").text()).toContain("Critical hits that dealt damage");
     expect(view.get("li").text()).toContain("Unlocked");
-    expect(view.get(".achievements__summary").text()).toContain("1 of 36");
+    expect(view.get('[data-scope="hero"]').text()).toContain("1 / 36 unlocked");
     expect(api.getHeroAchievements).toHaveBeenCalledOnce();
   } finally {
     view.unmount();
@@ -264,7 +276,6 @@ const accountGoal: HeroAchievement = {
   achievementId: "all_classes_victory",
   statKey: "classes_with_win",
   scope: "player",
-  label: "Maître des trois classes",
   labelEn: "Master of three classes",
   conditionEn: "Win a dungeon with each of the three classes.",
   target: 3,
@@ -310,7 +321,8 @@ it("keeps hero and account counts, class rules, filters and rarity separate", as
     const player = view.get('[data-scope="player"]');
     expect(hero.text()).toContain("1 / 44 unlocked");
     expect(player.text()).toContain("4 / 40 unlocked");
-    expect(view.get(".achievements__summary").text()).toContain("Trial 36 (12.5%)");
+    expect(hero.text()).toContain("2%");
+    expect(view.get(".achievements__summary").text()).toContain("12.5% of heroes");
     expect(view.findAll("li")).toHaveLength(44);
     await view.get("#achievement-class").setValue(true);
     expect(view.findAll("li")).toHaveLength(8);
@@ -325,9 +337,9 @@ it("keeps hero and account counts, class rules, filters and rarity separate", as
     await player.trigger("click");
     expect(view.findAll("li")).toHaveLength(40);
     expect(view.find("#achievement-class").exists()).toBe(false);
-    expect(view.get(".achievements__summary").text()).toContain("Account goal 2 (1.1%)");
+    expect(player.text()).toContain("10%");
+    expect(view.get(".achievements__summary").text()).toContain("1.1% of accounts");
     expect(view.find(".achievements__date").exists()).toBe(false);
-    expect(view.text()).not.toContain("Maître des trois classes");
     await view.get("#achievement-order").setValue("rarest");
     await view.get("#achievement-state").setValue("active");
     await view.get("#achievement-search").setValue("three classes");
@@ -341,19 +353,30 @@ it("keeps hero and account counts, class rules, filters and rarity separate", as
 
     await hero.trigger("click");
     expect(view.findAll("li")).toHaveLength(1);
-    expect(view.get("li h3").text()).toBe("Trial 36");
+    expect(view.get("li h2").text()).toBe("Trial 36");
     expect(view.get<HTMLInputElement>("#achievement-class").element.checked).toBe(true);
     expect(view.get<HTMLSelectElement>("#achievement-order").element.value).toBe("");
     await player.trigger("click");
     await view.setProps({ heroId: "second" });
     await flushPromises();
-    expect(view.get("li h3").text()).toBe("Master of three classes");
+    expect(view.get("li h2").text()).toBe("Master of three classes");
     expect(view.get<HTMLSelectElement>("#achievement-order").element.value).toBe("rarest");
     expect(api.getPlayerAchievements).toHaveBeenCalledOnce();
     expect(api.getHeroAchievements).toHaveBeenCalledTimes(2);
     await hero.trigger("click");
     expect(view.findAll("li")).toHaveLength(44);
     expect(view.get<HTMLInputElement>("#achievement-search").element.value).toBe("");
+    expect(view.get<HTMLInputElement>("#achievement-class").element.checked).toBe(false);
+    const clear = view.get<HTMLButtonElement>(".ui-filter-bar__clear");
+    expect(clear.element.disabled).toBe(true);
+    await view.get("#achievement-search").setValue("cast");
+    await view.get("#achievement-state").setValue("earned");
+    await view.get("#achievement-order").setValue("rarest");
+    await view.get("#achievement-class").setValue(true);
+    expect(clear.element.disabled).toBe(false);
+    await clear.trigger("click");
+    expect(view.findAll("li")).toHaveLength(44);
+    expect(clear.element.disabled).toBe(true);
     expect(view.get<HTMLInputElement>("#achievement-class").element.checked).toBe(false);
   } finally {
     view.unmount();
@@ -383,12 +406,12 @@ it("uses published English conditions, shows empty class progress and only grant
   const view = mount(AchievementJournal, { props: { heroId: "first" } });
   try {
     await flushPromises();
-    expect(view.get("li h3").text()).toBe("A new victory");
+    expect(view.get("li h2").text()).toBe("A new victory");
     expect(view.get("li p").text()).toBe("Complete 10 dungeons with your party.");
     await view.get('[data-scope="player"]').trigger("click");
     expect(view.findAll("dl")).toHaveLength(1);
     expect(view.findAll("dd").map((dd) => dd.text())).toEqual(Array(3).fill("Remaining"));
-    expect(view.get(".achievements__summary").text()).toContain("0 of 2");
+    expect(view.get('[data-scope="player"]').text()).toContain("0 / 2 unlocked");
     expect(view.text()).toContain("Progress 0 / 3");
     expect(view.text()).toContain("Progress 10 / 10");
     expect(view.text()).toContain(">99.99% of accounts");
@@ -404,11 +427,11 @@ it("orders by the rarest published rate with retired and missing rates last", as
   api.getPlayerAchievements.mockResolvedValue({
     asOf,
     items: [
-      { ...goal, achievementId: "a", label: "Unknown", unlockRate: null },
-      { ...goal, achievementId: "b", label: "Retired", unlockRate: 0.01, retired: true },
-      { ...goal, achievementId: "c", label: "Common", unlockRate: 0.75 },
-      { ...goal, achievementId: "d", label: "Rare", unlockRate: 0.05 },
-      { ...goal, achievementId: "e", label: "Zero", unlockRate: 0 },
+      { ...goal, achievementId: "a", labelEn: "Unknown", unlockRate: null },
+      { ...goal, achievementId: "b", labelEn: "Retired", unlockRate: 0.01, retired: true },
+      { ...goal, achievementId: "c", labelEn: "Common", unlockRate: 0.75 },
+      { ...goal, achievementId: "d", labelEn: "Rare", unlockRate: 0.05 },
+      { ...goal, achievementId: "e", labelEn: "Zero", unlockRate: 0 },
     ],
   });
   useLeaderboardApi.mockReturnValue(api);
@@ -416,12 +439,12 @@ it("orders by the rarest published rate with retired and missing rates last", as
   try {
     await flushPromises();
     await view.get("#achievement-order").setValue("rarest");
-    expect(view.findAll("li h3").map((h) => h.text())).toEqual([
+    expect(view.findAll("li h2").map((h) => h.text())).toEqual([
       "Zero", "Rare", "Common", "Unknown", "Retired",
     ]);
     expect(view.findAll(".achievements__rate")).toHaveLength(3);
     await view.get("#achievement-order").setValue("");
-    expect(view.get("li h3").text()).toBe("Unknown");
+    expect(view.get("li h2").text()).toBe("Unknown");
   } finally {
     view.unmount();
   }
@@ -437,7 +460,7 @@ it("retries a failed account read without losing a successful hero publication",
   const view = mount(AchievementJournal, { props: { heroId: "selected" } });
   try {
     await flushPromises();
-    expect(view.get("li h3").text()).toBe("Dungeon explorer");
+    expect(view.get("li h2").text()).toBe("Dungeon explorer");
     const account = view.get('[data-scope="player"]');
     expect(account.text()).toContain("Unavailable");
     await account.trigger("click");
@@ -445,7 +468,7 @@ it("retries a failed account read without losing a successful hero publication",
     expect(view.find("li").exists()).toBe(false);
     await view.get(".leaderboard-load-state button").trigger("click");
     await flushPromises();
-    expect(view.get("li h3").text()).toBe("Master of three classes");
+    expect(view.get("li h2").text()).toBe("Master of three classes");
     expect(api.getPlayerAchievements).toHaveBeenCalledTimes(2);
     expect(api.getHeroAchievements).toHaveBeenCalledOnce();
   } finally {
