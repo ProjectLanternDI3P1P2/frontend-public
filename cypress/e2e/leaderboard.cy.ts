@@ -100,7 +100,10 @@ describe("leaderboard in a production build", () => {
       },
     ).as("mine");
     visit("/");
-    cy.get('header a[href="/account"]').click();
+    cy.get('header button[aria-label="Account menu for gateway-tester"]')
+      .click()
+      .should("have.attr", "aria-expanded", "true");
+    cy.get('nav[aria-label="Account shortcuts"] a[href="/account"]').click();
     cy.location("pathname").should("eq", "/account");
     cy.wait("@mine");
     cy.get("h1").should("have.text", "Gateway player");
