@@ -54,6 +54,32 @@ export interface GatewayRequest {
   token?: string | null;
 }
 
+/** ADR-FE-017: automatic retry of transient failures. */
+export interface GatewayRetryOptions {
+  /** Total attempts, the first one included. Default 3. */
+  maxAttempts?: number;
+  /** Delay before the second attempt; doubled for the next one. Default 250 ms. */
+  baseDelayMs?: number;
+  /** Upper bound of one attempt before it counts as a timeout. Default 10 s; 0 disables. */
+  timeoutMs?: number;
+  /** Injected for tests. */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  /** Injected for tests; returns a number in [0, 1). */
+  random?: () => number;
+  /** Called before each new attempt, e.g. to count retries in telemetry. */
+  onRetry?: (info: GatewayRetryInfo) => void;
+}
+
+export interface GatewayRetryInfo {
+  path: string;
+  method: HttpMethod;
+  /** Number of the attempt that just failed, starting at 1. */
+  attempt: number;
+  status: number;
+  code: string;
+  delayMs: number;
+}
+
 export interface GatewayClientOptions {
   baseUrl: string;
   apiVersion: string;
@@ -65,6 +91,8 @@ export interface GatewayClientOptions {
   correlationIdFactory?: () => string;
   /** Refreshes or clears the client session when its token is rejected. */
   onUnauthorized?: (afterRefreshRetry: boolean) => boolean | Promise<boolean>;
+  /** ADR-FE-017. `false` turns the automatic retry and the attempt timeout off. */
+  retry?: GatewayRetryOptions | false;
 }
 
 export interface GatewayClient {
@@ -115,15 +143,94 @@ export function buildGatewayUrl(
   return isRelativeBase ? `${url.pathname}${url.search}` : url.toString();
 }
 
+const MAX_RETRY_DELAY_MS = 2_000;
+
+/** ADR-FE-017: a failure worth another attempt: unreachable, too slow or a server error. */
+export function isTransientFailure(error: GatewayError): boolean {
+  return error.status === 0 || error.status === 408 || error.status >= 500;
+}
+
+function sleepUnlessAborted(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    }
+    signal?.addEventListener("abort", done, { once: true });
+  });
+}
+
+/** One signal that fires when the caller cancels or when the attempt is too slow. */
+function withAttemptTimeout(
+  caller: AbortSignal | undefined,
+  timeoutMs: number,
+): { signal: AbortSignal | undefined; timedOut: () => boolean } {
+  if (timeoutMs <= 0 || typeof AbortSignal.timeout !== "function") {
+    return { signal: caller, timedOut: () => false };
+  }
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal =
+    caller && typeof AbortSignal.any === "function"
+      ? AbortSignal.any([caller, timeout])
+      : (caller ?? timeout);
+  return { signal, timedOut: () => timeout.aborted && !caller?.aborted };
+}
+
+function resolveRetrySettings(settings: GatewayRetryOptions | undefined) {
+  return {
+    maxAttempts: settings?.maxAttempts ?? 3,
+    baseDelayMs: settings?.baseDelayMs ?? 250,
+    timeoutMs: settings ? (settings.timeoutMs ?? 10_000) : 0,
+    sleep: settings?.sleep ?? sleepUnlessAborted,
+    random: settings?.random ?? Math.random,
+  };
+}
+
 export function createGatewayClient(
   options: GatewayClientOptions,
 ): GatewayClient {
   const doFetch = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   const newCorrelationId = options.correlationIdFactory ?? defaultCorrelationId;
 
-  async function request<TResponse>(
+  const retry = options.retry === false ? undefined : (options.retry ?? {});
+  const { maxAttempts, baseDelayMs, timeoutMs, sleep, random } =
+    resolveRetrySettings(retry);
+
+  /** The failure of an attempt that got no response at all. */
+  function unreachable(
+    cause: unknown,
+    timedOut: boolean,
+    correlationId: string,
+  ): GatewayError {
+    if (timedOut) {
+      return new GatewayError(
+        408,
+        {
+          code: "REQUEST_TIMEOUT",
+          message: "The API Gateway took too long to answer.",
+        },
+        correlationId,
+      );
+    }
+    // Network-level failure: the outcome of a write is genuinely unknown.
+    return new GatewayError(
+      0,
+      {
+        code: "NETWORK_UNAVAILABLE",
+        message: "The API Gateway is unreachable.",
+        details: String(cause),
+      },
+      correlationId,
+    );
+  }
+
+  /** Sends one attempt. Retries of transient failures wrap it in `request`. */
+  async function send<TResponse>(
     req: GatewayRequest,
-    afterRefreshRetry = false,
+    afterRefreshRetry: boolean,
   ): Promise<TResponse> {
     const method = req.method ?? "GET";
     const correlationId = newCorrelationId();
@@ -136,6 +243,7 @@ export function createGatewayClient(
     if (req.body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = `Bearer ${token}`;
 
+    const attemptTimeout = withAttemptTimeout(req.signal, timeoutMs);
     let response: Response;
     try {
       response = await doFetch(
@@ -148,22 +256,13 @@ export function createGatewayClient(
         {
           method,
           headers,
-          signal: req.signal,
+          signal: attemptTimeout.signal,
           ...(req.cache ? { cache: req.cache } : {}),
           body: req.body === undefined ? undefined : JSON.stringify(req.body),
         },
       );
     } catch (cause) {
-      // Network-level failure: the outcome of a write is genuinely unknown.
-      throw new GatewayError(
-        0,
-        {
-          code: "NETWORK_UNAVAILABLE",
-          message: "The API Gateway is unreachable.",
-          details: String(cause),
-        },
-        correlationId,
-      );
+      throw unreachable(cause, attemptTimeout.timedOut(), correlationId);
     }
 
     if (response.status === 204) return undefined as TResponse;
@@ -173,7 +272,13 @@ export function createGatewayClient(
       if (refreshed && !afterRefreshRetry) return request<TResponse>(req, true);
     }
 
-    const payload = await response.json().catch(() => null);
+    const payload = await response.json().catch((cause: unknown) => {
+      // A body cut by a timeout or a lost connection is a failed attempt, never an empty success.
+      if (response.ok && (cause as Error)?.name !== "SyntaxError") {
+        throw unreachable(cause, attemptTimeout.timedOut(), correlationId);
+      }
+      return null;
+    });
 
     if (!response.ok) {
       const body: GatewayErrorBody = isErrorBody(payload)
@@ -190,6 +295,50 @@ export function createGatewayClient(
     }
 
     return payload as TResponse;
+  }
+
+  /**
+   * ADR-FE-017: A GET is sent again after a transient failure
+   * (network, timeout, 5xx), at most `maxAttempts` times with a growing, jittered delay.
+   * A command is sent once: its outcome stays uncertain and the caller re-reads
+   * the authoritative state (ADR-FE-008). A caller cancellation is never retried.
+   */
+  async function request<TResponse>(
+    req: GatewayRequest,
+    afterRefreshRetry = false,
+  ): Promise<TResponse> {
+    const method = req.method ?? "GET";
+    const retriable = retry !== undefined && method === "GET";
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await send<TResponse>(req, afterRefreshRetry);
+      } catch (cause) {
+        if (
+          !retriable ||
+          !(cause instanceof GatewayError) ||
+          !isTransientFailure(cause) ||
+          attempt >= maxAttempts ||
+          req.signal?.aborted
+        ) {
+          throw cause;
+        }
+        const delayMs = Math.round(
+          Math.min(MAX_RETRY_DELAY_MS, baseDelayMs * 2 ** (attempt - 1)) *
+            (0.5 + random() * 0.5),
+        );
+        retry?.onRetry?.({
+          path: req.path,
+          method,
+          attempt,
+          status: cause.status,
+          code: cause.code,
+          delayMs,
+        });
+        await sleep(delayMs, req.signal);
+        if (req.signal?.aborted) throw cause;
+      }
+    }
   }
 
   return {

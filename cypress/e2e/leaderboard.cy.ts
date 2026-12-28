@@ -221,12 +221,13 @@ describe("leaderboard in a production build", () => {
   });
 
   it("uses the current origin when navigating from the prerendered home page", () => {
-    let failedSortedRequest = false;
+    // The client retries a read twice on its own before it shows the error (ADR-FE-017).
+    let failures = 0;
     cy.intercept({ method: "GET", pathname: publicRankingPath }, (request) => {
       expect(new URL(request.url).origin).to.equal(browserOrigin);
       expect(request.headers).not.to.have.property("authorization");
-      if (request.query.sort === "win-rate" && !failedSortedRequest) {
-        failedSortedRequest = true;
+      if (request.query.sort === "win-rate" && failures < 3) {
+        failures++;
         request.reply({ statusCode: 503 });
         return;
       }
