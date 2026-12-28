@@ -10,11 +10,10 @@ const playerId = computed(() =>
   isAuthenticated.value ? (user.value?.id ?? null) : null,
 );
 
-useSeoMeta({
-  title: "Hero leaderboard",
-  description:
-    "See the highest-ranked Project Lantern heroes and compare their scores and statistics.",
-});
+usePageSeo(
+  "Hero leaderboard and rankings",
+  "See the best heroes of Project Lantern: rankings by score, level and win rate, by class and by season, with the public profile of each player.",
+);
 </script>
 
 <template>

@@ -145,7 +145,7 @@ function reload(): void {
     <header>
       <div class="leaderboard__heading">
         <h1 ref="heading" class="leaderboard__title" tabindex="-1">
-          Leaderboard
+          Hero leaderboard
         </h1>
         <UiIconButton
           label="About leaderboard updates"
@@ -170,6 +170,11 @@ function reload(): void {
           </svg>
         </UiIconButton>
       </div>
+      <p class="leaderboard__intro">
+        The best heroes of Project Lantern, ranked by the score they earn in the
+        dungeon. Filter by class or period, change the order, and open a player's
+        profile to see their heroes and runs.
+      </p>
       <p v-show="infoOpen" :id="infoId" class="leaderboard__info">
         The leaderboard may take a little time to update after a game.
         <span v-if="scoreFormula" class="leaderboard__formula">
@@ -322,6 +327,11 @@ function reload(): void {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  &__intro {
+    max-inline-size: 65ch;
+    margin: var(--space-2) 0 0;
   }
 
   &__info {
