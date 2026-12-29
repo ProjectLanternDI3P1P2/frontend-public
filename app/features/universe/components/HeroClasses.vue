@@ -36,7 +36,7 @@ const CLASSES = [
 <template>
   <section class="hero-classes" aria-labelledby="hero-classes-title">
     <div class="layout-container hero-classes__intro">
-      <h2 id="hero-classes-title">Who goes down?</h2>
+      <h2 id="hero-classes-title">Choose your hero: warrior, shaman or mage</h2>
       <p>
         Pick a class, then a name, a skin tone and a haircut. You can keep up to
         ten heroes.

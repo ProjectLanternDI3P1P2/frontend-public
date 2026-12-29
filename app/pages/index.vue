@@ -9,13 +9,42 @@ import LanternRoom from "~/features/universe/components/LanternRoom.vue";
 import { ButtonSize, ButtonVariant } from "~/shared/ui/ui.types";
 
 definePageMeta({ fullBleed: true });
-useSeoMeta({
-  title: "A turn-based dungeon crawler in your browser",
-  description:
-    "Choose a warrior, a shaman or a mage, light forty rooms one by one and beat the boss of each floor. Project Lantern plays in your browser.",
-});
+const description =
+  "Play a turn-based dungeon crawler in your browser, alone or in online co-op for up to four players. Choose a hero, explore forty rooms and beat four bosses.";
+usePageSeo("Turn-based dungeon crawler in your browser", description);
 
-const { gameUrl } = useRuntimeConfig().public;
+const { gameUrl, siteUrl } = useRuntimeConfig().public;
+useHead({
+  script: [
+    jsonLdScript({
+      "@graph": [
+        {
+          "@type": "WebSite",
+          name: "Project Lantern",
+          url: `${siteUrl}/`,
+          inLanguage: "en",
+        },
+        {
+          "@type": "VideoGame",
+          name: "Project Lantern",
+          url: `${siteUrl}/`,
+          description,
+          image: `${siteUrl}/media/social-card.jpg`,
+          genre: ["Dungeon crawler", "Turn-based RPG"],
+          gamePlatform: "Web browser",
+          playMode: ["SinglePlayer", "CoOp"],
+          numberOfPlayers: {
+            "@type": "QuantitativeValue",
+            minValue: 1,
+            maxValue: 4,
+          },
+          publisher: { "@type": "Organization", name: "Redwood Games" },
+          inLanguage: "en",
+        },
+      ],
+    }),
+  ],
+});
 const enterGame = () => navigateTo(gameUrl, { external: true });
 </script>
 
@@ -24,11 +53,11 @@ const enterGame = () => navigateTo(gameUrl, { external: true });
     <section class="landing__entrance" aria-labelledby="landing-title">
       <LanternRoom class="landing__room" @enter="enterGame" />
       <div class="layout-container landing__pitch">
-        <h1 id="landing-title">Forty rooms in the dark. Bring a light.</h1>
+        <h1 id="landing-title">A turn-based dungeon crawler, forty rooms in the dark</h1>
         <p>
-          Project Lantern is a turn-based dungeon crawler that plays in your
-          browser. Choose a hero, uncover the dungeon room by room and beat the
-          boss that guards each floor.
+          Project Lantern is a dungeon RPG that plays in your browser, alone or
+          in online co-op. Choose a hero, uncover the dungeon room by room and
+          beat the boss that guards each floor.
         </p>
         <div class="landing__actions">
           <UiButton :to="gameUrl" external :size="ButtonSize.LG">
@@ -70,6 +99,22 @@ const enterGame = () => navigateTo(gameUrl, { external: true });
           <UiButton to="/leaderboard" :variant="ButtonVariant.SECONDARY">
             See the rankings
           </UiButton>
+        </div>
+        <div>
+          <h2>Or go down together in online co-op</h2>
+          <p>
+            Open a lobby, share its invite code and explore the dungeon with up
+            to four players. Everyone walks freely, and the party fights
+            together.
+          </p>
+        </div>
+        <div>
+          <h2>Before your first run</h2>
+          <p>
+            Read <NuxtLink to="/how-to-play">how to play</NuxtLink>, compare the
+            <NuxtLink to="/heroes">hero classes</NuxtLink> or check the
+            <NuxtLink to="/faq">FAQ</NuxtLink>.
+          </p>
         </div>
       </div>
     </section>
