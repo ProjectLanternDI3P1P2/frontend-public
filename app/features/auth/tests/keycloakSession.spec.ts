@@ -75,6 +75,20 @@ describe("initializeKeycloakSession", () => {
     expect(vi.mocked(keycloak.init).mock.calls[0]?.[0]).not.toHaveProperty("token");
   });
 
+  it("checks Keycloak directly when another frontend has signaled a session", async () => {
+    const keycloak = createClient();
+    await initializeKeycloakSession(keycloak, callback, vi.fn(), { preferTopLevel: true });
+
+    expect(keycloak.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        onLoad: "check-sso",
+        silentCheckSsoRedirectUri: undefined,
+        checkLoginIframe: false,
+        redirectUri: window.location.href,
+      }),
+    );
+  });
+
   it("publishes the authenticated user and clears the session on logout", async () => {
     const keycloak = createClient();
     keycloak.authenticated = true;
