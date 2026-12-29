@@ -1,0 +1,13 @@
+{
+  "name": "Project Lantern",
+  "short_name": "Lantern",
+  "description": "A turn-based dungeon crawler that plays in your browser, alone or with up to four players.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#18141d",
+  "theme_color": "#18141d",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

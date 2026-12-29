@@ -27,10 +27,15 @@ export default defineNuxtConfig({
     // to serve, indexable, readable before JavaScript runs, and it survives the
     // API Gateway being unavailable.
     "/": { prerender: true },
+    "/how-to-play": { prerender: true },
+    "/heroes": { prerender: true },
+    "/faq": { prerender: true },
     "/account": { prerender: true },
     "/account/statistics": { prerender: true },
     "/account/achievements": { prerender: true },
     "/auth": { prerender: true },
+    // The UI kit is for the team: keep it out of search engines.
+    "/demo/**": { headers: { "x-robots-tag": "noindex" } },
     "/demo": { prerender: true },
     "/demo/actions": { prerender: true },
     "/demo/display": { prerender: true },
@@ -104,7 +109,11 @@ export default defineNuxtConfig({
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { name: "theme-color", content: "#18141d" },
       ],
-      link: [{ rel: "icon", type: "image/png", href: "/favicon.png" }],
+      link: [
+        { rel: "icon", type: "image/png", href: "/favicon.png" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+        { rel: "manifest", href: "/site.webmanifest" },
+      ],
     },
   },
 
@@ -121,6 +130,8 @@ export default defineNuxtConfig({
       keycloakClientId: "lantern-public",
       // The game client: below the same origin in production.
       gameUrl: "/game/",
+      // Origin of canonical links, link previews and the sitemap. Prerendered pages embed it.
+      siteUrl: "https://groupe7.diiage.org",
       appName: "public-site",
       appVersion: "dev",
       commitSha: "local",

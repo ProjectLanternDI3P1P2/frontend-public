@@ -19,6 +19,37 @@ describe("public shell", () => {
     cy.request("/").its("body").should("contain", "Project Lantern");
   });
 
+  for (const path of ["/how-to-play", "/heroes", "/faq"]) {
+    it(`serves ${path} as accessible HTML with its own canonical link`, () => {
+      cy.request(path).then(({ body }) => {
+        const html = new DOMParser().parseFromString(body, "text/html");
+        expect(html.querySelectorAll("h1")).to.have.length(1);
+        expect(
+          html.querySelector("link[rel=canonical]")?.getAttribute("href"),
+        ).to.equal(`https://groupe7.diiage.org${path}`);
+      });
+      cy.visit(path);
+      cy.injectAxe();
+      cy.checkA11y();
+    });
+  }
+
+  it("answers an unknown address with a readable 404 page", () => {
+    cy.request({ url: "/nowhere", failOnStatusCode: false }).then(
+      ({ status, body }) => {
+        expect(status).to.equal(404);
+        expect(body).to.contain("This corridor leads nowhere");
+      },
+    );
+  });
+
+  it("lists the pages and the ranked profiles in the sitemap", () => {
+    cy.request("/sitemap.xml")
+      .its("body")
+      .should("contain", "<loc>https://groupe7.diiage.org/heroes</loc>")
+      .and("contain", "/profiles/");
+  });
+
   it("leads to the game", () => {
     cy.visit("/");
     cy.contains("main a", "Play now")
