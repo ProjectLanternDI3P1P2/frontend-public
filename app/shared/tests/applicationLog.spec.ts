@@ -41,6 +41,8 @@ it("redacts credential assignments and JWTs from log messages", () => {
 
 it("drops routes that might contain personal data", () => {
   expect(safeRoute("/players/12345")).toBe("/players");
+  expect(safeRoute("/profiles/:ref()")).toBe("/profiles");
+  expect(safeRoute("/account/statistics")).toBe("/account");
   expect(safeRoute("/unknown/alice")).toBeUndefined();
   expect(safeRoute("/rankings?token=abc")).toBe("/rankings");
 });

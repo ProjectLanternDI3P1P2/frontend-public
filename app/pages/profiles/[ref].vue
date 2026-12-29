@@ -19,7 +19,7 @@ const route = useRoute();
 const reference = String(route.params.ref);
 const query = computed(() => parseProfileQuery(route.query));
 const api = useLeaderboardApi();
-const url = useRequestURL();
+const { siteUrl } = useRuntimeConfig().public;
 const { data, status, refresh } = await useAsyncData(
   () => JSON.stringify(["public-profile", reference, query.value]),
   async (_app, { signal }) => {
@@ -63,24 +63,51 @@ const title = computed(() => {
 });
 const canonical = computed(() => {
   const ref = profile.value?.publicHandle;
-  return ref ? new URL(profilePath(ref), url.origin).href : undefined;
+  return ref ? siteUrl + profilePath(ref) : undefined;
+});
+const description = computed(() => {
+  const current = profile.value;
+  if (!current) return undefined;
+  const ng = current.newGamePlusLevel;
+  const tier = ng == null ? "" : ` (New Game+ ${ng})`;
+  return `${current.displayName}${tier}, ${current.heroes.length} heroes. View ranks, victories and run history.`;
 });
 useSeoMeta({
   title,
-  description: () => {
-    const current = profile.value;
-    if (!current) return undefined;
-    const ng = current.newGamePlusLevel;
-    const tier = ng == null ? "" : ` (New Game+ ${ng})`;
-    return `${current.displayName}${tier}, ${current.heroes.length} heroes. View ranks, victories and run history.`;
-  },
+  description,
   robots: () =>
     canonical.value && !profile.value?.isDemo ? "index,follow" : "noindex",
   ogTitle: title,
+  ogDescription: description,
   ogType: "profile",
   ogUrl: canonical,
 });
-useHead({ link: () => canonical.value ? [{ rel: "canonical", href: canonical.value }] : [] });
+useHead({
+  link: () =>
+    canonical.value ? [{ rel: "canonical", href: canonical.value }] : [],
+  script: () =>
+    canonical.value && profile.value
+      ? [
+          jsonLdScript({
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Leaderboard",
+                item: `${siteUrl}/leaderboard`,
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: profile.value.displayName,
+                item: canonical.value,
+              },
+            ],
+          }),
+        ]
+      : [],
+});
 
 function change(filters: ProfileQuery) {
   return navigateTo({ query: profileQueryParams(filters) }, { replace: true });

@@ -48,6 +48,11 @@ The `me` alias renders an uncached shell. Only a signed-in browser resolves it.
 
 `/rankings` redirects to `/leaderboard`.
 
+`/how-to-play`, `/heroes` and `/faq` are prerendered guides. `/sitemap.xml` is a
+server route: it reads the ranked players from the Gateway, caches them for one
+hour and lists only the static pages when the Gateway is down. Any unknown
+address renders `[...slug].vue` on the server with a 404 status.
+
 `/account`, `/account/statistics` and `/account/achievements` are prerendered as
 page shells. The browser requests private data only after Keycloak establishes
 a session. Hero statistics and hero achievements require a selected hero.

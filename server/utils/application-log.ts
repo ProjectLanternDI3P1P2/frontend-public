@@ -2,7 +2,8 @@ type Level = "debug" | "information" | "warning" | "error" | "fatal";
 type Origin = "server" | "browser";
 
 const allowedRouteRoots = new Set([
-  "", "auth", "demo", "dungeon", "home", "leaderboard", "players", "rankings",
+  "", "account", "auth", "demo", "dungeon", "faq", "heroes", "home", "how-to-play",
+  "leaderboard", "players", "profiles", "rankings",
 ]);
 
 function safeText(value: string): string {
@@ -18,9 +19,10 @@ function safeText(value: string): string {
 export function safeRoute(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const route = value.split(/[?#]/, 1)[0];
-  if (!route || route.length > 120 || !/^\/[a-zA-Z0-9_/*:.-]*$/.test(route)) {
+  if (!route || route.length > 120 || !/^\/[a-zA-Z0-9_/*:.()-]*$/.test(route)) {
     return undefined;
   }
+  // Nuxt names a dynamic route `/profiles/:ref()`, hence the parentheses above.
   const root = route.split("/")[1] ?? "";
   if (!allowedRouteRoots.has(root)) return undefined;
   // The first segment is a known route; later segments may be user supplied.

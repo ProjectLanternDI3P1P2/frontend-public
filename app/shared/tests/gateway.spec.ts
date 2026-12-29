@@ -9,6 +9,7 @@ import {
   buildGatewayUrl,
   createGatewayClient,
   GatewayError,
+  type GatewayRetryOptions,
 } from "../utils/gateway";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -215,5 +216,96 @@ describe("GatewayError.isOutcomeUncertain", () => {
   ])("status %i -> %s", (status, expected) => {
     const error = new GatewayError(status, { code: "X", message: "x" });
     expect(error.isOutcomeUncertain).toBe(expected);
+  });
+});
+
+describe("transient failures — ADR-FE-017", () => {
+  const noWait = { sleep: () => Promise.resolve() };
+  const clientWith = (
+    fetchImpl: ReturnType<typeof vi.fn>,
+    retry: GatewayRetryOptions = noWait,
+  ) =>
+    createGatewayClient({
+      baseUrl: "http://gw.test",
+      apiVersion: "v1",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      retry,
+    });
+
+  it("hides a short failure of a read and reports the retry", async () => {
+    const onRetry = vi.fn();
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, 503))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    await expect(
+      clientWith(fetchImpl, { ...noWait, onRetry }).get("x"),
+    ).resolves.toEqual({ ok: true });
+    expect(onRetry).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ attempt: 1, status: 503 }),
+    );
+  });
+
+  it("gives up on a silent Gateway instead of waiting forever", async () => {
+    const fetchImpl = vi.fn().mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new DOMException("timeout", "TimeoutError")),
+          );
+        }),
+    );
+
+    await expect(
+      clientWith(fetchImpl, { ...noWait, timeoutMs: 5 }).get("x"),
+    ).rejects.toMatchObject({ status: 408, code: "REQUEST_TIMEOUT" });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("never reports a body cut by a timeout as an empty success", async () => {
+    const fetchImpl = vi.fn().mockImplementation((_url: string, init: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("timeout", "TimeoutError")),
+            );
+          }),
+      }),
+    );
+
+    await expect(
+      clientWith(fetchImpl, { ...noWait, timeoutMs: 5 }).get("x"),
+    ).rejects.toMatchObject({ status: 408, code: "REQUEST_TIMEOUT" });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("passes the caller's cancellation on and does not retry it", async () => {
+    const controller = new AbortController();
+    const fetchImpl = vi.fn().mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        }),
+    );
+
+    const read = clientWith(fetchImpl).get("x", { signal: controller.signal });
+    controller.abort();
+    await expect(read).rejects.toBeInstanceOf(GatewayError);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a command only once", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({}, 503));
+
+    await expect(
+      clientWith(fetchImpl).request({ method: "DELETE", path: "x" }),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

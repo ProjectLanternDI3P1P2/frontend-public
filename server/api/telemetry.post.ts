@@ -5,6 +5,8 @@ const MAX_EVENTS = 20;
 const VITAL_NAMES = new Set(["LCP", "INP", "CLS"]);
 const ERROR_NAMES = new Set(["window.error", "unhandledrejection", "vue.errorHandler"]);
 const RATINGS = new Set(["good", "needs-improvement", "poor"]);
+const RETRY_CAUSES = new Set(["network", "timeout", "server"]);
+const MAX_RETRY_DELAY_MS = 10_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -70,6 +72,20 @@ export default defineEventHandler(async (event) => {
         message: "Web Vital measured",
         properties: {
           eventType: "web-vital", name: value.name, value: value.value,
+          rating: value.rating, route, version,
+        },
+      };
+    }
+    // ADR-FE-017: one line per automatic retry; `value` is the delay before the new attempt.
+    if (value.type === "custom-timing" && value.name === "gateway.retry" &&
+        typeof value.value === "number" && Number.isFinite(value.value) &&
+        value.value >= 0 && value.value <= MAX_RETRY_DELAY_MS &&
+        typeof value.rating === "string" && RETRY_CAUSES.has(value.rating)) {
+      return {
+        level: "information" as const,
+        message: "Custom timing measured",
+        properties: {
+          eventType: "custom-timing", name: value.name, value: value.value,
           rating: value.rating, route, version,
         },
       };

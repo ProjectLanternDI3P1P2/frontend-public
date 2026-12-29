@@ -178,7 +178,7 @@ it("keeps English achievement copy for the authenticated hero", async () => {
   expect(fetchImpl).toHaveBeenCalledWith(
     "/api/leaderboard/v1/players/me/heroes/hero%2Fone/achievements",
     expect.objectContaining({
-      signal,
+      signal: expect.any(AbortSignal),
       cache: "no-store",
       headers: expect.objectContaining({ Authorization: "Bearer session" }),
     }),
@@ -223,7 +223,7 @@ it("requests one explorer category for the signed-in hero with credentials and n
   expect(fetchImpl).toHaveBeenCalledWith(
     "/api/leaderboard/v1/players/me/heroes/hero%2Fone/statistics/explorer?category=17&locale=en",
     expect.objectContaining({
-      signal,
+      signal: expect.any(AbortSignal),
       cache: "no-store",
       headers: expect.objectContaining({ Authorization: "Bearer session" }),
     }),
@@ -288,7 +288,7 @@ it("reads account achievements without a hero or owner ID and retains only displ
   expect(fetchImpl).toHaveBeenCalledWith(
     "/api/leaderboard/v1/players/me/achievements",
     expect.objectContaining({
-      signal,
+      signal: expect.any(AbortSignal),
       cache: "no-store",
       headers: expect.objectContaining({ Authorization: "Bearer session" }),
     }),

@@ -25,6 +25,7 @@ function destination(base: string, path: string) {
 }
 
 const leaderboardPath = "/leaderboard";
+const leaderboardLabel = "Leaderboard";
 const leaderboardTo = computed(() =>
   props.inGame ? destination(props.publicBase, leaderboardPath) : leaderboardPath,
 );
@@ -54,7 +55,7 @@ const leaderboardActive = computed(
           :to="leaderboardTo"
           :external="inGame"
         >
-          Leaderboard
+          {{ leaderboardLabel }}
         </NuxtLink>
       </nav>
 

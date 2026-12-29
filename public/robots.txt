@@ -1,9 +1,9 @@
 # Crawlers only read this file at the root of the origin, so it also covers the
 # game (/game/, listed in the sitemap) and the Keycloak realm (/auth/).
+# /demo stays crawlable: its noindex header is only seen by crawlers that can read it.
 User-agent: *
 Allow: /
 Disallow: /auth/
 Disallow: /api/
-Disallow: /demo
 
 Sitemap: https://groupe7.diiage.org/sitemap.xml

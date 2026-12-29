@@ -25,13 +25,13 @@ const STAGES = [
     title: "Open every chest",
     text: "Chests hold gear from common to mythic. Equip it from the inventory and your hero keeps it for the next run.",
     image: chestUrl,
-    alt: "The loot of an opened chest.",
+    alt: "The equipment found in an opened dungeon chest.",
   },
   {
     title: "Beat the boss, go deeper",
     text: "Each of the four floors ends with a boss in front of a gate. Win and the gate rises. Lose and the run is over.",
     image: bossUrl,
-    alt: "A fight against a boss, far bigger than the hero.",
+    alt: "A turn-based boss fight: the boss is far bigger than the hero.",
   },
 ];
 </script>
@@ -39,7 +39,7 @@ const STAGES = [
 <template>
   <section id="how-to-play" class="how-to-play" aria-labelledby="how-title">
     <div class="layout-container">
-      <h2 id="how-title" class="how-to-play__title">Four floors down</h2>
+      <h2 id="how-title" class="how-to-play__title">Explore, fight, loot: four floors down</h2>
       <ol class="how-to-play__stages">
         <li
           v-for="stage in STAGES"
