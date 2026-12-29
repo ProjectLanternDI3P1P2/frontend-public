@@ -55,9 +55,9 @@ const enterGame = () => navigateTo(gameUrl, { external: true });
       <div class="layout-container landing__pitch">
         <h1 id="landing-title">A turn-based dungeon crawler, forty rooms in the dark</h1>
         <p>
-          Project Lantern is a dungeon RPG that plays in your browser, alone or
-          in online co-op. Choose a hero, uncover the dungeon room by room and
-          beat the boss that guards each floor.
+          Project Lantern is a dungeon RPG that plays in your browser. Choose a
+          hero and gear up at Camp, then explore the dungeon solo or in online
+          co-op and beat the boss that guards each floor.
         </p>
         <div class="landing__actions">
           <UiButton :to="gameUrl" external :size="ButtonSize.LG">
@@ -86,8 +86,12 @@ const enterGame = () => navigateTo(gameUrl, { external: true });
             0KX4-M2T9-QZ7PA
           </p>
           <p>
-            Every dungeon has a code. Share yours and whoever types it walks
-            into the same rooms, the same corridors and the same chests.
+            Share a dungeon code and choose <strong>Replay a dungeon</strong>
+            at Camp to explore the same rooms, corridors and chests.
+          </p>
+          <p>
+            To play in a friend's party, choose <strong>Join a lobby</strong>
+            at Camp and enter their invite code.
           </p>
         </div>
         <div>
@@ -121,9 +125,9 @@ const enterGame = () => navigateTo(gameUrl, { external: true });
 
     <section class="landing__gate" aria-labelledby="landing-gate-title">
       <span class="landing__arch" aria-hidden="true" />
-      <h2 id="landing-gate-title">The gate is open</h2>
+      <h2 id="landing-gate-title">Your adventure starts at Camp</h2>
       <UiButton :to="gameUrl" external :size="ButtonSize.LG">
-        Enter the dungeon
+        Play
       </UiButton>
     </section>
   </div>

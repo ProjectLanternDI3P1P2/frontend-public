@@ -24,32 +24,16 @@ function destination(base: string, path: string) {
   return `${base.replace(/\/$/, "")}${path}`;
 }
 
-const links = computed(() => {
-  const publicLink = (label: string, path: string) => ({
-    label,
-    to: props.inGame ? destination(props.publicBase, path) : path,
-    external: props.inGame,
-    path,
-  });
-  const gameLink = (label: string, path: string) => ({
-    label,
-    to: props.inGame ? path : destination(props.gameBase, path),
-    external: !props.inGame,
-    path,
-  });
-
-  const items = [
-    publicLink("How to play", "/how-to-play"),
-    publicLink("Leaderboard", "/leaderboard"),
-  ];
-  if (props.signedIn) {
-    items.push(
-      gameLink("Heroes", "/players/me/heroes"),
-      gameLink("Lobby", "/players/play"),
-    );
-  }
-  return items;
-});
+const leaderboardPath = "/leaderboard";
+const leaderboardLabel = "Leaderboard";
+const leaderboardTo = computed(() =>
+  props.inGame ? destination(props.publicBase, leaderboardPath) : leaderboardPath,
+);
+const leaderboardActive = computed(
+  () =>
+    !props.inGame &&
+    (route.path === leaderboardPath || route.path.startsWith(leaderboardPath + "/")),
+);
 </script>
 
 <template>
@@ -66,18 +50,12 @@ const links = computed(() => {
 
       <nav class="top-navigation__links" aria-label="Main navigation">
         <NuxtLink
-          v-for="item in links"
-          :key="item.label"
           class="navigation-link"
-          :class="{
-            'navigation-link--current':
-              !item.external &&
-              (route.path === item.path || route.path.startsWith(item.path + '/')),
-          }"
-          :to="item.to"
-          :external="item.external"
+          :class="{ 'navigation-link--current': leaderboardActive }"
+          :to="leaderboardTo"
+          :external="inGame"
         >
-          {{ item.label }}
+          {{ leaderboardLabel }}
         </NuxtLink>
       </nav>
 

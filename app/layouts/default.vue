@@ -26,11 +26,7 @@ async function changeSession() {
 </script>
 
 <template>
-  <UiSiteShell
-    :full-bleed="Boolean(route.meta.fullBleed)"
-    :version="config.public.appVersion"
-    :commit="config.public.commitSha"
-  >
+  <UiSiteShell :full-bleed="Boolean(route.meta.fullBleed)">
     <template #navigation>
       <UiTopNavigation
         :torch-image="torchImage"
@@ -42,7 +38,9 @@ async function changeSession() {
         @session="changeSession"
       >
         <template v-if="authError || (ready && !canSignIn)" #status>
-          <output v-if="authError" aria-label="Session error">{{ authError }}</output>
+          <output v-if="authError" aria-label="Session error">{{
+            authError
+          }}</output>
           <output v-else aria-label="Sign-in availability"
             >Sign-in is unavailable.</output
           >
