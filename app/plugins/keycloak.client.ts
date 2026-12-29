@@ -2,8 +2,9 @@ import type Keycloak from "keycloak-js";
 import type { KeycloakConfig } from "keycloak-js";
 import { initializeKeycloakSession } from "~/features/auth/keycloakSession";
 import {
-  hasLoginCallback,
+  checkSessionInTopWindow,
   publishLoginNotice,
+  readLoginCallback,
   readLoginNotice,
   watchLoginNotice,
 } from "~/features/auth/loginNotice";
@@ -34,7 +35,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     try {
       if (!window.isSecureContext) return;
 
-      const completingLogin = hasLoginCallback();
+      const loginCallback = readLoginCallback();
       const [{ default: KeycloakClient }, config] = await Promise.all([
         import("keycloak-js"),
         $fetch<KeycloakConfig>("/api/auth/config", {
@@ -71,7 +72,11 @@ export default defineNuxtPlugin((nuxtApp) => {
             account = currentUser;
             if (keycloak.value === client) setUser(currentUser);
           },
-          { silentOnly, redirectUri },
+          {
+            silentOnly,
+            redirectUri,
+            preferTopLevel: Boolean(initialNotice) && !loginCallback,
+          },
         );
 
         if (!silentOnly || client.authenticated) {
@@ -81,11 +86,16 @@ export default defineNuxtPlugin((nuxtApp) => {
       }
 
       await connect(false);
-      if (completingLogin && user.value) publishLoginNotice();
+      if (loginCallback === "code" && user.value) publishLoginNotice();
       nuxtApp.vueApp.onUnmount(
-        watchLoginNotice(initialNotice, async () => {
-          if (!user.value) await connect(true);
-        }),
+        watchLoginNotice(
+          initialNotice,
+          () => connect(true),
+          () => user.value !== null,
+          async () => {
+            if (keycloak.value) await checkSessionInTopWindow(keycloak.value);
+          },
+        ),
       );
     } catch {
       // The public pages still work when the identity provider is unavailable.

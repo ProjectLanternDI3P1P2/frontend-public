@@ -1,5 +1,6 @@
 import type Keycloak from "keycloak-js";
 import type { KeycloakInitOptions } from "keycloak-js";
+import { sessionCheckUrl } from "./loginNotice";
 import type { AuthUser } from "./types";
 
 type KeycloakTokens = Pick<
@@ -48,7 +49,11 @@ export async function initializeKeycloakSession(
   keycloak: Keycloak,
   silentCheckSsoRedirectUri: string,
   onUserChange: (user: AuthUser | null) => void,
-  { silentOnly = false, redirectUri }: { silentOnly?: boolean; redirectUri?: string } = {},
+  {
+    silentOnly = false,
+    redirectUri,
+    preferTopLevel = false,
+  }: { silentOnly?: boolean; redirectUri?: string; preferTopLevel?: boolean } = {},
 ): Promise<void> {
   const clearSession = () => {
     writeTokens({});
@@ -74,17 +79,19 @@ export async function initializeKeycloakSession(
     void keycloak.updateToken(30).catch(() => keycloak.clearToken());
   };
 
+  const tokens = silentOnly ? undefined : readTokens();
+  const checkOnEntry = preferTopLevel && !silentOnly && !tokens;
   try {
     await keycloak.init({
       onLoad: "check-sso",
-      silentCheckSsoRedirectUri,
+      silentCheckSsoRedirectUri: checkOnEntry ? undefined : silentCheckSsoRedirectUri,
       silentCheckSsoFallback: !silentOnly,
-      redirectUri,
+      redirectUri: checkOnEntry ? sessionCheckUrl() : redirectUri,
       pkceMethod: "S256",
-      checkLoginIframe: true,
+      checkLoginIframe: !checkOnEntry,
       checkLoginIframeInterval: 1,
       logoutMethod: "POST",
-      ...(silentOnly ? {} : readTokens()),
+      ...tokens,
     });
     syncSession();
   } catch {
