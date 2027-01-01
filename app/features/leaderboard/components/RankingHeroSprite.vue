@@ -6,6 +6,7 @@ import {
   heroCombatPieces,
   heroCombatPage,
   heroSheetPath,
+  shieldShift,
   type HeroClassCode,
 } from "../hero-look/heroLook";
 import atlas from "../hero-look/portrait-atlas.json";
@@ -39,7 +40,8 @@ const layers = computed(() => {
     return [
       {
         slot,
-        position: `${(column * 100) / (atlas.columns - 1)}% ${((row + offset) * 100) / (atlas.rows - 1)}%`,
+        shift: slot === "shield" ? shieldShift(page, "south", piece) : 0,
+        position: `${(column * 100) / (atlas.columns - 1)}% ${((row + (page === "pBOW2" && slot === "shield" ? 0 : offset)) * 100) / (atlas.rows - 1)}%`,
       },
     ];
   });
@@ -49,11 +51,12 @@ const layers = computed(() => {
 <template>
   <span class="ranking-hero-sprite" aria-hidden="true">
     <span
-      v-for="{ slot, position } in layers"
+      v-for="{ slot, position, shift } in layers"
       :key="slot"
       class="ranking-hero-sprite__layer"
       :data-slot="slot"
       :style="{
+        translate: shift ? `${(shift * 100) / 48}% 0` : undefined,
         backgroundImage: `url(${atlasUrl})`,
         backgroundPosition: position,
         backgroundSize: `${atlas.columns * 100}% ${atlas.rows * 100}%`,
@@ -63,7 +66,7 @@ const layers = computed(() => {
       v-for="(tone, index) in jewels"
       :key="index"
       class="ranking-hero-sprite__glint"
-      :style="{ '--glint': `var(--color-rarity-${tone})`, '--index': index }"
+      :style="{ '--glint': tone, '--index': index }"
     />
   </span>
 </template>
