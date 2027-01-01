@@ -23,7 +23,7 @@ const STAGES = [
   },
   {
     title: "Open every chest",
-    text: "Chests hold gear from common to mythic. Equip it from the inventory and your hero keeps it for the next run.",
+    text: "Chests hold gear from common to legendary. Equip it from the inventory and your hero keeps it for the next run.",
     image: chestUrl,
     alt: "The equipment found in an opened dungeon chest.",
   },
@@ -39,13 +39,11 @@ const STAGES = [
 <template>
   <section id="how-to-play" class="how-to-play" aria-labelledby="how-title">
     <div class="layout-container">
-      <h2 id="how-title" class="how-to-play__title">Explore, fight, loot: four floors down</h2>
+      <h2 id="how-title" class="how-to-play__title">
+        Explore, fight, loot: four floors down
+      </h2>
       <ol class="how-to-play__stages">
-        <li
-          v-for="stage in STAGES"
-          :key="stage.title"
-          class="how-to-play__stage"
-        >
+        <li v-for="stage in STAGES" :key="stage.title" class="how-to-play__stage">
           <img
             :src="stage.image"
             :alt="stage.alt"

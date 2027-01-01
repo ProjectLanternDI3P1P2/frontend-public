@@ -16,9 +16,8 @@ const { gameUrl } = useRuntimeConfig().public;
     <header class="layout-container heroes__section">
       <h1>Hero classes</h1>
       <p>
-        Every run of Project Lantern starts with a hero. The class sets the
-        health you start with and the first ability you bring into turn-based
-        combat.
+        Every run of Project Lantern starts with a hero. The class sets the health you
+        start with and the first ability you bring into turn-based combat.
       </p>
     </header>
 
@@ -27,28 +26,31 @@ const { gameUrl } = useRuntimeConfig().public;
     <section class="layout-container heroes__section">
       <h2>Which class should you choose?</h2>
       <p>
-        The <strong>warrior</strong> has the most health, which forgives
-        mistakes: a good first hero, and the one who takes the hits in a party.
+        The <strong>warrior</strong> has the most health, which forgives mistakes: a
+        good first hero, and the one who takes the hits in a party.
       </p>
       <p>
-        The <strong>shaman</strong> sits in the middle, tougher than the mage,
-        and supports the party with totems.
+        The <strong>shaman</strong> sits in the middle, tougher than the mage, and
+        supports the party with totems.
       </p>
       <p>
-        The <strong>mage</strong> has the strongest first ability and the least
-        health: hit hard and end fights quickly.
+        The <strong>mage</strong> has the strongest first ability and the least health:
+        hit hard and end fights quickly.
       </p>
 
       <h2>Equipment and progress</h2>
       <p>
-        Heroes gain experience and levels in the dungeon. The equipment found in
-        chests goes from common to mythic, and your hero keeps it for the next
-        run.
+        Each level after the first grants two attribute points. Reassign them at camp to
+        try a new build. Strength powers axes, agility powers bows and intelligence
+        powers wands and spells. Endurance raises your health and helps you block.
       </p>
       <p>
-        See <NuxtLink to="/how-to-play">how to play</NuxtLink>, or find the
-        strongest heroes on the
-        <NuxtLink to="/leaderboard">leaderboard</NuxtLink>.
+        Equipment ranges from common to legendary. Try a shortbow with a shield or use
+        both hands for a longbow. Your hero keeps the gear for the next run.
+      </p>
+      <p>
+        See <NuxtLink to="/how-to-play">how to play</NuxtLink>, or find the strongest
+        heroes on the <NuxtLink to="/leaderboard">leaderboard</NuxtLink>.
       </p>
       <UiButton :to="gameUrl" external :size="ButtonSize.LG">
         Create your hero
