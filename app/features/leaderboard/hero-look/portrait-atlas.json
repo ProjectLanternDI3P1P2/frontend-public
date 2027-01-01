@@ -1,398 +1,1014 @@
 {
   "columns": 8,
-  "rows": 26,
+  "rows": 64,
   "poseOffsets": {
     "guard": 0,
-    "podium": 13
+    "podium": 32
   },
   "pieces": {
-    "body/char_a_pONE2_0bas_humn_v01.webp": [
+    "body/char_a_pBOW2_0bas_humn_v01.webp": [
       0,
       0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v02.webp": [
+      1,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v03.webp": [
+      2,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v04.webp": [
+      3,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v05.webp": [
+      4,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v06.webp": [
+      5,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v07.webp": [
+      6,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v08.webp": [
+      7,
+      0
+    ],
+    "body/char_a_pBOW2_0bas_humn_v09.webp": [
+      0,
+      1
+    ],
+    "body/char_a_pBOW2_0bas_humn_v10.webp": [
+      1,
+      1
+    ],
+    "body/char_a_pONE2_0bas_humn_v01.webp": [
+      2,
+      1
     ],
     "body/char_a_pONE2_0bas_humn_v02.webp": [
-      1,
-      0
+      3,
+      1
     ],
     "body/char_a_pONE2_0bas_humn_v03.webp": [
-      2,
-      0
+      4,
+      1
     ],
     "body/char_a_pONE2_0bas_humn_v04.webp": [
-      3,
-      0
+      5,
+      1
     ],
     "body/char_a_pONE2_0bas_humn_v05.webp": [
-      4,
-      0
+      6,
+      1
     ],
     "body/char_a_pONE2_0bas_humn_v06.webp": [
-      5,
-      0
+      7,
+      1
     ],
     "body/char_a_pONE2_0bas_humn_v07.webp": [
-      6,
-      0
+      0,
+      2
     ],
     "body/char_a_pONE2_0bas_humn_v08.webp": [
-      7,
-      0
+      1,
+      2
     ],
     "body/char_a_pONE2_0bas_humn_v09.webp": [
-      0,
-      1
+      2,
+      2
     ],
     "body/char_a_pONE2_0bas_humn_v10.webp": [
+      3,
+      2
+    ],
+    "body/char_a_pPOL2_0bas_humn_v01.webp": [
+      4,
+      2
+    ],
+    "body/char_a_pPOL2_0bas_humn_v02.webp": [
+      5,
+      2
+    ],
+    "body/char_a_pPOL2_0bas_humn_v03.webp": [
+      6,
+      2
+    ],
+    "body/char_a_pPOL2_0bas_humn_v04.webp": [
+      7,
+      2
+    ],
+    "body/char_a_pPOL2_0bas_humn_v05.webp": [
+      0,
+      3
+    ],
+    "body/char_a_pPOL2_0bas_humn_v06.webp": [
       1,
-      1
+      3
+    ],
+    "body/char_a_pPOL2_0bas_humn_v07.webp": [
+      2,
+      3
+    ],
+    "body/char_a_pPOL2_0bas_humn_v08.webp": [
+      3,
+      3
+    ],
+    "body/char_a_pPOL2_0bas_humn_v09.webp": [
+      4,
+      3
+    ],
+    "body/char_a_pPOL2_0bas_humn_v10.webp": [
+      5,
+      3
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v01.webp": [
+      6,
+      3
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v02.webp": [
+      7,
+      3
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v03.webp": [
+      0,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v04.webp": [
+      1,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v05.webp": [
+      2,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v06.webp": [
+      3,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v07.webp": [
+      4,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v08.webp": [
+      5,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v09.webp": [
+      6,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v10.webp": [
+      7,
+      4
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v11.webp": [
+      0,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v12.webp": [
+      1,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_bob1_v13.webp": [
+      2,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v01.webp": [
+      3,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v02.webp": [
+      4,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v03.webp": [
+      5,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v04.webp": [
+      6,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v05.webp": [
+      7,
+      5
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v06.webp": [
+      0,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v07.webp": [
+      1,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v08.webp": [
+      2,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v09.webp": [
+      3,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v10.webp": [
+      4,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v11.webp": [
+      5,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v12.webp": [
+      6,
+      6
+    ],
+    "hair/char_a_pBOW2_4har_dap1_v13.webp": [
+      7,
+      6
     ],
     "hair/char_a_pONE2_4har_bob1_v01.webp": [
-      2,
-      1
+      0,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v02.webp": [
-      3,
-      1
+      1,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v03.webp": [
-      4,
-      1
+      2,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v04.webp": [
-      5,
-      1
+      3,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v05.webp": [
-      6,
-      1
+      4,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v06.webp": [
-      7,
-      1
+      5,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v07.webp": [
-      0,
-      2
+      6,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v08.webp": [
-      1,
-      2
+      7,
+      7
     ],
     "hair/char_a_pONE2_4har_bob1_v09.webp": [
-      2,
-      2
+      0,
+      8
     ],
     "hair/char_a_pONE2_4har_bob1_v10.webp": [
-      3,
-      2
+      1,
+      8
     ],
     "hair/char_a_pONE2_4har_bob1_v11.webp": [
-      4,
-      2
+      2,
+      8
     ],
     "hair/char_a_pONE2_4har_bob1_v12.webp": [
-      5,
-      2
+      3,
+      8
     ],
     "hair/char_a_pONE2_4har_bob1_v13.webp": [
-      6,
-      2
+      4,
+      8
     ],
     "hair/char_a_pONE2_4har_dap1_v01.webp": [
-      7,
-      2
+      5,
+      8
     ],
     "hair/char_a_pONE2_4har_dap1_v02.webp": [
-      0,
-      3
+      6,
+      8
     ],
     "hair/char_a_pONE2_4har_dap1_v03.webp": [
-      1,
-      3
+      7,
+      8
     ],
     "hair/char_a_pONE2_4har_dap1_v04.webp": [
-      2,
-      3
+      0,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v05.webp": [
-      3,
-      3
+      1,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v06.webp": [
-      4,
-      3
+      2,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v07.webp": [
-      5,
-      3
+      3,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v08.webp": [
-      6,
-      3
+      4,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v09.webp": [
-      7,
-      3
+      5,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v10.webp": [
-      0,
-      4
+      6,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v11.webp": [
-      1,
-      4
+      7,
+      9
     ],
     "hair/char_a_pONE2_4har_dap1_v12.webp": [
-      2,
-      4
+      0,
+      10
     ],
     "hair/char_a_pONE2_4har_dap1_v13.webp": [
+      1,
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v01.webp": [
+      2,
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v02.webp": [
       3,
-      4
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v03.webp": [
+      4,
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v04.webp": [
+      5,
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v05.webp": [
+      6,
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v06.webp": [
+      7,
+      10
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v07.webp": [
+      0,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v08.webp": [
+      1,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v09.webp": [
+      2,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v10.webp": [
+      3,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v11.webp": [
+      4,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v12.webp": [
+      5,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_bob1_v13.webp": [
+      6,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v01.webp": [
+      7,
+      11
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v02.webp": [
+      0,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v03.webp": [
+      1,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v04.webp": [
+      2,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v05.webp": [
+      3,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v06.webp": [
+      4,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v07.webp": [
+      5,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v08.webp": [
+      6,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v09.webp": [
+      7,
+      12
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v10.webp": [
+      0,
+      13
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v11.webp": [
+      1,
+      13
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v12.webp": [
+      2,
+      13
+    ],
+    "hair/char_a_pPOL2_4har_dap1_v13.webp": [
+      3,
+      13
+    ],
+    "hat/char_a_pBOW2_5hat_pfht_v01.webp": [
+      4,
+      13
+    ],
+    "hat/char_a_pBOW2_5hat_pfht_v02.webp": [
+      5,
+      13
+    ],
+    "hat/char_a_pBOW2_5hat_pfht_v03.webp": [
+      6,
+      13
+    ],
+    "hat/char_a_pBOW2_5hat_pfht_v04.webp": [
+      7,
+      13
+    ],
+    "hat/char_a_pBOW2_5hat_pfht_v05.webp": [
+      0,
+      14
+    ],
+    "hat/char_a_pBOW2_5hat_pnty_v01.webp": [
+      1,
+      14
+    ],
+    "hat/char_a_pBOW2_5hat_pnty_v02.webp": [
+      2,
+      14
+    ],
+    "hat/char_a_pBOW2_5hat_pnty_v03.webp": [
+      3,
+      14
+    ],
+    "hat/char_a_pBOW2_5hat_pnty_v04.webp": [
+      4,
+      14
+    ],
+    "hat/char_a_pBOW2_5hat_pnty_v05.webp": [
+      5,
+      14
     ],
     "hat/char_a_pONE2_5hat_pfht_v01.webp": [
-      4,
-      4
+      6,
+      14
     ],
     "hat/char_a_pONE2_5hat_pfht_v02.webp": [
-      5,
-      4
+      7,
+      14
     ],
     "hat/char_a_pONE2_5hat_pfht_v03.webp": [
-      6,
-      4
+      0,
+      15
     ],
     "hat/char_a_pONE2_5hat_pfht_v04.webp": [
-      7,
-      4
+      1,
+      15
     ],
     "hat/char_a_pONE2_5hat_pfht_v05.webp": [
-      0,
-      5
+      2,
+      15
     ],
     "hat/char_a_pONE2_5hat_pnty_v01.webp": [
-      1,
-      5
+      3,
+      15
     ],
     "hat/char_a_pONE2_5hat_pnty_v02.webp": [
-      2,
-      5
+      4,
+      15
     ],
     "hat/char_a_pONE2_5hat_pnty_v03.webp": [
-      3,
-      5
+      5,
+      15
     ],
     "hat/char_a_pONE2_5hat_pnty_v04.webp": [
-      4,
-      5
+      6,
+      15
     ],
     "hat/char_a_pONE2_5hat_pnty_v05.webp": [
+      7,
+      15
+    ],
+    "hat/char_a_pPOL2_5hat_pfht_v01.webp": [
+      0,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pfht_v02.webp": [
+      1,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pfht_v03.webp": [
+      2,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pfht_v04.webp": [
+      3,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pfht_v05.webp": [
+      4,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pnty_v01.webp": [
       5,
-      5
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pnty_v02.webp": [
+      6,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pnty_v03.webp": [
+      7,
+      16
+    ],
+    "hat/char_a_pPOL2_5hat_pnty_v04.webp": [
+      0,
+      17
+    ],
+    "hat/char_a_pPOL2_5hat_pnty_v05.webp": [
+      1,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_boxr_v01.webp": [
+      2,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_fstr_v01.webp": [
+      3,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_fstr_v02.webp": [
+      4,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_fstr_v03.webp": [
+      5,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_fstr_v04.webp": [
+      6,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_fstr_v05.webp": [
+      7,
+      17
+    ],
+    "outfit/char_a_pBOW2_1out_pfpn_v01.webp": [
+      0,
+      18
+    ],
+    "outfit/char_a_pBOW2_1out_pfpn_v02.webp": [
+      1,
+      18
+    ],
+    "outfit/char_a_pBOW2_1out_pfpn_v03.webp": [
+      2,
+      18
+    ],
+    "outfit/char_a_pBOW2_1out_pfpn_v04.webp": [
+      3,
+      18
+    ],
+    "outfit/char_a_pBOW2_1out_pfpn_v05.webp": [
+      4,
+      18
+    ],
+    "outfit/char_a_pBOW2_1out_undi_v01.webp": [
+      5,
+      18
     ],
     "outfit/char_a_pONE2_1out_boxr_v01.webp": [
       6,
-      5
+      18
     ],
     "outfit/char_a_pONE2_1out_fstr_v01.webp": [
       7,
-      5
+      18
     ],
     "outfit/char_a_pONE2_1out_fstr_v02.webp": [
       0,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_fstr_v03.webp": [
       1,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_fstr_v04.webp": [
       2,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_fstr_v05.webp": [
       3,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_pfpn_v01.webp": [
       4,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_pfpn_v02.webp": [
       5,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_pfpn_v03.webp": [
       6,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_pfpn_v04.webp": [
       7,
-      6
+      19
     ],
     "outfit/char_a_pONE2_1out_pfpn_v05.webp": [
       0,
-      7
+      20
     ],
     "outfit/char_a_pONE2_1out_undi_v01.webp": [
       1,
-      7
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_boxr_v01.webp": [
+      2,
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_fstr_v01.webp": [
+      3,
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_fstr_v02.webp": [
+      4,
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_fstr_v03.webp": [
+      5,
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_fstr_v04.webp": [
+      6,
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_fstr_v05.webp": [
+      7,
+      20
+    ],
+    "outfit/char_a_pPOL2_1out_pfpn_v01.webp": [
+      0,
+      21
+    ],
+    "outfit/char_a_pPOL2_1out_pfpn_v02.webp": [
+      1,
+      21
+    ],
+    "outfit/char_a_pPOL2_1out_pfpn_v03.webp": [
+      2,
+      21
+    ],
+    "outfit/char_a_pPOL2_1out_pfpn_v04.webp": [
+      3,
+      21
+    ],
+    "outfit/char_a_pPOL2_1out_pfpn_v05.webp": [
+      4,
+      21
+    ],
+    "outfit/char_a_pPOL2_1out_undi_v01.webp": [
+      5,
+      21
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v01.webp": [
+      6,
+      21
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v02.webp": [
+      7,
+      21
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v03.webp": [
+      0,
+      22
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v04.webp": [
+      1,
+      22
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v05.webp": [
+      2,
+      22
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v06.webp": [
+      3,
+      22
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v07.webp": [
+      4,
+      22
+    ],
+    "shield/char_a_pBOW2_7tlb_qv01_v08.webp": [
+      5,
+      22
     ],
     "shield/char_a_pONE2_7tlb_sh01_v01.webp": [
-      2,
-      7
+      6,
+      22
     ],
     "shield/char_a_pONE2_7tlb_sh01_v02.webp": [
-      3,
-      7
+      7,
+      22
     ],
     "shield/char_a_pONE2_7tlb_sh01_v03.webp": [
-      4,
-      7
+      0,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh01_v04.webp": [
-      5,
-      7
+      1,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh01_v05.webp": [
-      6,
-      7
+      2,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh02_v01.webp": [
-      7,
-      7
+      3,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh02_v02.webp": [
-      0,
-      8
+      4,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh02_v03.webp": [
-      1,
-      8
+      5,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh02_v04.webp": [
-      2,
-      8
+      6,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh02_v05.webp": [
-      3,
-      8
+      7,
+      23
     ],
     "shield/char_a_pONE2_7tlb_sh03_v01.webp": [
-      4,
-      8
+      0,
+      24
     ],
     "shield/char_a_pONE2_7tlb_sh03_v02.webp": [
-      5,
-      8
+      1,
+      24
     ],
     "shield/char_a_pONE2_7tlb_sh03_v03.webp": [
-      6,
-      8
+      2,
+      24
     ],
     "shield/char_a_pONE2_7tlb_sh03_v04.webp": [
-      7,
-      8
+      3,
+      24
     ],
     "shield/char_a_pONE2_7tlb_sh03_v05.webp": [
+      4,
+      24
+    ],
+    "weapon/char_a_pBOW2_6tla_bo01_v01.webp": [
+      5,
+      24
+    ],
+    "weapon/char_a_pBOW2_6tla_bo01_v02.webp": [
+      6,
+      24
+    ],
+    "weapon/char_a_pBOW2_6tla_bo01_v03.webp": [
+      7,
+      24
+    ],
+    "weapon/char_a_pBOW2_6tla_bo01_v04.webp": [
       0,
-      9
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo01_v05.webp": [
+      1,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo02_v01.webp": [
+      2,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo02_v02.webp": [
+      3,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo02_v03.webp": [
+      4,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo02_v04.webp": [
+      5,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo02_v05.webp": [
+      6,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo03_v01.webp": [
+      7,
+      25
+    ],
+    "weapon/char_a_pBOW2_6tla_bo03_v02.webp": [
+      0,
+      26
+    ],
+    "weapon/char_a_pBOW2_6tla_bo03_v03.webp": [
+      1,
+      26
+    ],
+    "weapon/char_a_pBOW2_6tla_bo03_v04.webp": [
+      2,
+      26
+    ],
+    "weapon/char_a_pBOW2_6tla_bo03_v05.webp": [
+      3,
+      26
     ],
     "weapon/char_a_pONE2_6tla_ax01_v01.webp": [
-      1,
-      9
+      4,
+      26
     ],
     "weapon/char_a_pONE2_6tla_ax01_v02.webp": [
-      2,
-      9
+      5,
+      26
     ],
     "weapon/char_a_pONE2_6tla_ax01_v03.webp": [
-      3,
-      9
+      6,
+      26
     ],
     "weapon/char_a_pONE2_6tla_ax01_v04.webp": [
-      4,
-      9
+      7,
+      26
     ],
     "weapon/char_a_pONE2_6tla_ax01_v05.webp": [
-      5,
-      9
+      0,
+      27
     ],
     "weapon/char_a_pONE2_6tla_mc01_v01.webp": [
-      6,
-      9
+      1,
+      27
     ],
     "weapon/char_a_pONE2_6tla_mc01_v02.webp": [
-      7,
-      9
+      2,
+      27
     ],
     "weapon/char_a_pONE2_6tla_mc01_v03.webp": [
-      0,
-      10
+      3,
+      27
     ],
     "weapon/char_a_pONE2_6tla_mc01_v04.webp": [
-      1,
-      10
+      4,
+      27
     ],
     "weapon/char_a_pONE2_6tla_mc01_v05.webp": [
-      2,
-      10
+      5,
+      27
     ],
     "weapon/char_a_pONE2_6tla_sw01_v01.webp": [
-      3,
-      10
+      6,
+      27
     ],
     "weapon/char_a_pONE2_6tla_sw01_v02.webp": [
-      4,
-      10
+      7,
+      27
     ],
     "weapon/char_a_pONE2_6tla_sw01_v03.webp": [
-      5,
-      10
+      0,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw01_v04.webp": [
-      6,
-      10
+      1,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw01_v05.webp": [
-      7,
-      10
+      2,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw02_v01.webp": [
-      0,
-      11
+      3,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw02_v02.webp": [
-      1,
-      11
+      4,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw02_v03.webp": [
-      2,
-      11
+      5,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw02_v04.webp": [
-      3,
-      11
+      6,
+      28
     ],
     "weapon/char_a_pONE2_6tla_sw02_v05.webp": [
-      4,
-      11
+      7,
+      28
     ],
     "weapon/char_a_pONE2_6tla_wand_v01.webp": [
-      5,
-      11
+      0,
+      29
     ],
     "weapon/char_a_pONE2_6tla_wand_v02.webp": [
-      6,
-      11
+      1,
+      29
     ],
     "weapon/char_a_pONE2_6tla_wand_v03.webp": [
-      7,
-      11
+      2,
+      29
     ],
     "weapon/char_a_pONE2_6tla_wand_v04.webp": [
+      3,
+      29
+    ],
+    "weapon/char_a_pPOL2_6tla_hb01_v01.webp": [
+      4,
+      29
+    ],
+    "weapon/char_a_pPOL2_6tla_hb01_v02.webp": [
+      5,
+      29
+    ],
+    "weapon/char_a_pPOL2_6tla_hb01_v03.webp": [
+      6,
+      29
+    ],
+    "weapon/char_a_pPOL2_6tla_hb01_v04.webp": [
+      7,
+      29
+    ],
+    "weapon/char_a_pPOL2_6tla_hb01_v05.webp": [
       0,
-      12
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp01_v01.webp": [
+      1,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp01_v02.webp": [
+      2,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp01_v03.webp": [
+      3,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp01_v04.webp": [
+      4,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp01_v05.webp": [
+      5,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp02_v01.webp": [
+      6,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp02_v02.webp": [
+      7,
+      30
+    ],
+    "weapon/char_a_pPOL2_6tla_sp02_v03.webp": [
+      0,
+      31
+    ],
+    "weapon/char_a_pPOL2_6tla_sp02_v04.webp": [
+      1,
+      31
+    ],
+    "weapon/char_a_pPOL2_6tla_sp02_v05.webp": [
+      2,
+      31
     ]
   }
 }

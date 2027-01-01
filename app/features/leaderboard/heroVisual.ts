@@ -23,7 +23,16 @@ export function publicHeroVisual(
           typeof item?.type === "string" &&
           typeof item.name === "string" &&
           typeof item.rarity === "string"
-            ? [{ type: item.type, name: item.name, rarity: item.rarity }]
+            ? [
+                {
+                  type: item.type,
+                  name: item.name,
+                  rarity: item.rarity,
+                  ...(typeof item.visualKey === "string"
+                    ? { visualKey: item.visualKey }
+                    : {}),
+                },
+              ]
             : [],
         )
       : null,

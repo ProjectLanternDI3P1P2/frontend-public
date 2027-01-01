@@ -4,6 +4,7 @@ import atlasUrl from "~/assets/heroes/portrait-atlas.webp";
 import { heroGear, heroJewels } from "../hero-look/equipmentLook";
 import {
   heroCombatPieces,
+  heroCombatPage,
   heroSheetPath,
   type HeroClassCode,
 } from "../hero-look/heroLook";
@@ -24,13 +25,15 @@ const jewels = computed(() => heroJewels(props.visual?.equipment));
 const pieces: Record<string, number[]> = atlas.pieces;
 const layers = computed(() => {
   const offset = atlas.poseOffsets[props.pose];
+  const gear = heroGear(props.visual?.equipment);
+  const page = heroCombatPage(gear);
   const equipped = heroCombatPieces(
     props.classCode.toLowerCase() as HeroClassCode,
     props.visual?.appearance,
-    heroGear(props.visual?.equipment),
+    gear,
   );
   return equipped.flatMap(({ slot, piece }) => {
-    const cell = pieces[heroSheetPath("pONE2", slot, piece)];
+    const cell = pieces[heroSheetPath(page, slot, piece)];
     if (!cell) return [];
     const [column = 0, row = 0] = cell;
     return [
@@ -71,7 +74,7 @@ const layers = computed(() => {
   display: inline-block;
   flex: none;
   inline-size: var(--hero-portrait-width, 3rem);
-  aspect-ratio: 48 / 40;
+  aspect-ratio: 1;
   image-rendering: pixelated;
 
   &__glint {

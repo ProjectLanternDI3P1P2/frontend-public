@@ -50,7 +50,7 @@ describe("leaderboard API", () => {
       });
       const visual = {
         appearance: { gender: "male", skinTone: 8, hairStyle: "bald", hairColor: null },
-        equipment: [{ type: "SWORD", name: "Moonblade", rarity: "Rare" }],
+        equipment: [{ type: "SWORD", name: "Moonblade", rarity: "Rare", visualKey: "sword" }],
       };
       const { season, consolidatedAt, catalogue } = ranking();
       const periodInfo = {
